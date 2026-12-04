@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Lost gloves — moderation</title>
+<title>Lost gloves · moderation</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -141,7 +141,7 @@ async function renderChanges(){
       const a = k === 'position' ? pos(r) : r[k] ?? '', b = k === 'position' ? pos(p) : p[k] ?? '';
       if (String(a) === String(b)) return '';
       const link = k === 'position' ? ` <a href="https://www.openstreetmap.org/?mlat=${esc(p.lat)}&mlon=${esc(p.lng)}#map=18/${esc(p.lat)}/${esc(p.lng)}" target="_blank" rel="noopener">view ↗</a>` : '';
-      return `<tr><th>${l}</th><td><del>${esc(a) || '—'}</del><br><ins>${esc(b) || '—'}</ins>${link}</td></tr>`;
+      return `<tr><th>${l}</th><td><del>${esc(a) || '(empty)'}</del><br><ins>${esc(b) || '(empty)'}</ins>${link}</td></tr>`;
     }).join('');
     return `<article class="item" data-id="${esc(r.id)}">
       ${next ? `<div class="pair"><figure><img src="${esc(now)}" alt="Current photo"><figcaption>Now</figcaption></figure><figure><img src="${esc(next)}" alt="Suggested photo"><figcaption>Suggested</figcaption></figure></div>`
