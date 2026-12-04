@@ -72,7 +72,8 @@ create policy "admins delete" on public.gloves for delete to authenticated using
 create or replace function public.gloves_before_insert()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare
-  ip text := split_part(coalesce(current_setting('request.headers', true)::json ->> 'x-forwarded-for', ''), ',', 1);
+  h json := coalesce(current_setting('request.headers', true), '{}')::json;
+  ip text := trim(split_part(coalesce(h ->> 'cf-connecting-ip', h ->> 'x-real-ip', h ->> 'x-forwarded-for', h ->> 'x-client-ip', ''), ',', 1));
   recent int;
 begin
   if public.is_admin() then return new; end if;

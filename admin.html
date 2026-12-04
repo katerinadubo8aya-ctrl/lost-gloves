@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lost gloves — moderation</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Moderation desk: same paper, ink and yellow as the map. Plain, fast, works on a phone. */
+:root{--yellow:#ffd400;--bg:#f1f1ee;--card:#fff;--ink:#111;--muted:#6f6f68;--line:rgba(0,0,0,.12);--red:#c4352b;--green:#2f7d4f}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0a0a;--card:#161616;--ink:#f2f2f2;--muted:#8a8a8a;--line:rgba(255,255,255,.14);--red:#ff7a6e;--green:#6fcf97}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:20px}
+header h1{font-size:20px;margin:0 auto 0 0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab,.btn{height:40px;padding:0 16px;border:1px solid var(--line);border-radius:20px;background:var(--card);cursor:pointer;font-weight:500;white-space:nowrap}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.yes{background:var(--yellow);color:#111;border-color:transparent}
+.btn.no{color:var(--red)}
+.btn:disabled{opacity:.5;cursor:progress}
+.link{border:0;background:none;color:var(--muted);text-decoration:underline;cursor:pointer;padding:6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.item img{display:block;width:100%;height:240px;object-fit:cover;background:var(--line)}
+.body{padding:14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.meta{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.meta a{color:inherit}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+label.f input,label.f textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;font-size:15px}
+label.f textarea{resize:vertical;min-height:54px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
+.empty,.msg{padding:40px 0;text-align:center;color:var(--muted)}
+.login{max-width:360px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.login h1{margin:0;font-size:20px}
+.login input{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;font-size:16px}
+.err{color:var(--red);font-size:13px;min-height:1em}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:9px 16px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:14px}
+.toast[hidden],[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<form class="login" id="login" hidden>
+  <h1>Moderation</h1>
+  <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+  <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+  <button class="btn yes" id="signin">Sign in</button>
+  <div class="err" id="loginErr" aria-live="polite"></div>
+</form>
+
+<div class="wrap" id="desk" hidden>
+  <header>
+    <h1>Lost gloves · moderation</h1>
+    <div class="tabs" role="group" aria-label="Show">
+      <button class="tab" data-s="pending" aria-pressed="true">Pending</button>
+      <button class="tab" data-s="approved" aria-pressed="false">Approved</button>
+      <button class="tab" data-s="rejected" aria-pressed="false">Rejected</button>
+    </div>
+    <button class="btn" id="csv">Export CSV</button>
+    <button class="btn" id="geojson">Export GeoJSON</button>
+    <button class="link" id="signout">Sign out</button>
+  </header>
+  <div id="list" aria-live="polite"></div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
+<script>
+{
+const SB_URL = 'https://wytflkbjwkwifldjjumy.supabase.co';
+const SB_KEY = 'sb_publishable_WcpvNzZSs1ht2z8uy6EM9g_897qLLl1';
+const sb = supabase.createClient(SB_URL, SB_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastT;
+const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3000); };
+let tab = 'pending', rows = [];
+const EDIT = [['title','Name',80],['caption','Caption',140],['location_label','Place',120],['contributor_name','Credit',60]];
+
+/* ---------- sign in ---------- */
+async function start(){
+  const {data:{session}} = await sb.auth.getSession();
+  if (!session) { $('login').hidden = false; $('desk').hidden = true; return; }
+  const {data:ok} = await sb.rpc('is_admin');
+  if (!ok) { await sb.auth.signOut(); $('login').hidden = false; $('loginErr').textContent = 'This account isn’t a moderator.'; return; }
+  $('login').hidden = true; $('desk').hidden = false; load();
+}
+$('login').addEventListener('submit', async e => {
+  e.preventDefault(); $('loginErr').textContent = ''; $('signin').disabled = true;
+  const {error} = await sb.auth.signInWithPassword({email:$('email').value.trim(), password:$('password').value});
+  $('signin').disabled = false;
+  if (error) return $('loginErr').textContent = 'Wrong email or password.';
+  start();
+});
+$('signout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+/* ---------- list ---------- */
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  tab = b.dataset.s; document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-pressed', x === b)); load();
+});
+const file = path => path.split('/').slice(1).join('/');
+const bucket = path => path.split('/')[0];
+async function photoUrl(path){
+  if (bucket(path) === 'gloves') return `${SB_URL}/storage/v1/object/public/${path}`;
+  const {data} = await sb.storage.from(bucket(path)).createSignedUrl(file(path), 3600);
+  return data?.signedUrl || '';
+}
+async function load(){
+  $('list').innerHTML = '<div class="msg">Loading…</div>';
+  const {data, error} = await sb.from('gloves').select('*').eq('status', tab).order('created_at', {ascending: tab === 'pending'});
+  if (error) return $('list').innerHTML = `<div class="msg">Couldn’t load: ${esc(error.message)}</div>`;
+  rows = data;
+  if (!rows.length) return $('list').innerHTML = `<div class="empty">${tab === 'pending' ? 'Nothing waiting. All gloves are sorted.' : 'Nothing here yet.'}</div>`;
+  const urls = await Promise.all(rows.map(r => photoUrl(r.photo_path)));
+  $('list').innerHTML = '<div class="grid">' + rows.map((r, i) => `
+    <article class="item" data-id="${esc(r.id)}">
+      <img src="${esc(urls[i])}" alt="Photo of glove #${esc(r.id)}" loading="lazy">
+      <div class="body">
+        <div class="meta">#${esc(r.id)} · sent ${esc(new Date(r.created_at).toLocaleString())}<br>
+          <a href="https://www.openstreetmap.org/?mlat=${esc(r.lat)}&mlon=${esc(r.lng)}#map=18/${esc(r.lat)}/${esc(r.lng)}" target="_blank" rel="noopener">${esc((+r.lat).toFixed(5))}, ${esc((+r.lng).toFixed(5))} ↗</a></div>
+        ${EDIT.map(([k, l, max]) => k === 'caption'
+          ? `<label class="f">${l}<textarea data-k="${k}" maxlength="${max}">${esc(r[k])}</textarea></label>`
+          : `<label class="f">${l}<input data-k="${k}" maxlength="${max}" value="${esc(r[k])}"></label>`).join('')}
+        <div class="two">
+          <label class="f">Found on<input type="date" data-k="discovery_date" value="${esc(r.discovery_date)}"></label>
+          <label class="f">Colour<input data-k="colour" maxlength="30" value="${esc(r.colour)}"></label>
+        </div>
+        <div class="acts">${
+          tab === 'pending' ? '<button class="btn yes" data-a="approve">Approve</button><button class="btn no" data-a="reject">Reject</button><button class="btn" data-a="save">Save</button>'
+          : tab === 'approved' ? '<button class="btn" data-a="save">Save</button><button class="btn" data-a="unpublish">Unpublish</button>'
+          : '<button class="btn" data-a="restore">Back to pending</button><button class="btn no" data-a="delete">Delete forever</button>'
+        }</div>
+      </div>
+    </article>`).join('') + '</div>';
+}
+
+/* ---------- actions ---------- */
+function edits(card){
+  const o = {};
+  card.querySelectorAll('[data-k]').forEach(el => { const v = el.value.trim(); o[el.dataset.k] = v || null; });
+  if (!o.discovery_date) delete o.discovery_date;
+  return o;
+}
+async function act(a, card){
+  const id = +card.dataset.id, r = rows.find(x => x.id === id), f = file(r.photo_path);
+  let error;
+  if (a === 'save') ({error} = await sb.from('gloves').update(edits(card)).eq('id', id));
+  if (a === 'approve') {
+    if (bucket(r.photo_path) === 'submissions') {
+      ({error} = await sb.storage.from('submissions').copy(f, f, {destinationBucket:'gloves'}));
+      if (error && !/exist/i.test(error.message)) return toast('Couldn’t publish the photo: ' + error.message);
+    }
+    ({error} = await sb.from('gloves').update({...edits(card), status:'approved', approved_at:new Date().toISOString(), photo_path:'gloves/' + f}).eq('id', id));
+    if (!error) await sb.storage.from('submissions').remove([f]);
+  }
+  if (a === 'reject') ({error} = await sb.from('gloves').update({...edits(card), status:'rejected'}).eq('id', id));
+  if (a === 'restore') ({error} = await sb.from('gloves').update({status:'pending'}).eq('id', id));
+  if (a === 'unpublish') {
+    // photo goes back to the private bucket so it is no longer public
+    if (bucket(r.photo_path) === 'gloves') {
+      ({error} = await sb.storage.from('gloves').copy(f, f, {destinationBucket:'submissions'}));
+      if (error && !/exist/i.test(error.message)) return toast('Couldn’t unpublish the photo: ' + error.message);
+      await sb.storage.from('gloves').remove([f]);
+    }
+    ({error} = await sb.from('gloves').update({status:'pending', approved_at:null, photo_path:'submissions/' + f}).eq('id', id));
+  }
+  if (a === 'delete') {
+    if (!card.dataset.sure) { card.dataset.sure = 1; card.querySelector('[data-a=delete]').textContent = 'Click again to delete'; return; }
+    await sb.storage.from(bucket(r.photo_path)).remove([f]);
+    ({error} = await sb.from('gloves').delete().eq('id', id));
+  }
+  if (error) return toast('Something went wrong: ' + error.message);
+  toast({save:'Saved', approve:'Approved: it’s on the map', reject:'Rejected', restore:'Back in pending', unpublish:'Unpublished', delete:'Deleted'}[a]);
+  if (a !== 'save') load();
+}
+$('list').addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const card = b.closest('.item'); card.querySelectorAll('button').forEach(x => x.disabled = true);
+  try { await act(b.dataset.a, card); } finally { card.querySelectorAll('button').forEach(x => x.disabled = false); }
+});
+
+/* ---------- export (everything, exact positions: this is your own copy) ---------- */
+const COLS = ['id','status','discovery_date','lat','lng','location_label','title','caption','colour','material','glove_type','found_on','hand','contributor_name','photo_path','created_at','approved_at'];
+async function all(){
+  const {data, error} = await sb.from('gloves').select(COLS.join(',')).order('id');
+  if (error) { toast('Export failed: ' + error.message); return null; }
+  return data.map(r => ({...r, photo_url: r.photo_path.startsWith('gloves/') ? `${SB_URL}/storage/v1/object/public/${r.photo_path}` : ''}));
+}
+function download(name, text, type){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const stamp = () => new Date().toISOString().slice(0, 10);
+$('csv').onclick = async () => {
+  const d = await all(); if (!d) return;
+  const cols = [...COLS, 'photo_url'], q = v => v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  download(`lost-gloves-${stamp()}.csv`, [cols.join(','), ...d.map(r => cols.map(c => q(r[c])).join(','))].join('\n'), 'text/csv');
+};
+$('geojson').onclick = async () => {
+  const d = await all(); if (!d) return;
+  const fc = {type:'FeatureCollection', features:d.map(({lat, lng, ...props}) => ({type:'Feature', geometry:{type:'Point', coordinates:[lng, lat]}, properties:props}))};
+  download(`lost-gloves-${stamp()}.geojson`, JSON.stringify(fc, null, 1), 'application/geo+json');
+};
+
+start();
+}
+</script>
+</body>
+</html>

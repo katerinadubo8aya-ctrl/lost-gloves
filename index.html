@@ -94,6 +94,14 @@ button,input{font:inherit;color:inherit}
 .view img{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin-bottom:12px}
 .view .nophoto{height:90px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;margin-bottom:12px;color:var(--muted);font-size:13px}
 .view .row{margin-top:14px}
+.view .cap{margin:6px 0 0;font-size:14px}
+.badge{display:inline-block;margin-bottom:8px;padding:3px 10px;border-radius:12px;background:var(--yellow);color:#111;font-size:12px;font-weight:600}
+.badge[hidden]{display:none}
+.dateRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px;color:var(--muted)}
+.dateRow input{width:auto;height:40px;margin:0;padding:0 10px;font-size:15px}
+.trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.btn:disabled{opacity:.6;cursor:progress}
+.pin.mine i{background:transparent;box-shadow:inset 0 0 0 2px var(--pin)}
 .danger{display:block;margin:12px auto 0;border:0;background:none;padding:8px 4px;color:#c4352b;font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 html[data-mode=night] .danger{color:#ff7a6e}
 .danger[hidden]{display:none}
@@ -168,7 +176,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
     <button class="btn primary" id="restore">Done</button>
   </div>
   <div class="cardHead">
-    <div><h2 id="cardTitle">New pin</h2><div class="ll" id="cardLL"></div></div>
+    <div><h2 id="cardTitle">New glove</h2><div class="ll" id="cardLL"></div></div>
     <button type="button" class="adjust" id="minimize" aria-label="Hide this panel to adjust the pin on the map"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg>Adjust pin</button>
   </div>
   <label class="drop" id="drop">
@@ -179,12 +187,13 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   </label>
   <div class="photoActs" id="photoActs" hidden><button type="button" class="link" id="photoChange">Change photo</button><button type="button" class="link" id="photoRemove">Remove</button></div>
   <div class="note" id="geoNote" hidden aria-live="polite"></div>
-  <input id="cardName" maxlength="60" placeholder="Title (optional)" aria-label="Pin title">
+  <label class="dateRow">Found on <input type="date" id="cardDate"></label>
+  <input id="cardName" maxlength="80" placeholder="Give it a name (optional)" aria-label="Glove name">
+  <div class="trap" aria-hidden="true"><label>Website <input id="website" tabindex="-1" autocomplete="off"></label></div>
   <div class="row">
     <button class="btn" id="cancel">Cancel</button>
-    <button class="btn primary" id="save">Pin it</button>
+    <button class="btn primary" id="save">Send</button>
   </div>
-  <button type="button" class="danger" id="del" hidden>Delete pin</button>
 </div>
 <div class="card ask" id="ask" hidden role="dialog" aria-labelledby="askTitle">
   <h2 id="askTitle">Are you where you found the glove?</h2>
@@ -205,9 +214,11 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 </div>
 <div class="card view" id="view" hidden role="dialog" aria-labelledby="viewTitle">
   <div id="viewPhoto"></div>
+  <span class="badge" id="viewBadge" hidden>Waiting for approval</span>
   <h2 id="viewTitle"></h2>
   <div class="ll" id="viewLL"></div>
-  <div class="row"><button class="btn" id="viewEdit">Edit</button><button class="btn" id="viewClose">Close</button></div>
+  <p class="cap" id="viewCap" hidden></p>
+  <div class="row"><button class="btn" id="viewClose">Close</button></div>
 </div>
 <div class="toast" id="toast" hidden></div>
 <div class="toast" id="offline" hidden style="top:120px;max-width:calc(100% - 32px);text-align:center">The map couldn’t load here. Open this file in Chrome or Safari.</div>
@@ -215,6 +226,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -249,8 +261,12 @@ const style = p => ({
 
 /* ---------- map ---------- */
 /* First view: the city of your most recent pin; otherwise the whole world. */
-let PINS0 = []; try { PINS0 = JSON.parse(localStorage.getItem('gm-pins')) || []; } catch(e){}
-const mine = PINS0.filter(p => String(p.id).startsWith('p'));   // pins you added (not the samples)
+/* ---------- data ---------- */
+const SB_URL = 'https://wytflkbjwkwifldjjumy.supabase.co';
+const SB_KEY = 'sb_publishable_WcpvNzZSs1ht2z8uy6EM9g_897qLLl1';   // public by design; the database rules protect the data
+const sb = window.supabase ? supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:false}}) : null;
+let mine = []; try { mine = JSON.parse(localStorage.getItem('gm-mine')) || []; } catch(e){}   // my pending submissions (this browser)
+const saveMine = () => { try { localStorage.setItem('gm-mine', JSON.stringify(mine)); } catch(e){} };
 const last = mine[mine.length - 1];
 const initial = last
   ? {center:[last.lng, last.lat], zoom:12}
@@ -278,7 +294,7 @@ function applyMode(){
   document.documentElement.dataset.mode = want;
   map.setStyle(style(PAL[want]), {diff:true});   // diff = only paint colours change, tiles stay
 }
-map.on('load', () => { current = null; applyMode(); renderPins(); });
+map.on('load', () => { current = null; applyMode(); loadGloves(); });
 let tileWarned = false;   // tiles blocked (sandboxed preview, offline): say so instead of a blank map
 map.on('error', () => { if (tileWarned) return; tileWarned = true; $('offline').hidden = false; });
 map.on('moveend', applyMode);              // crossing time zones while panning
@@ -307,15 +323,23 @@ function frame(zoom){
 let frameQueued = false;
 const reframe = () => { if (frameQueued) return; frameQueued = true; requestAnimationFrame(() => { frameQueued = false; frame(); }); };
 
-/* ---------- pins (stored in this browser only) ---------- */
-const SAMPLE = [ // sample pins for the test, not real finds
-  {id:'s1', name:'Sample pin A', lat:48.8606, lng:2.3376},
-  {id:'s2', name:'Sample pin B', lat:48.8530, lng:2.3499},
-  {id:'s3', name:'Sample pin C', lat:48.8649, lng:2.3800}
-];
-let pins;
-try { pins = JSON.parse(localStorage.getItem('gm-pins')) || SAMPLE; } catch(e){ pins = SAMPLE; }
-const savePins = () => { try{ localStorage.setItem('gm-pins', JSON.stringify(pins)); return true; }catch(e){ return false; } };
+/* ---------- pins: approved gloves from the archive + my own pending ones ---------- */
+let approved = [];
+let pins = [];
+const rebuild = () => { pins = [...approved, ...mine.filter(m => !approved.some(a => a.num === m.num))]; renderPins(); };
+const dateText = d => d ? new Date(d + 'T12:00:00').toLocaleDateString(undefined, {day:'numeric', month:'long', year:'numeric'}) : '';
+async function loadGloves(){
+  if (!sb) return;
+  const {data, error} = await sb.from('public_gloves').select('*').order('id', {ascending:false}).limit(5000);
+  if (error) return toast('Couldn’t load the gloves. Check your connection.');
+  approved = data.map(g => ({
+    id:'g' + g.id, num:g.id, lat:+g.lat, lng:+g.lng, name:g.title || `Glove #${g.id}`,
+    caption:g.caption, label:g.location_label, date:g.discovery_date,
+    photo:`${SB_URL}/storage/v1/object/public/${g.photo_path}`
+  }));
+  mine = mine.filter(m => !approved.some(a => a.num === m.num)); saveMine();   // approved now: no longer "mine pending"
+  rebuild();
+}
 let markers = [], selected = null;
 /* preview on hover (mouse) or keyboard focus; touch goes straight to the full card on tap */
 const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -326,19 +350,18 @@ function showPeek(p){
   peekId = p.id;
   peek.setLngLat([p.lng, p.lat]).setHTML(
     (p.photo ? `<img src="${esc(p.photo)}" alt="">` : '<div class="none">No photo yet</div>') +
-    `<b>${esc(p.name || 'Untitled pin')}</b><span>${canHover ? 'Click to open' : 'Tap to open'}</span>`
+    `<b>${esc(p.name || 'Untitled')}</b><span>${p.pending ? 'Waiting for approval' : canHover ? 'Click to open' : 'Tap to open'}</span>`
   ).addTo(map);
   const el = peek.getElement();
   el.classList.toggle('tap', !canHover);
   el.onclick = () => { hidePeek(); closeDraft(); openView(p); };
 }
 function hidePeek(){ peekId = null; peek.remove(); }
-let editingId = null;
 function renderPins(){
   markers.forEach(m => m.remove());
-  markers = pins.filter(p => p.id !== editingId).map(p => {
+  markers = pins.map(p => {
     const el = document.createElement('button');
-    el.className = 'pin' + (p.id === selected ? ' on' : '');
+    el.className = 'pin' + (p.pending ? ' mine' : '') + (p.id === selected ? ' on' : '');
     el.innerHTML = '<i></i>';
     el.setAttribute('aria-label', `${p.name || 'Untitled pin'}, ${fmt(p.lat)}, ${fmt(p.lng)}`);
     el.addEventListener('click', e => {
@@ -354,7 +377,16 @@ function renderPins(){
 }
 
 /* ---------- placing a pin ---------- */
-let draft = null, draftSource = 'tap', draftDragged = false, pendingPhoto = null;
+let draft = null, draftSource = 'tap', draftDragged = false, pendingPhoto = null, pendingDate = null;
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+async function photoDate(file){
+  try {
+    const t = window.exifr && (await exifr.parse(file, ['DateTimeOriginal']))?.DateTimeOriginal;
+    if (!(t instanceof Date) || isNaN(t)) return null;
+    const d = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+    return d <= today() ? d : null;
+  } catch(e) { return null; }
+}
 function openDraft(lng,lat,name='',source='tap',zoom){
   closeDraft();
   draftSource = source; draftDragged = false;
@@ -364,6 +396,7 @@ function openDraft(lng,lat,name='',source='tap',zoom){
   draft.on('drag', updateCard);
   draft.on('dragend', () => { draftDragged = true; });
   $('cardName').value = name;
+  $('cardDate').max = today(); $('cardDate').value = pendingDate || today(); pendingDate = null;
   setPhoto(null);
   $('where').hidden = true;
   if (pendingPhoto) { setPhoto(pendingPhoto); pendingPhoto = null; }
@@ -385,19 +418,7 @@ $('restore').onclick = () => setMin(false);
 function closeDraft(){
   if (!draft) return;
   draft.remove(); draft = null; $('card').hidden = true; $('card').classList.remove('min');
-  if (editingId) { editingId = null; setEditUI(false); renderPins(); }
   frame();
-}
-function setEditUI(on){
-  $('cardTitle').textContent = on ? 'Edit pin' : 'New pin';
-  $('save').textContent = on ? 'Save' : 'Pin it';
-  $('del').hidden = !on; $('del').classList.remove('sure'); $('del').textContent = 'Delete pin';
-}
-function openEdit(p){
-  closeView();
-  openDraft(p.lng, p.lat, p.name || '', 'edit');
-  editingId = p.id; setEditUI(true); renderPins();
-  if (p.photo) setPhoto(p.photo);
 }
 map.on('click', e => {
   if (peekId && !canHover) { hidePeek(); return; }   // a tap on empty map just closes the preview
@@ -406,38 +427,51 @@ map.on('click', e => {
   openDraft(e.lngLat.lng, e.lngLat.lat);
 });
 $('map').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === map.getCanvas()) { const c = map.getCenter(); openDraft(c.lng, c.lat); } });
-$('cancel').onclick = () => {
-  const back = editingId && pins.find(p => p.id === editingId);
-  closeDraft();
-  if (back) openView(back);   // cancelling an edit returns to the pin
-};
-let delT;
-$('del').onclick = () => {
-  const b = $('del');
-  if (!b.classList.contains('sure')) {   // two-step: first tap arms, second deletes
-    b.classList.add('sure'); b.textContent = 'Tap again to delete';
-    clearTimeout(delT); delT = setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Delete pin'; }, 3000);
-    return;
-  }
-  const id = editingId;
-  pins = pins.filter(p => p.id !== id); savePins();
-  closeDraft(); toast('Pin deleted');
-};
+$('cancel').onclick = closeDraft;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('card').classList.contains('min')) return setMin(false); closeDraft(); closeView(); ['ask','where'].forEach(id => $(id).hidden = true); pendingPhoto = null; $('results').innerHTML = ''; } });
-$('save').onclick = () => {
-  const {lat,lng} = draft.getLngLat();
+async function placeLabel(lat, lng){
+  // street + neighbourhood + city, never a house number
+  try {
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 5000);
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&lat=${lat}&lon=${lng}`, {signal:ctl.signal, headers:{'Accept-Language':navigator.language}});
+    const a = (await r.json()).address || {};
+    const parts = [a.road || a.pedestrian || a.footway || a.park, a.suburb || a.city_district || a.neighbourhood, a.city || a.town || a.village || a.county, a.country];
+    return [...new Set(parts.filter(Boolean))].slice(0, 3).join(', ').slice(0, 120) || null;
+  } catch(e) { return null; }
+}
+const toBlob = dataUrl => fetch(dataUrl).then(r => r.blob());
+async function thumb(dataUrl){   // small copy kept in this browser for "my pending gloves"
+  const img = new Image(); img.src = dataUrl; await img.decode();
+  const k = Math.min(1, 320 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7);
+}
+let sending = false;
+$('save').onclick = async () => {
+  if (sending) return;
   if ($('drop').classList.contains('loading')) return toast('Photo is still being prepared');
-  const fields = {name:$('cardName').value.trim(), lat:+lat.toFixed(6), lng:+lng.toFixed(6), photo:draftPhoto};
-  if (editingId) {
-    const i = pins.findIndex(p => p.id === editingId), old = pins[i];
-    pins[i] = {...old, ...fields};
-    if (!savePins()) { pins[i] = old; return toast('Browser storage is full. Remove the photo or delete a pin.'); }
-    const p = pins[i]; closeDraft(); openView(p); return toast('Saved');
+  if (!draftPhoto) { toast('Add a photo of the glove first'); return $('photo').focus(); }
+  if (!sb) return toast('Can’t reach the archive right now. Try again later.');
+  const {lat, lng} = draft.getLngLat();
+  const title = $('cardName').value.trim(), date = $('cardDate').value || today();
+  sending = true; $('save').disabled = true; $('cancel').disabled = true; $('save').textContent = 'Sending…';
+  try {
+    if ($('website').value) throw {fake:true};   // bots fill hidden fields; humans never see it
+    const name = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '.jpg';
+    const up = await sb.storage.from('submissions').upload(name, await toBlob(draftPhoto), {contentType:'image/jpeg'});
+    if (up.error) throw up.error;
+    const label = await placeLabel(lat, lng);
+    const ins = await sb.from('gloves').insert({photo_path:'submissions/' + name, lat:+lat.toFixed(6), lng:+lng.toFixed(6), title:title || null, discovery_date:date, location_label:label});
+    if (ins.error) throw ins.error;
+    const p = {id:'m' + Date.now(), pending:true, lat, lng, name:title || 'Your glove', label, date, photo:await thumb(draftPhoto).catch(() => null)};
+    mine.push(p); saveMine(); rebuild();
+    closeDraft(); openView(p); toast('Thank you! It’s on its way to the archive.');
+  } catch(err) {
+    if (err && err.fake) { closeDraft(); toast('Thank you!'); }
+    else toast(err && err.code === 'P0001' ? err.message : 'Couldn’t send it. Check your connection and try again.');
+  } finally {
+    sending = false; $('save').disabled = false; $('cancel').disabled = false; $('save').textContent = 'Send';
   }
-  const p = {id:'p'+Date.now(), ...fields};
-  pins.push(p);
-  if (!savePins()) { pins.pop(); return toast('Browser storage is full. Delete a pin or remove the photo.'); }
-  closeDraft(); openView(p); toast('Pinned');
 };
 /* ---------- photo: downscaled + re-encoded in the browser (also strips EXIF/GPS metadata) ---------- */
 let draftPhoto = null;
@@ -464,8 +498,9 @@ async function takeFile(file){
   if (!file.type.startsWith('image/')) return toast('That file isn’t an image');
   $('drop').classList.add('loading');
   try {
-    const [gps, small] = await Promise.all([photoGps(file), shrink(file)]);  // read location first; shrinking drops it
+    const [gps, small, when] = await Promise.all([photoGps(file), shrink(file), photoDate(file)]);  // read metadata first; shrinking drops it
     setPhoto(small);
+    if (when) $('cardDate').value = when;
     usePhotoGps(gps);
   }
   catch(e) { toast('Couldn’t read that photo. Try a JPEG or PNG.'); }
@@ -513,8 +548,10 @@ function usePhotoGps(gps){
 function openView(p){
   selected = p.id; renderPins();
   $('viewPhoto').innerHTML = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name || 'Glove photo')}">` : '<div class="nophoto">No photo</div>';
-  $('viewTitle').textContent = p.name || 'Untitled pin';
-  $('viewLL').textContent = `${fmt(p.lat)}, ${fmt(p.lng)}`;
+  $('viewBadge').hidden = !p.pending;
+  $('viewTitle').textContent = p.name || 'Untitled';
+  $('viewLL').textContent = [p.num ? '#' + p.num : '', p.label, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
+  $('viewCap').hidden = !p.caption; $('viewCap').textContent = p.caption ? `“${p.caption}”` : '';
   $('view').hidden = false;
   focusAt = [p.lng, p.lat];
   frame();
@@ -522,7 +559,6 @@ function openView(p){
 }
 function closeView(){ if ($('view').hidden && !selected) return; $('view').hidden = true; selected = null; focusAt = null; renderPins(); if (!draft) frame(); }
 $('viewClose').onclick = closeView;
-$('viewEdit').onclick = () => { const p = pins.find(x => x.id === selected); if (p) openEdit(p); };
 
 $('cardName').addEventListener('keydown', e => { if (e.key === 'Enter') $('save').click(); });
 
@@ -553,8 +589,8 @@ $('addPhoto').addEventListener('change', async e => {
   if (!file.type.startsWith('image/')) return toast('That file isn’t an image');
   $('add').disabled = true; $('addTxt').textContent = 'Reading photo…';
   try {
-    const [gps, small] = await Promise.all([photoGps(file), shrink(file)]);
-    pendingPhoto = small;
+    const [gps, small, when] = await Promise.all([photoGps(file), shrink(file), photoDate(file)]);
+    pendingPhoto = small; pendingDate = when;
     if (gps) { openDraft(gps.lng, gps.lat, '', 'photo', 17); note('Placed where the photo was taken. Adjust if needed.'); }
     else { $('where').hidden = false; $('whereHere').focus({preventScroll:true}); }
   } catch(err) { pendingPhoto = null; toast('Couldn’t read that photo. Try a JPEG or PNG.'); }
