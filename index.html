@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glove map — test</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+/* Map test: full-screen, label-free, day/night by real sun position at the map centre.
+   Day = pale paper, black pins. Night = near-black, white pins. Yellow only for the active pin. */
+:root{
+  --yellow:#ffd400;
+  --bg:#f1f1ee; --ink:#111; --muted:#77776f; --panel:rgba(255,255,255,.92); --line:rgba(0,0,0,.12);
+  --pin:#111; --ring:rgba(0,0,0,.35);
+}
+html[data-mode=night]{
+  --bg:#0a0a0a; --ink:#f2f2f2; --muted:#8a8a8a; --panel:rgba(18,18,18,.9); --line:rgba(255,255,255,.14);
+  --pin:#fff; --ring:rgba(255,255,255,.55);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,sans-serif;overflow:hidden;transition:background .6s}
+#map{position:fixed;inset:0}
+.maplibregl-ctrl-attrib{font-size:10px;background:transparent!important;opacity:.55}
+.maplibregl-ctrl-attrib a{color:var(--muted)!important}
+html[data-mode=night] .maplibregl-ctrl-attrib-button{filter:invert(1)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+
+/* chrome */
+.top{position:fixed;top:16px;left:16px;right:16px;display:flex;gap:10px;align-items:flex-start;z-index:5;pointer-events:none}
+.top>*{pointer-events:auto}
+.mark{font-weight:600;letter-spacing:.02em;padding:11px 0;margin-right:auto;white-space:nowrap}
+.search{position:relative;width:min(360px,100%)}
+.search input{width:100%;height:44px;padding:0 44px 0 14px;border:1px solid var(--line);border-radius:22px;background:var(--panel);backdrop-filter:blur(10px);font-size:16px}
+.search input::placeholder{color:var(--muted)}
+.search button{position:absolute;right:4px;top:4px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;cursor:pointer}
+.results{list-style:none;margin:6px 0 0;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel);backdrop-filter:blur(10px);max-height:50vh;overflow:auto}
+.results:empty{display:none}
+.results li button{display:block;width:100%;text-align:left;padding:10px;border:0;border-radius:8px;background:none;cursor:pointer}
+.results li button:hover,.results li button:focus-visible{background:var(--line)}
+.results .note{padding:10px;color:var(--muted)}
+
+.side{position:fixed;right:16px;bottom:44px;display:flex;flex-direction:column;gap:8px;z-index:5}
+.ctl{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--panel);backdrop-filter:blur(10px);cursor:pointer;display:grid;place-items:center;font-size:20px;line-height:1}
+.ctl svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6}
+.mode{font-size:11px;font-weight:600;width:44px}
+
+.coords{position:fixed;left:16px;bottom:44px;z-index:5;font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);pointer-events:none;line-height:1.6}
+.hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;font-size:12px;color:var(--muted);white-space:nowrap;pointer-events:none}
+
+/* pins */
+.pin{width:22px;height:22px;display:grid;place-items:center;cursor:pointer;background:none;border:0;padding:0}
+.pin i{width:8px;height:8px;border-radius:50%;background:var(--pin);transition:transform .2s}
+.pin:hover i{transform:scale(1.4)}
+.pin.on i{background:var(--yellow);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.pin.on::before{content:"";position:absolute;width:26px;height:26px;border-radius:50%;border:1px solid var(--yellow);animation:pulse 2s ease-out infinite}
+.pin.draft i{width:12px;height:12px;background:var(--yellow);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--ink)}
+@keyframes pulse{from{transform:scale(.6);opacity:1}to{transform:scale(1.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pin.on::before{animation:none;opacity:.8}*{transition:none!important}}
+
+/* card */
+.card{position:fixed;z-index:6;left:50%;bottom:44px;transform:translateX(-50%);width:min(340px,calc(100% - 32px));padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);backdrop-filter:blur(14px)}
+.card[hidden]{display:none}
+.card h2{margin:0 0 2px;font-size:16px;font-weight:600}
+.card .ll{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.card input{width:100%;height:44px;margin:12px 0;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;font-size:16px}
+.row{display:flex;gap:8px}
+.btn{flex:1;height:44px;border-radius:22px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:500}
+.btn.primary{background:var(--yellow);color:#111;border-color:transparent}
+.toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:7;padding:8px 14px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:13px}
+.toast[hidden]{display:none}
+@media(max-width:600px){.mark{display:none}.search{width:100%}.coords{bottom:auto;top:70px}.hint{display:none}}
+</style>
+</head>
+<body>
+<div id="map" role="application" aria-label="Map. Click or press Enter to place a pin at the centre."></div>
+
+<div class="top">
+  <div class="mark">Lost gloves</div>
+  <form class="search" id="searchForm" role="search">
+    <input id="q" type="search" placeholder="Find a place" autocomplete="off" aria-label="Find a place">
+    <button aria-label="Search"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button>
+    <ul class="results" id="results" aria-live="polite"></ul>
+  </form>
+</div>
+
+<div class="side">
+  <button class="ctl" id="zin" aria-label="Zoom in">+</button>
+  <button class="ctl" id="zout" aria-label="Zoom out">−</button>
+  <button class="ctl" id="locate" aria-label="Use my location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+  <button class="ctl mode" id="mode" aria-label="Map lighting: automatic">Auto</button>
+</div>
+
+<div class="coords" id="coords"></div>
+<div class="hint">Click the map to place a pin · Scroll to zoom</div>
+
+<div class="card" id="card" hidden role="dialog" aria-labelledby="cardTitle">
+  <h2 id="cardTitle">New pin</h2>
+  <div class="ll" id="cardLL"></div>
+  <input id="cardName" maxlength="60" placeholder="Title (optional)" aria-label="Pin title">
+  <div class="row">
+    <button class="btn" id="cancel">Cancel</button>
+    <button class="btn primary" id="save">Pin it</button>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<div class="toast" id="offline" hidden style="top:auto;bottom:90px">The map couldn’t load here. Open this file in Chrome or Safari.</div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n.toFixed(6);
+
+/* ---------- palettes: one style, two sets of colours ---------- */
+const PAL = {
+  day:  {bg:'#f1f1ee', water:'#dfe1e1', park:'#e9e9e4', bld:'#e6e6e2', minor:'#ffffff', major:'#ffffff', casing:'#d6d6d1', rail:'#d0d0cb'},
+  night:{bg:'#0a0a0a', water:'#151616', park:'#0d0d0d', bld:'#101010', minor:'#1f1f1f', major:'#2e2e2e', casing:'#0a0a0a', rail:'#1a1a1a'}
+};
+const w = (a,b) => ['interpolate',['exponential',1.6],['zoom'],10,a,18,b];
+const MAJOR = ['motorway','trunk','primary','secondary','tertiary'];
+const isMajor = ['in',['get','class'],['literal',MAJOR]];
+const isMinor = ['in',['get','class'],['literal',['minor','service','residential','unclassified','living_street']]];
+const style = p => ({
+  version:8,
+  sources:{omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'}},
+  layers:[
+    {id:'bg',type:'background',paint:{'background-color':p.bg}},
+    {id:'park',type:'fill','source':'omt','source-layer':'park',paint:{'fill-color':p.park}},
+    {id:'green',type:'fill','source':'omt','source-layer':'landcover',filter:['in',['get','class'],['literal',['grass','wood']]],paint:{'fill-color':p.park}},
+    {id:'water',type:'fill','source':'omt','source-layer':'water',paint:{'fill-color':p.water}},
+    {id:'river',type:'line','source':'omt','source-layer':'waterway',paint:{'line-color':p.water,'line-width':w(.5,4)}},
+    {id:'bld',type:'fill','source':'omt','source-layer':'building',minzoom:14,paint:{'fill-color':p.bld,'fill-opacity':.8}},
+    {id:'rail',type:'line','source':'omt','source-layer':'transportation',filter:['==',['get','class'],'rail'],paint:{'line-color':p.rail,'line-width':w(.4,1.5),'line-dasharray':[3,3]}},
+    {id:'minor',type:'line','source':'omt','source-layer':'transportation',minzoom:12,filter:isMinor,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':p.minor,'line-width':w(.4,9)}},
+    {id:'major-case',type:'line','source':'omt','source-layer':'transportation',filter:isMajor,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':p.casing,'line-width':w(1.6,20)}},
+    {id:'major',type:'line','source':'omt','source-layer':'transportation',filter:isMajor,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':p.major,'line-width':w(1,16)}}
+  ]
+});
+
+/* ---------- map ---------- */
+const START = {center:[2.3522,48.8566], zoom:12.6};   // test location only
+const map = new maplibregl.Map({container:'map', style:style(PAL.day), ...START, attributionControl:{compact:true,customAttribution:'© OpenStreetMap · OpenFreeMap'}, dragRotate:false, pitchWithRotate:false});
+map.touchZoomRotate.disableRotation();
+
+/* ---------- day / night ---------- */
+const MODES = ['auto','day','night'];
+let modeIdx = 0, current = null;
+try { modeIdx = Math.max(0, MODES.indexOf(localStorage.getItem('gm-mode'))); } catch(e){}
+function sunMode(){
+  const {lat,lng} = map.getCenter();
+  return SunCalc.getPosition(new Date(), lat, lng).altitude > -0.05 ? 'day' : 'night'; // ~civil twilight
+}
+function applyMode(){
+  const want = MODES[modeIdx] === 'auto' ? sunMode() : MODES[modeIdx];
+  const label = MODES[modeIdx] === 'auto' ? 'Auto' : want === 'day' ? 'Day' : 'Night';
+  $('mode').textContent = label;
+  $('mode').setAttribute('aria-label', `Map lighting: ${label}${MODES[modeIdx]==='auto' ? ' ('+want+' now)' : ''}. Change`);
+  if (want === current) return;
+  current = want;
+  document.documentElement.dataset.mode = want;
+  map.setStyle(style(PAL[want]), {diff:true});   // diff = only paint colours change, tiles stay
+}
+map.on('load', () => { current = null; applyMode(); renderPins(); });
+let tileWarned = false;   // tiles blocked (sandboxed preview, offline): say so instead of a blank map
+map.on('error', () => { if (tileWarned) return; tileWarned = true; $('offline').hidden = false; });
+map.on('moveend', applyMode);              // crossing time zones while panning
+setInterval(applyMode, 60_000);            // dusk / dawn while the page is open
+$('mode').onclick = () => { modeIdx = (modeIdx+1) % 3; try{localStorage.setItem('gm-mode',MODES[modeIdx])}catch(e){} current = null; applyMode(); };
+
+/* ---------- chrome ---------- */
+const showCoords = () => { const c = map.getCenter(); $('coords').innerHTML = `${fmt(c.lat)}<br>${fmt(c.lng)}`; };
+map.on('move', showCoords); showCoords();
+$('zin').onclick = () => map.zoomIn();
+$('zout').onclick = () => map.zoomOut();
+let toastT;
+const toast = msg => { $('toast').textContent = msg; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 2600); };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const go = (lng,lat,zoom=16) => reduce ? map.jumpTo({center:[lng,lat],zoom}) : map.flyTo({center:[lng,lat],zoom,speed:1.4});
+
+/* ---------- pins (stored in this browser only) ---------- */
+const SAMPLE = [ // sample pins for the test, not real finds
+  {id:'s1', name:'Sample pin A', lat:48.8606, lng:2.3376},
+  {id:'s2', name:'Sample pin B', lat:48.8530, lng:2.3499},
+  {id:'s3', name:'Sample pin C', lat:48.8649, lng:2.3800}
+];
+let pins;
+try { pins = JSON.parse(localStorage.getItem('gm-pins')) || SAMPLE; } catch(e){ pins = SAMPLE; }
+const savePins = () => { try{ localStorage.setItem('gm-pins', JSON.stringify(pins)); }catch(e){} };
+let markers = [], selected = null;
+function renderPins(){
+  markers.forEach(m => m.remove());
+  markers = pins.map(p => {
+    const el = document.createElement('button');
+    el.className = 'pin' + (p.id === selected ? ' on' : '');
+    el.innerHTML = '<i></i>';
+    el.setAttribute('aria-label', `${p.name || 'Untitled pin'}, ${fmt(p.lat)}, ${fmt(p.lng)}`);
+    el.addEventListener('click', e => { e.stopPropagation(); selected = selected === p.id ? null : p.id; closeDraft(); renderPins(); if (selected) toast(p.name || 'Untitled pin'); });
+    return new maplibregl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(map);
+  });
+}
+
+/* ---------- placing a pin ---------- */
+let draft = null;
+function openDraft(lng,lat,name=''){
+  closeDraft();
+  const el = document.createElement('div'); el.className = 'pin draft'; el.innerHTML = '<i></i>';
+  draft = new maplibregl.Marker({element:el, draggable:true}).setLngLat([lng,lat]).addTo(map);
+  draft.on('drag', updateCard);
+  $('cardName').value = name;
+  $('card').hidden = false;
+  updateCard();
+  $('cardName').focus({preventScroll:true});
+}
+function updateCard(){ const {lat,lng} = draft.getLngLat(); $('cardLL').textContent = `${fmt(lat)}, ${fmt(lng)} · drag to adjust`; }
+function closeDraft(){ if (draft) draft.remove(); draft = null; $('card').hidden = true; }
+map.on('click', e => { selected = null; renderPins(); openDraft(e.lngLat.lng, e.lngLat.lat); });
+$('map').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === map.getCanvas()) { const c = map.getCenter(); openDraft(c.lng, c.lat); } });
+$('cancel').onclick = closeDraft;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDraft(); $('results').innerHTML = ''; } });
+$('save').onclick = () => {
+  const {lat,lng} = draft.getLngLat();
+  const p = {id:'p'+Date.now(), name:$('cardName').value.trim(), lat:+lat.toFixed(6), lng:+lng.toFixed(6)};
+  pins.push(p); savePins(); selected = p.id; closeDraft(); renderPins(); toast('Pinned');
+};
+$('cardName').addEventListener('keydown', e => { if (e.key === 'Enter') $('save').click(); });
+
+/* ---------- my location ---------- */
+$('locate').onclick = () => {
+  if (!navigator.geolocation) return toast('Location is not available here');
+  toast('Finding you…');
+  navigator.geolocation.getCurrentPosition(
+    ({coords}) => { go(coords.longitude, coords.latitude, 17); openDraft(coords.longitude, coords.latitude); },
+    () => toast('Could not get your location'),
+    {enableHighAccuracy:true, timeout:10000}
+  );
+};
+
+/* ---------- search (Nominatim; on submit only, per its usage policy) ---------- */
+let searching = false;
+$('searchForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const q = $('q').value.trim();
+  if (!q || searching) return;
+  searching = true;
+  $('results').innerHTML = '<li class="note">Searching…</li>';
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(q)}`;
+    const r = await fetch(url, {headers:{'Accept-Language':navigator.language}});
+    if (!r.ok) throw new Error(r.status);
+    const list = await r.json();
+    $('results').innerHTML = list.length
+      ? list.map((x,i) => `<li><button type="button" data-i="${i}">${esc(x.display_name)}</button></li>`).join('')
+      : '<li class="note">Nothing found. Try a street or a landmark.</li>';
+    $('results').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const x = list[+b.dataset.i];
+      $('results').innerHTML = '';
+      go(+x.lon, +x.lat, 17);
+      openDraft(+x.lon, +x.lat, '');
+    });
+    $('results').querySelector('button')?.focus();
+  } catch(err) {
+    $('results').innerHTML = '<li class="note">Search is unavailable right now. You can still click the map.</li>';
+  } finally { searching = false; }
+});
+}
+</script>
+</body>
+</html>
