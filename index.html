@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Glove map — test</title>
+<title>Lost gloves</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
@@ -115,6 +115,8 @@ button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-sel
 .ask .row{flex-direction:column}.ask .btn{flex:none}
 .card h2{margin:0 0 2px;font-size:16px;font-weight:600}
 .cardHead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cardHead>div{flex:1;min-width:0}.cardHead .ll{white-space:nowrap}
+.dateRow span{white-space:nowrap}
 .adjust{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;background:transparent;cursor:pointer;font-size:13px;font-weight:500}
 .adjust svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
 .minbar{display:none;align-items:center;gap:12px}
@@ -148,82 +150,83 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 </style>
 </head>
 <body>
-<div id="map" role="application" aria-label="Map. Click or press Enter to place a pin at the centre."></div>
+<div id="map" role="application" data-t-aria="mapAria"></div>
 
 <div class="top">
-  <div class="mark">Lost gloves</div>
+  <div class="mark" data-t="mark">Lost gloves</div>
   <form class="search" id="searchForm" role="search">
-    <input id="q" type="search" placeholder="Find a place" autocomplete="off" aria-label="Find a place">
-    <button aria-label="Search"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button>
+    <input id="q" type="search" data-t-ph="find" data-t-aria="find" autocomplete="off">
+    <button data-t-aria="search"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button>
     <ul class="results" id="results" aria-live="polite"></ul>
   </form>
 </div>
 
 <div class="side">
-  <button class="ctl" id="zin" aria-label="Zoom in">+</button>
-  <button class="ctl" id="zout" aria-label="Zoom out">−</button>
-  <button class="ctl" id="locate" aria-label="Use my location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
-  <button class="ctl mode" id="mode" aria-label="Map lighting: automatic">Auto</button>
+  <button class="ctl" id="zin" data-t-aria="zin">+</button>
+  <button class="ctl" id="zout" data-t-aria="zout">−</button>
+  <button class="ctl" id="locate" data-t-aria="locate"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+  <button class="ctl mode" id="mode">Auto</button>
+  <button class="ctl mode" id="lang">RU</button>
 </div>
 
 <div class="coords" id="coords"></div>
-<div class="snack" role="region" aria-label="Add a glove"><p>Found a glove?</p><button class="addBtn" id="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="addTxt">Add it</span></button></div>
+<div class="snack" role="region" data-t-aria="snackAria"><p data-t="found">Found a glove?</p><button class="addBtn" id="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="addTxt" data-t="addIt">Add it</span></button></div>
 <input type="file" id="addPhoto" class="sr" accept="image/*" tabindex="-1" aria-hidden="true">
-<div class="hint"><span class="desk">Click the map to place a pin · Scroll to zoom</span><span class="mob">Tap where you found a glove</span></div>
+<div class="hint"><span class="desk" data-t="hintDesk"></span><span class="mob" data-t="hintMob"></span></div>
 
 <div class="card" id="card" hidden role="dialog" aria-labelledby="cardTitle">
   <div class="minbar">
-    <div class="txt">Drag the pin or tap the map<span id="minLL"></span></div>
-    <button class="btn primary" id="restore">Done</button>
+    <div class="txt"><span data-t="minbar" style="display:inline;color:inherit;font-size:inherit"></span><span id="minLL"></span></div>
+    <button class="btn primary" id="restore" data-t="done"></button>
   </div>
   <div class="cardHead">
     <div><h2 id="cardTitle">New glove</h2><div class="ll" id="cardLL"></div></div>
-    <button type="button" class="adjust" id="minimize" aria-label="Hide this panel to adjust the pin on the map"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg>Adjust pin</button>
+    <button type="button" class="adjust" id="minimize" data-t-aria="adjustAria"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg><span data-t="adjust"></span></button>
   </div>
   <label class="drop" id="drop">
-    <input type="file" id="photo" class="sr" accept="image/*" aria-label="Add a photo">
-    <span class="empty"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg><br>Add a photo<br><small>Tap to take or choose one</small></span>
-    <img id="preview" alt="Selected photo">
-    <span class="busy">Preparing photo…</span>
+    <input type="file" id="photo" class="sr" accept="image/*" data-t-aria="addPhoto">
+    <span class="empty"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg><br><span data-t="addPhoto"></span><br><small data-t="addPhotoSub"></small></span>
+    <img id="preview" data-t-alt="photoAlt">
+    <span class="busy" data-t="preparing"></span>
   </label>
-  <div class="photoActs" id="photoActs" hidden><button type="button" class="link" id="photoChange">Change photo</button><button type="button" class="link" id="photoRemove">Remove</button></div>
+  <div class="photoActs" id="photoActs" hidden><button type="button" class="link" id="photoChange" data-t="change"></button><button type="button" class="link" id="photoRemove" data-t="remove"></button></div>
   <div class="note" id="geoNote" hidden aria-live="polite"></div>
-  <label class="dateRow">Found on <input type="date" id="cardDate"></label>
-  <input id="cardName" maxlength="80" placeholder="Give it a name (optional)" aria-label="Glove name">
+  <label class="dateRow"><span data-t="foundOn"></span> <input type="date" id="cardDate"></label>
+  <input id="cardName" maxlength="80" data-t-ph="namePh" data-t-aria="nameAria">
   <button type="button" class="danger" id="del" hidden>Delete this glove</button>
   <div class="trap" aria-hidden="true"><label>Website <input id="website" tabindex="-1" autocomplete="off"></label></div>
   <div class="row">
-    <button class="btn" id="cancel">Cancel</button>
+    <button class="btn" id="cancel" data-t="cancel"></button>
     <button class="btn primary" id="save">Send</button>
   </div>
 </div>
 <div class="card ask" id="ask" hidden role="dialog" aria-labelledby="askTitle">
-  <h2 id="askTitle">Are you where you found the glove?</h2>
-  <p>We’ll only use your location to place the pin.</p>
+  <h2 id="askTitle" data-t="askTitle"></h2>
+  <p data-t="askP"></p>
   <div class="row">
-    <button class="btn primary" id="askYes">Yes, use my location</button>
-    <button class="btn" id="askNo">No, I’ll find it on the map</button>
+    <button class="btn primary" id="askYes" data-t="askYes"></button>
+    <button class="btn" id="askNo" data-t="askNo"></button>
   </div>
 </div>
 <div class="card ask" id="where" hidden role="dialog" aria-labelledby="whereTitle">
-  <h2 id="whereTitle">Where did you find it?</h2>
-  <p>This photo doesn’t say where it was taken.</p>
+  <h2 id="whereTitle" data-t="whereTitle"></h2>
+  <p data-t="whereP"></p>
   <div class="choices">
-    <button class="btn primary" id="whereHere">I’m there now</button>
-    <button class="btn" id="whereSearch">Search for a street</button>
-    <button class="btn" id="whereTap">Tap it on the map</button>
+    <button class="btn primary" id="whereHere" data-t="whereHere"></button>
+    <button class="btn" id="whereSearch" data-t="whereSearch"></button>
+    <button class="btn" id="whereTap" data-t="whereTap"></button>
   </div>
 </div>
 <div class="card view" id="view" hidden role="dialog" aria-labelledby="viewTitle">
   <div id="viewPhoto"></div>
-  <span class="badge" id="viewBadge" hidden>Waiting for approval</span>
+  <span class="badge" id="viewBadge" hidden></span>
   <h2 id="viewTitle"></h2>
   <div class="ll" id="viewLL"></div>
   <p class="cap" id="viewCap" hidden></p>
-  <div class="row"><button class="btn" id="viewEdit" hidden>Edit</button><button class="btn" id="viewClose">Close</button></div>
+  <div class="row"><button class="btn" id="viewEdit" hidden data-t="edit"></button><button class="btn" id="viewClose" data-t="close"></button></div>
 </div>
 <div class="toast" id="toast" hidden></div>
-<div class="toast" id="offline" hidden style="top:120px;max-width:calc(100% - 32px);text-align:center">The map couldn’t load here. Open this file in Chrome or Safari.</div>
+<div class="toast" id="offline" hidden style="top:120px;max-width:calc(100% - 32px);text-align:center" data-t="offline"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js"></script>
@@ -234,6 +237,115 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => n.toFixed(6);
+
+/* ---------- language: English / Russian («вы») ---------- */
+const STR = {
+en:{
+  title:'Lost gloves', mark:'Lost gloves', mapAria:'Map. Click or press Enter to place a pin at the centre.',
+  find:'Find a place', search:'Search', zin:'Zoom in', zout:'Zoom out', locate:'Use my location',
+  auto:'Auto', day:'Day', night:'Night', modeAria:'Map lighting: {m}{now}. Change', dayNow:' (day now)', nightNow:' (night now)',
+  langBtn:'RU', langAria:'Русский', snackAria:'Add a glove', found:'Found a glove?', addIt:'Add it',
+  hintDesk:'Click the map to place a pin · Scroll to zoom', hintMob:'Tap where you found a glove',
+  minbar:'Drag the pin or tap the map', done:'Done',
+  newGlove:'New glove', editGlove:'Edit your glove', suggest:'Suggest changes',
+  adjust:'Adjust pin', adjustAria:'Hide this panel to adjust the pin on the map',
+  addPhoto:'Add a photo', addPhotoSub:'Tap to take or choose one', photoAlt:'Selected photo', preparing:'Preparing photo…',
+  change:'Change photo', remove:'Remove', foundOn:'Found on', namePh:'Give it a name (optional)', nameAria:'Glove name',
+  del:'Delete this glove', askRemove:'Ask to remove this glove', delSure:'Tap again to delete', askSure:'Tap again to ask',
+  cancel:'Cancel', send:'Send', sendChanges:'Send changes', save:'Save', saving:'Saving…', sending:'Sending…',
+  askTitle:'Are you where you found the glove?', askP:'We’ll only use your location to place the pin.',
+  askYes:'Yes, use my location', askNo:'No, I’ll find it on the map',
+  whereTitle:'Where did you find it?', whereP:'This photo doesn’t say where it was taken.',
+  whereHere:'I’m there now', whereSearch:'Search for a street', whereTap:'Tap it on the map',
+  waiting:'Waiting for approval', changesWaiting:'Your changes are waiting for review', edit:'Edit', close:'Close',
+  offline:'The map couldn’t load here. Open this page in Chrome or Safari.',
+  loadFail:'Couldn’t load the gloves. Check your connection.',
+  num:'#', gloveN:'Glove #{n}', yourGlove:'Your glove', untitled:'Untitled', noPhotoYet:'No photo yet', noPhoto:'No photo',
+  clickOpen:'Click to open', tapOpen:'Tap to open', pinWaiting:', waiting for approval', gloveAlt:'Glove photo',
+  suggestNote:'Your glove is already in the archive. Changes appear after a quick review.',
+  failed:'Couldn’t do that. Try again.', removalAsked:'Removal requested. It disappears once reviewed.', deleted:'Deleted',
+  stillPreparing:'Photo is still being prepared', needPhoto:'Add a photo of the glove first',
+  noArchive:'Can’t reach the archive right now. Try again later.',
+  changesThanks:'Thanks! Your changes will show after review.', saved:'Saved',
+  sentThanks:'Thank you! It’s on its way to the archive.', thanks:'Thank you!',
+  saveFail:'Couldn’t save. Check your connection and try again.', sendFail:'Couldn’t send it. Check your connection and try again.',
+  notImage:'That file isn’t an image', readFail:'Couldn’t read that photo. Try a JPEG or PNG.',
+  m:'m', km:'km', gpsMatch:'Matches where the photo was taken.',
+  gpsMoved:'Moved the pin to where the photo was taken, {d} from you.', undo:'Undo',
+  gpsFar:'This photo was taken {d} from the pin.', moveThere:'Move pin there', gpsMovedShort:'Moved the pin to where the photo was taken.',
+  noLoc:'Tap the map where you found it, or search for a street.', locNA:'Location isn’t available here. ', finding:'Finding you…',
+  locOff:'Location is turned off for this site. ', locFail:'Couldn’t find your location. ',
+  reading:'Reading photo…', gpsPlaced:'Placed where the photo was taken. Adjust if needed.',
+  searchHint:'Search for the street, then pick it from the list', tapHint:'Tap where you found it',
+  searching:'Searching…', nothing:'Nothing found. Try a street or a landmark.',
+  searchNA:'Search is unavailable right now. You can still click the map.'
+},
+ru:{
+  title:'Потерянные перчатки', mark:'Потерянные перчатки', mapAria:'Карта. Нажмите на карту или Enter, чтобы поставить метку в центре.',
+  find:'Найти место', search:'Искать', zin:'Приблизить', zout:'Отдалить', locate:'Моё местоположение',
+  auto:'Авто', day:'День', night:'Ночь', modeAria:'Освещение карты: {m}{now}. Сменить', dayNow:' (сейчас день)', nightNow:' (сейчас ночь)',
+  langBtn:'EN', langAria:'English', snackAria:'Добавить перчатку', found:'Нашли перчатку?', addIt:'Добавить',
+  hintDesk:'Нажмите на карту, чтобы поставить метку · Колёсико — масштаб', hintMob:'Нажмите там, где нашли перчатку',
+  minbar:'Перетащите метку или нажмите на карту', done:'Готово',
+  newGlove:'Новая перчатка', editGlove:'Изменить перчатку', suggest:'Предложить изменения',
+  adjust:'Поправить метку', adjustAria:'Скрыть панель, чтобы поправить метку на карте',
+  addPhoto:'Добавьте фото', addPhotoSub:'Нажмите, чтобы снять или выбрать', photoAlt:'Выбранное фото', preparing:'Готовим фото…',
+  change:'Заменить фото', remove:'Убрать', foundOn:'Дата находки', namePh:'Придумайте имя (необязательно)', nameAria:'Имя перчатки',
+  del:'Удалить перчатку', askRemove:'Попросить убрать перчатку', delSure:'Нажмите ещё раз, чтобы удалить', askSure:'Нажмите ещё раз, чтобы отправить',
+  cancel:'Отмена', send:'Отправить', sendChanges:'Предложить', save:'Сохранить', saving:'Сохраняем…', sending:'Отправляем…',
+  askTitle:'Вы сейчас там, где нашли перчатку?', askP:'Ваше местоположение нужно только для метки.',
+  askYes:'Да, определить местоположение', askNo:'Нет, найду на карте',
+  whereTitle:'Где вы её нашли?', whereP:'В этом фото нет данных о месте съёмки.',
+  whereHere:'Я сейчас там', whereSearch:'Найти улицу', whereTap:'Отметить на карте',
+  waiting:'Ждёт проверки', changesWaiting:'Ваши изменения ждут проверки', edit:'Изменить', close:'Закрыть',
+  offline:'Карта здесь не загрузилась. Откройте страницу в Chrome или Safari.',
+  loadFail:'Не удалось загрузить перчатки. Проверьте подключение.',
+  num:'№', gloveN:'Перчатка №{n}', yourGlove:'Ваша перчатка', untitled:'Без имени', noPhotoYet:'Пока без фото', noPhoto:'Нет фото',
+  clickOpen:'Нажмите, чтобы открыть', tapOpen:'Нажмите, чтобы открыть', pinWaiting:', ждёт проверки', gloveAlt:'Фото перчатки',
+  suggestNote:'Ваша перчатка уже в архиве. Изменения появятся после быстрой проверки.',
+  failed:'Не получилось. Попробуйте ещё раз.', removalAsked:'Запрос отправлен. Перчатка исчезнет после проверки.', deleted:'Удалено',
+  stillPreparing:'Фото ещё готовится', needPhoto:'Сначала добавьте фото перчатки',
+  noArchive:'Архив сейчас недоступен. Попробуйте позже.',
+  changesThanks:'Спасибо! Изменения появятся после проверки.', saved:'Сохранено',
+  sentThanks:'Спасибо! Перчатка отправлена в архив.', thanks:'Спасибо!',
+  saveFail:'Не удалось сохранить. Проверьте подключение и попробуйте ещё раз.', sendFail:'Не удалось отправить. Проверьте подключение и попробуйте ещё раз.',
+  notImage:'Это не изображение', readFail:'Не удалось открыть фото. Попробуйте JPEG или PNG.',
+  m:'м', km:'км', gpsMatch:'Совпадает с местом съёмки.',
+  gpsMoved:'Метка перенесена туда, где снято фото, — в {d} от вас.', undo:'Отменить',
+  gpsFar:'Фото снято в {d} от метки.', moveThere:'Перенести метку', gpsMovedShort:'Метка перенесена туда, где снято фото.',
+  noLoc:'Нажмите на карту там, где нашли перчатку, или найдите улицу.', locNA:'Местоположение здесь недоступно. ', finding:'Ищем вас…',
+  locOff:'Для этого сайта отключено местоположение. ', locFail:'Не удалось определить местоположение. ',
+  reading:'Читаем фото…', gpsPlaced:'Метка стоит там, где снято фото. Поправьте, если нужно.',
+  searchHint:'Найдите улицу и выберите её в списке', tapHint:'Нажмите там, где нашли перчатку',
+  searching:'Ищем…', nothing:'Ничего не нашлось. Попробуйте улицу или ориентир.',
+  searchNA:'Поиск сейчас недоступен. Можно просто нажать на карту.'
+}};
+/* messages written by the database (supabase/*.sql) */
+const SRV_RU = {
+  'Too many gloves from you in the last hour. Please try again later.':'Слишком много перчаток от вас за последний час. Попробуйте позже.',
+  'The archive is very busy right now. Please try again later.':'Архив сейчас перегружен. Попробуйте позже.',
+  'Please add a photo.':'Добавьте фото.', 'That name is too long.':'Слишком длинное имя.',
+  'That photo can’t be used.':'Это фото нельзя использовать.', 'That place isn’t on the map.':'Этого места нет на карте.',
+  'This glove can’t be changed.':'Эту перчатку нельзя изменить.',
+  'This glove can’t be changed any more. It has already been reviewed.':'Эту перчатку уже нельзя изменить: она прошла проверку.',
+  'This glove can’t be deleted any more. It has already been reviewed.':'Эту перчатку уже нельзя удалить: она прошла проверку.'
+};
+const srv = m => (L === 'ru' && SRV_RU[m]) || m;
+// ?lang=ru in a shared link wins, then the visitor's own choice, then the phone's language
+let L = new URLSearchParams(location.search).get('lang');
+try { if (!STR[L]) L = localStorage.getItem('gm-lang'); } catch(e){}
+if (!STR[L]) L = (navigator.languages || [navigator.language]).some(l => /^ru\b/i.test(l)) ? 'ru' : 'en';
+const t = (k, v = {}) => (STR[L][k] ?? STR.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+function translatePage(){
+  document.documentElement.lang = L;
+  document.title = t('title');
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  document.querySelectorAll('[data-t-ph]').forEach(el => el.placeholder = t(el.dataset.tPh));
+  document.querySelectorAll('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
+  document.querySelectorAll('[data-t-alt]').forEach(el => el.alt = t(el.dataset.tAlt));
+  const b = $('lang'); b.textContent = t('langBtn'); b.setAttribute('aria-label', t('langAria')); b.lang = L === 'en' ? 'ru' : 'en';
+}
+translatePage();
 
 /* ---------- palettes: one style, two sets of colours ---------- */
 const PAL = {
@@ -288,9 +400,9 @@ function sunMode(){
 }
 function applyMode(){
   const want = MODES[modeIdx] === 'auto' ? sunMode() : MODES[modeIdx];
-  const label = MODES[modeIdx] === 'auto' ? 'Auto' : want === 'day' ? 'Day' : 'Night';
+  const label = t(MODES[modeIdx] === 'auto' ? 'auto' : want);
   $('mode').textContent = label;
-  $('mode').setAttribute('aria-label', `Map lighting: ${label}${MODES[modeIdx]==='auto' ? ' ('+want+' now)' : ''}. Change`);
+  $('mode').setAttribute('aria-label', t('modeAria', {m:label, now:MODES[modeIdx] === 'auto' ? t(want + 'Now') : ''}));
   if (want === current) return;
   current = want;
   document.documentElement.dataset.mode = want;
@@ -332,8 +444,10 @@ let pins = [];
 const sameGlove = (a, m) => m.token ? a.num === m.num : (a.date === m.date && metres(a, m) < 80);   // older entries had no key
 // my approved gloves are shown by the archive's own pin; only my pending ones get a pin of their own
 const rebuild = () => { pins = [...approved, ...mine.filter(m => m.status !== 'approved' && !approved.some(a => sameGlove(a, m)))]; renderPins(); };
+// a name the sender gave stays as written; only the fallback follows the site language
+const nameOf = p => p.title || (p.id[0] === 'g' ? t('gloveN', {n:p.num}) : t('yourGlove'));
 const keyOf = p => p.pending && p.token ? p : mine.find(m => m.token && p.num && m.num === p.num);   // my edit key for this glove, if any
-const dateText = d => d ? new Date(d + 'T12:00:00').toLocaleDateString(undefined, {day:'numeric', month:'long', year:'numeric'}) : '';
+const dateText = d => d ? new Date(d + 'T12:00:00').toLocaleDateString((navigator.languages || []).find(l => l.toLowerCase().startsWith(L)) || L, {day:'numeric', month:'long', year:'numeric'}).replace(/\s*г\.$/, '') : '';
 async function syncMine(){
   // ask the archive what happened to my gloves; rejected or deleted ones leave my list
   const keyed = mine.filter(m => m.token);
@@ -346,16 +460,16 @@ async function syncMine(){
     const r = byId.get(m.num);
     if (!r || r.status === 'rejected') return false;
     Object.assign(m, {status:r.status, pending:r.status === 'pending', proposal:r.has_proposal,
-      lat:r.lat, lng:r.lng, title:r.title || '', name:r.title || 'Your glove', date:r.discovery_date, label:r.location_label});
+      lat:r.lat, lng:r.lng, title:r.title || '', date:r.discovery_date, label:r.location_label});
     return true;
   });
 }
 async function loadGloves(){
   if (!sb) return;
   const {data, error} = await sb.from('public_gloves').select('*').order('id', {ascending:false}).limit(5000);
-  if (error) return toast('Couldn’t load the gloves. Check your connection.');
+  if (error) return toast(t('loadFail'));
   approved = data.map(g => ({
-    id:'g' + g.id, num:g.id, lat:+g.lat, lng:+g.lng, name:g.title || `Glove #${g.id}`,
+    id:'g' + g.id, num:g.id, lat:+g.lat, lng:+g.lng, title:g.title || '',
     caption:g.caption, label:g.location_label, date:g.discovery_date,
     photo:`${SB_URL}/storage/v1/object/public/${g.photo_path}`
   }));
@@ -373,8 +487,8 @@ function showPeek(p){
   if (p.id === selected) return;   // its full card is already open
   peekId = p.id;
   peek.setLngLat([p.lng, p.lat]).setHTML(
-    (p.photo ? `<img src="${esc(p.photo)}" alt="">` : '<div class="none">No photo yet</div>') +
-    `<b>${esc(p.name || 'Untitled')}</b><span>${p.pending ? 'Waiting for approval' : canHover ? 'Click to open' : 'Tap to open'}</span>`
+    (p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<div class="none">${t('noPhotoYet')}</div>`) +
+    `<b>${esc(nameOf(p))}</b><span>${t(p.pending ? 'waiting' : canHover ? 'clickOpen' : 'tapOpen')}</span>`
   ).addTo(map);
   const el = peek.getElement();
   el.classList.toggle('tap', !canHover);
@@ -388,7 +502,6 @@ function renderPins(){
     const el = document.createElement('button');
     el.className = 'pin' + (p.pending ? ' mine' : '') + (p.id === selected ? ' on' : '');
     el.innerHTML = '<i></i>';
-    el.setAttribute('aria-label', `${p.name || 'Untitled pin'}, ${fmt(p.lat)}, ${fmt(p.lng)}`);
     el.addEventListener('click', e => {
       e.stopPropagation();
       // touch: first tap previews, a second tap (on the pin or the preview) opens the full card
@@ -398,7 +511,7 @@ function renderPins(){
     if (canHover) { el.addEventListener('mouseenter', () => showPeek(p)); el.addEventListener('mouseleave', hidePeek); }
     if (canHover) { el.addEventListener('focus', () => showPeek(p)); el.addEventListener('blur', hidePeek); }
     const m = new maplibregl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(map);
-    el.setAttribute('aria-label', `${p.name || 'Untitled'}${p.pending ? ', waiting for approval' : ''}`);   // after: MapLibre sets a generic label
+    el.setAttribute('aria-label', nameOf(p) + (p.pending ? t('pinWaiting') : ''));   // after: MapLibre sets a generic label
     return m;
   });
 }
@@ -429,6 +542,7 @@ function openDraft(lng,lat,name='',source='tap',zoom){
   if (pendingPhoto) { setPhoto(pendingPhoto); pendingPhoto = null; }
   closeView();
   $('card').hidden = false;
+  cardText();
   updateCard();
   frame(zoom);
   $('cardName').focus({preventScroll:true});
@@ -450,12 +564,17 @@ function closeDraft(){
 }
 let photoChanged = false;
 let suggesting = false;   // editing an approved glove: changes go to the moderator
-const delText = () => suggesting ? 'Ask to remove this glove' : 'Delete this glove';
+const delText = () => t(suggesting ? 'askRemove' : 'del');
 function setEditUI(on){
   if (!on) suggesting = false;
-  $('cardTitle').textContent = !on ? 'New glove' : suggesting ? 'Suggest changes' : 'Edit your glove';
-  $('save').textContent = !on ? 'Send' : suggesting ? 'Send changes' : 'Save';
-  $('del').hidden = !on; $('del').classList.remove('sure'); $('del').textContent = delText();
+  $('del').hidden = !on; $('del').classList.remove('sure');
+  cardText();
+}
+function cardText(){   // the draft card's words depend on what it's doing: new, editing, or suggesting
+  const on = !!editingId;
+  $('cardTitle').textContent = t(!on ? 'newGlove' : suggesting ? 'suggest' : 'editGlove');
+  if (!sending) $('save').textContent = t(!on ? 'send' : suggesting ? 'sendChanges' : 'save');
+  if (!$('del').classList.contains('sure')) $('del').textContent = delText();
 }
 function openEdit(k, shown){
   // k: my keyed entry (exact position); shown: the glove as it appears on the map
@@ -467,7 +586,7 @@ function openEdit(k, shown){
   const photo = k.photo || shown?.photo;
   if (photo) setPhoto(photo);
   photoChanged = false;
-  if (suggesting) note('Your glove is already in the archive. Changes appear after a quick review.');
+  if (suggesting) note(esc(t('suggestNote')));
 }
 const mineOf = id => mine.find(m => m.id === id);
 map.on('click', e => {
@@ -486,7 +605,7 @@ let delT;
 $('del').onclick = async () => {
   const b = $('del');
   if (!b.classList.contains('sure')) {   // two-step: first tap arms, second deletes
-    b.classList.add('sure'); b.textContent = suggesting ? 'Tap again to ask' : 'Tap again to delete';
+    b.classList.add('sure'); b.textContent = t(suggesting ? 'askSure' : 'delSure');
     clearTimeout(delT); delT = setTimeout(() => { b.classList.remove('sure'); b.textContent = delText(); }, 3000);
     return;
   }
@@ -494,16 +613,16 @@ $('del').onclick = async () => {
   b.disabled = true;
   const {data, error} = await sb.rpc('withdraw_my_glove', {p_id:m.num, p_token:m.token});
   b.disabled = false;
-  if (error) { toast(error.code === 'P0001' ? error.message : 'Couldn’t do that. Try again.'); closeDraft(); return loadGloves(); }
-  if (data === 'proposed') { m.proposal = true; saveMine(); closeDraft(); rebuild(); return toast('Removal requested. It disappears once reviewed.'); }
-  mine = mine.filter(x => x !== m); saveMine(); closeDraft(); rebuild(); toast('Deleted');
+  if (error) { toast(error.code === 'P0001' ? srv(error.message) : t('failed')); closeDraft(); return loadGloves(); }
+  if (data === 'proposed') { m.proposal = true; saveMine(); closeDraft(); rebuild(); return toast(t('removalAsked')); }
+  mine = mine.filter(x => x !== m); saveMine(); closeDraft(); rebuild(); toast(t('deleted'));
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('card').classList.contains('min')) return setMin(false); closeDraft(); closeView(); ['ask','where'].forEach(id => $(id).hidden = true); pendingPhoto = null; $('results').innerHTML = ''; } });
 async function placeLabel(lat, lng){
   // street + neighbourhood + city, never a house number
   try {
     const ctl = new AbortController(); setTimeout(() => ctl.abort(), 5000);
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&lat=${lat}&lon=${lng}`, {signal:ctl.signal, headers:{'Accept-Language':navigator.language}});
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&lat=${lat}&lon=${lng}`, {signal:ctl.signal, headers:{'Accept-Language':L}});
     const a = (await r.json()).address || {};
     const parts = [a.road || a.pedestrian || a.footway || a.park, a.suburb || a.city_district || a.neighbourhood, a.city || a.town || a.village || a.county, a.country];
     return [...new Set(parts.filter(Boolean))].slice(0, 3).join(', ').slice(0, 120) || null;
@@ -519,13 +638,13 @@ async function thumb(dataUrl){   // small copy kept in this browser for "my pend
 let sending = false;
 $('save').onclick = async () => {
   if (sending) return;
-  if ($('drop').classList.contains('loading')) return toast('Photo is still being prepared');
-  if (!draftPhoto) { toast('Add a photo of the glove first'); return $('photo').focus(); }
-  if (!sb) return toast('Can’t reach the archive right now. Try again later.');
+  if ($('drop').classList.contains('loading')) return toast(t('stillPreparing'));
+  if (!draftPhoto) { toast(t('needPhoto')); return $('photo').focus(); }
+  if (!sb) return toast(t('noArchive'));
   const {lat, lng} = draft.getLngLat();
   const title = $('cardName').value.trim(), date = $('cardDate').value || today();
   const editing = editingId && mineOf(editingId);
-  sending = true; $('save').disabled = true; $('cancel').disabled = true; $('save').textContent = editing ? 'Saving…' : 'Sending…';
+  sending = true; $('save').disabled = true; $('cancel').disabled = true; $('save').textContent = t(editing ? 'saving' : 'sending');
   const uploadPhoto = async () => {
     const name = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '.jpg';
     const up = await sb.storage.from('submissions').upload(name, await toBlob(draftPhoto), {contentType:'image/jpeg'});
@@ -544,29 +663,29 @@ $('save').onclick = async () => {
       if (result === 'proposed') {   // approved glove: the public version stays until reviewed
         editing.proposal = true; saveMine(); closeDraft(); rebuild();
         const shown = approved.find(a => a.num === editing.num); if (shown) openView(shown);
-        return toast('Thanks! Your changes will show after review.');
+        return toast(t('changesThanks'));
       }
-      Object.assign(editing, {lat, lng, title, name:title || 'Your glove', date, ...(label ? {label} : {}),
+      Object.assign(editing, {lat, lng, title, date, ...(label ? {label} : {}),
         ...(photoChanged ? {photo:await thumb(draftPhoto).catch(() => editing.photo)} : {})});
-      saveMine(); closeDraft(); rebuild(); openView(editing); toast('Saved');
+      saveMine(); closeDraft(); rebuild(); openView(editing); toast(t('saved'));
       return;
     }
     const path = await uploadPhoto();
     const label = await placeLabel(lat, lng);
     const {data, error} = await sb.rpc('submit_glove', {p_photo_path:path, p_lat:+lat.toFixed(6), p_lng:+lng.toFixed(6), p_discovery_date:date, p_title:title, p_location_label:label});
     if (error) throw error;
-    const p = {id:'m' + data.id, num:data.id, token:data.token, sent:Date.now(), status:'pending', pending:true, lat, lng, title, name:title || 'Your glove', label, date, photo:await thumb(draftPhoto).catch(() => null)};
+    const p = {id:'m' + data.id, num:data.id, token:data.token, sent:Date.now(), status:'pending', pending:true, lat, lng, title, label, date, photo:await thumb(draftPhoto).catch(() => null)};
     mine.push(p); saveMine(); rebuild();
-    closeDraft(); openView(p); toast('Thank you! It’s on its way to the archive.');
+    closeDraft(); openView(p); toast(t('sentThanks'));
   } catch(err) {
-    if (err && err.fake) { closeDraft(); toast('Thank you!'); }
+    if (err && err.fake) { closeDraft(); toast(t('thanks')); }
     else {
-      toast(err && err.code === 'P0001' ? err.message : editing ? 'Couldn’t save. Check your connection and try again.' : 'Couldn’t send it. Check your connection and try again.');
+      toast(err && err.code === 'P0001' ? srv(err.message) : t(editing ? 'saveFail' : 'sendFail'));
       if (editing && err && err.code === 'P0001') { closeDraft(); loadGloves(); }   // reviewed meanwhile
     }
   } finally {
     sending = false; $('save').disabled = false; $('cancel').disabled = false;
-    $('save').textContent = editingId ? 'Save' : 'Send';
+    cardText();
   }
 };
 /* ---------- photo: downscaled + re-encoded in the browser (also strips EXIF/GPS metadata) ---------- */
@@ -591,7 +710,7 @@ async function shrink(file, max = 1200){
 }
 async function takeFile(file){
   if (!file) return;
-  if (!file.type.startsWith('image/')) return toast('That file isn’t an image');
+  if (!file.type.startsWith('image/')) return toast(t('notImage'));
   $('drop').classList.add('loading');
   try {
     const [gps, small, when] = await Promise.all([photoGps(file), shrink(file), photoDate(file)]);  // read metadata first; shrinking drops it
@@ -599,7 +718,7 @@ async function takeFile(file){
     if (when) $('cardDate').value = when;
     usePhotoGps(gps);
   }
-  catch(e) { toast('Couldn’t read that photo. Try a JPEG or PNG.'); }
+  catch(e) { toast(t('readFail')); }
   finally { $('drop').classList.remove('loading'); }
 }
 $('photo').addEventListener('change', e => takeFile(e.target.files[0]));
@@ -621,35 +740,35 @@ function metres(a, b){
   const h = Math.sin(dLat/2)**2 + Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLng/2)**2;
   return 2*R*Math.asin(Math.sqrt(h));
 }
-const dist = m => m < 1000 ? `${Math.round(m/10)*10} m` : `${(m/1000).toFixed(m < 10000 ? 1 : 0)} km`;
+const dist = m => m < 1000 ? `${Math.round(m/10)*10} ${t('m')}` : `${(m/1000).toLocaleString(L, {maximumFractionDigits:m < 10000 ? 1 : 0})} ${t('km')}`;
 function note(html){ $('geoNote').innerHTML = html; $('geoNote').hidden = false; }
 function movePin(to){ draft.setLngLat([to.lng, to.lat]); updateCard(); frame(Math.max(map.getZoom(), 16)); }
 function usePhotoGps(gps){
   if (!draft) return;
   if (!gps) { $('geoNote').hidden = true; return; }
   const here = draft.getLngLat(), from = {lat:here.lat, lng:here.lng}, d = metres(from, gps);
-  if (d < 30) return note('Matches where the photo was taken.');
+  if (d < 30) return note(esc(t('gpsMatch')));
   if (draftSource === 'locate' && !draftDragged) {
     // they used "my location", but the photo says it was taken elsewhere: trust the photo
     movePin(gps);
-    note(`Moved the pin to where the photo was taken, ${dist(d)} from you.<button type="button" class="link" id="geoUndo">Undo</button>`);
+    note(esc(t('gpsMoved', {d:dist(d)})) + `<button type="button" class="link" id="geoUndo">${t('undo')}</button>`);
     $('geoUndo').onclick = () => { movePin(from); $('geoNote').hidden = true; };
   } else {
-    note(`This photo was taken ${dist(d)} from the pin.<button type="button" class="link" id="geoMove">Move pin there</button>`);
-    $('geoMove').onclick = () => { movePin(gps); note('Moved the pin to where the photo was taken.'); };
+    note(esc(t('gpsFar', {d:dist(d)})) + `<button type="button" class="link" id="geoMove">${t('moveThere')}</button>`);
+    $('geoMove').onclick = () => { movePin(gps); note(esc(t('gpsMovedShort'))); };
   }
 }
 
 /* ---------- viewing a saved pin ---------- */
 function openView(p){
   selected = p.id; renderPins();
-  $('viewPhoto').innerHTML = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name || 'Glove photo')}">` : '<div class="nophoto">No photo</div>';
+  $('viewPhoto').innerHTML = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.title || t('gloveAlt'))}">` : `<div class="nophoto">${t('noPhoto')}</div>`;
   const k = keyOf(p);
-  $('viewBadge').textContent = p.pending ? 'Waiting for approval' : 'Your changes are waiting for review';
+  $('viewBadge').textContent = t(p.pending ? 'waiting' : 'changesWaiting');
   $('viewBadge').hidden = !(p.pending || k?.proposal);
   $('viewEdit').hidden = !k;
-  $('viewTitle').textContent = p.name || 'Untitled';
-  $('viewLL').textContent = [p.num ? '#' + p.num : '', p.label, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
+  $('viewTitle').textContent = nameOf(p);
+  $('viewLL').textContent = [p.num && p.title ? t('num') + p.num : '', p.label, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
   $('viewCap').hidden = !p.caption; $('viewCap').textContent = p.caption ? `“${p.caption}”` : '';
   $('view').hidden = false;
   focusAt = [p.lng, p.lat];
@@ -667,16 +786,15 @@ cardRO.observe($('card')); cardRO.observe($('view'));
 addEventListener('resize', reframe);
 
 /* ---------- my location ---------- */
-const NO_LOC = 'Tap the map where you found it, or search for a street.';
 $('locate').onclick = () => { closeDraft(); closeView(); $('ask').hidden = false; $('askYes').focus({preventScroll:true}); };
-$('askNo').onclick = () => { $('ask').hidden = true; toast(NO_LOC); };
+$('askNo').onclick = () => { $('ask').hidden = true; toast(t('noLoc')); };
 $('askYes').onclick = () => { $('ask').hidden = true; useMyLocation(); };
 function useMyLocation(){
-  if (!navigator.geolocation) return toast('Location isn’t available here. ' + NO_LOC);
-  toast('Finding you…');
+  if (!navigator.geolocation) return toast(t('locNA') + t('noLoc'));
+  toast(t('finding'));
   navigator.geolocation.getCurrentPosition(
     ({coords}) => { $('toast').hidden = true; openDraft(coords.longitude, coords.latitude, '', 'locate', 17); },
-    err => toast((err.code === 1 ? 'Location is turned off for this site. ' : 'Couldn’t find your location. ') + NO_LOC),
+    err => toast(t(err.code === 1 ? 'locOff' : 'locFail') + t('noLoc')),
     {enableHighAccuracy:true, timeout:10000}
   );
 }
@@ -686,19 +804,19 @@ $('add').onclick = () => { closeDraft(); closeView(); $('addPhoto').click(); };
 $('addPhoto').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
-  if (!file.type.startsWith('image/')) return toast('That file isn’t an image');
-  $('add').disabled = true; $('addTxt').textContent = 'Reading photo…';
+  if (!file.type.startsWith('image/')) return toast(t('notImage'));
+  $('add').disabled = true; $('addTxt').textContent = t('reading');
   try {
     const [gps, small, when] = await Promise.all([photoGps(file), shrink(file), photoDate(file)]);
     pendingPhoto = small; pendingDate = when;
-    if (gps) { openDraft(gps.lng, gps.lat, '', 'photo', 17); note('Placed where the photo was taken. Adjust if needed.'); }
+    if (gps) { openDraft(gps.lng, gps.lat, '', 'photo', 17); note(esc(t('gpsPlaced'))); }
     else { $('where').hidden = false; $('whereHere').focus({preventScroll:true}); }
-  } catch(err) { pendingPhoto = null; toast('Couldn’t read that photo. Try a JPEG or PNG.'); }
-  finally { $('add').disabled = false; $('addTxt').textContent = 'Add it'; }
+  } catch(err) { pendingPhoto = null; toast(t('readFail')); }
+  finally { $('add').disabled = false; $('addTxt').textContent = t('addIt'); }
 });
 $('whereHere').onclick = () => { $('where').hidden = true; useMyLocation(); };
-$('whereSearch').onclick = () => { $('where').hidden = true; $('q').focus(); toast('Search for the street, then pick it from the list'); };
-$('whereTap').onclick = () => { $('where').hidden = true; toast('Tap where you found it'); };
+$('whereSearch').onclick = () => { $('where').hidden = true; $('q').focus(); toast(t('searchHint')); };
+$('whereTap').onclick = () => { $('where').hidden = true; toast(t('tapHint')); };
 
 
 /* ---------- search (Nominatim; on submit only, per its usage policy) ---------- */
@@ -708,15 +826,15 @@ $('searchForm').addEventListener('submit', async e => {
   const q = $('q').value.trim();
   if (!q || searching) return;
   searching = true;
-  $('results').innerHTML = '<li class="note">Searching…</li>';
+  $('results').innerHTML = `<li class="note">${t('searching')}</li>`;
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(q)}`;
-    const r = await fetch(url, {headers:{'Accept-Language':navigator.language}});
+    const r = await fetch(url, {headers:{'Accept-Language':L}});
     if (!r.ok) throw new Error(r.status);
     const list = await r.json();
     $('results').innerHTML = list.length
       ? list.map((x,i) => `<li><button type="button" data-i="${i}">${esc(x.display_name)}</button></li>`).join('')
-      : '<li class="note">Nothing found. Try a street or a landmark.</li>';
+      : `<li class="note">${t('nothing')}</li>`;
     $('results').querySelectorAll('button').forEach(b => b.onclick = () => {
       const x = list[+b.dataset.i];
       $('results').innerHTML = '';
@@ -724,9 +842,19 @@ $('searchForm').addEventListener('submit', async e => {
     });
     $('results').querySelector('button')?.focus();
   } catch(err) {
-    $('results').innerHTML = '<li class="note">Search is unavailable right now. You can still click the map.</li>';
+    $('results').innerHTML = `<li class="note">${t('searchNA')}</li>`;
   } finally { searching = false; }
 });
+$('lang').onclick = () => {
+  L = L === 'en' ? 'ru' : 'en';
+  try { localStorage.setItem('gm-lang', L); } catch(e){}
+  translatePage(); applyMode();   // relabels the lighting button; the map style only changes if day/night does
+  rebuild();
+  if (draft) cardText();
+  const open = !$('view').hidden && pins.find(x => x.id === selected);
+  if (open) openView(open);
+  $('lang').focus({preventScroll:true});
+};
 rebuild(); loadGloves();   // markers don't need the map tiles to be ready
 }
 </script>
