@@ -363,8 +363,24 @@ let L = new URLSearchParams(location.search).get('lang');
 try { if (!STR[L]) L = localStorage.getItem('gm-lang'); } catch(e){}
 if (!STR[L]) L = (navigator.languages || [navigator.language]).some(l => /^ru\b/i.test(l)) ? 'ru' : 'en';
 const t = (k, v = {}) => (STR[L][k] ?? STR.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
-// the bar's heading: the main line on most visits, now and then one of the others (same line in both languages)
-const HEAD = Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * (STR.en.heads.length - 1));
+/* The bar's heading: the main line on a first visit, then a different one on every refresh.
+   Lines come from a shuffled deck, so none repeats until all have been shown. */
+const HEAD = (() => {
+  const n = STR.en.heads.length;
+  let deck = null;
+  try { deck = JSON.parse(localStorage.getItem('gm-heads')); } catch(e){}
+  if (!deck) { try { localStorage.setItem('gm-heads', '[]'); } catch(e){} return 0; }   // first visit
+  const last = deck.last ?? 0;
+  let order = Array.isArray(deck.order) ? deck.order.filter(i => i < n) : [];
+  if (!order.length) {   // reshuffle, never starting with the line just shown
+    order = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    if (order[0] === last) order.push(order.shift());
+  }
+  const next = order.shift();
+  try { localStorage.setItem('gm-heads', JSON.stringify({order, last:next})); } catch(e){}
+  return next;
+})();
 function translatePage(){
   document.documentElement.lang = L;
   document.title = t('title');
