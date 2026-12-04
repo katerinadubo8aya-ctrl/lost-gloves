@@ -94,6 +94,7 @@ button,input{font:inherit;color:inherit}
 .view img{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin-bottom:12px}
 .view .nophoto{height:90px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;margin-bottom:12px;color:var(--muted);font-size:13px}
 .view .row{margin-top:14px}
+.view .btn[hidden]{display:none}
 .view .cap{margin:6px 0 0;font-size:14px}
 .badge{display:inline-block;margin-bottom:8px;padding:3px 10px;border-radius:12px;background:var(--yellow);color:#111;font-size:12px;font-weight:600}
 .badge[hidden]{display:none}
@@ -189,6 +190,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   <div class="note" id="geoNote" hidden aria-live="polite"></div>
   <label class="dateRow">Found on <input type="date" id="cardDate"></label>
   <input id="cardName" maxlength="80" placeholder="Give it a name (optional)" aria-label="Glove name">
+  <button type="button" class="danger" id="del" hidden>Delete this glove</button>
   <div class="trap" aria-hidden="true"><label>Website <input id="website" tabindex="-1" autocomplete="off"></label></div>
   <div class="row">
     <button class="btn" id="cancel">Cancel</button>
@@ -218,7 +220,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   <h2 id="viewTitle"></h2>
   <div class="ll" id="viewLL"></div>
   <p class="cap" id="viewCap" hidden></p>
-  <div class="row"><button class="btn" id="viewClose">Close</button></div>
+  <div class="row"><button class="btn" id="viewEdit" hidden>Edit</button><button class="btn" id="viewClose">Close</button></div>
 </div>
 <div class="toast" id="toast" hidden></div>
 <div class="toast" id="offline" hidden style="top:120px;max-width:calc(100% - 32px);text-align:center">The map couldn’t load here. Open this file in Chrome or Safari.</div>
@@ -327,9 +329,24 @@ const reframe = () => { if (frameQueued) return; frameQueued = true; requestAnim
 let approved = [];
 let pins = [];
 // a submission doesn't know its glove number, so recognise it once approved by place (~20 m rounding) and date
-const sameGlove = (a, m) => (a.num && a.num === m.num) || (a.date === m.date && metres(a, m) < 80);
+const sameGlove = (a, m) => m.token ? a.num === m.num : (a.date === m.date && metres(a, m) < 80);   // older entries had no key
 const rebuild = () => { pins = [...approved, ...mine.filter(m => !approved.some(a => sameGlove(a, m)))]; renderPins(); };
 const dateText = d => d ? new Date(d + 'T12:00:00').toLocaleDateString(undefined, {day:'numeric', month:'long', year:'numeric'}) : '';
+async function syncMine(){
+  // ask the archive what happened to my gloves; reviewed or withdrawn ones leave my list
+  const keyed = mine.filter(m => m.token);
+  if (!keyed.length) return;
+  const {data, error} = await sb.rpc('my_gloves', {p_ids:keyed.map(m => m.num), p_tokens:keyed.map(m => m.token)});
+  if (error) return;
+  const byId = new Map(data.map(r => [r.id, r]));
+  mine = mine.filter(m => {
+    if (!m.token) return true;
+    const r = byId.get(m.num);
+    if (!r || r.status !== 'pending') return false;
+    Object.assign(m, {lat:r.lat, lng:r.lng, title:r.title || '', name:r.title || 'Your glove', date:r.discovery_date, label:r.location_label});
+    return true;
+  });
+}
 async function loadGloves(){
   if (!sb) return;
   const {data, error} = await sb.from('public_gloves').select('*').order('id', {ascending:false}).limit(5000);
@@ -339,8 +356,9 @@ async function loadGloves(){
     caption:g.caption, label:g.location_label, date:g.discovery_date,
     photo:`${SB_URL}/storage/v1/object/public/${g.photo_path}`
   }));
-  const month = Date.now() - 30*864e5;   // approved, or still unseen after a month (likely rejected): stop showing it
-  mine = mine.filter(m => !approved.some(a => sameGlove(a, m)) && (m.sent || Date.now()) > month); saveMine();
+  await syncMine();
+  const month = Date.now() - 30*864e5;   // older entries without a key: drop once approved or after a month
+  mine = mine.filter(m => !approved.some(a => sameGlove(a, m)) && (m.token || (m.sent || Date.now()) > month)); saveMine();
   rebuild();
 }
 let markers = [], selected = null;
@@ -360,9 +378,10 @@ function showPeek(p){
   el.onclick = () => { hidePeek(); closeDraft(); openView(p); };
 }
 function hidePeek(){ peekId = null; peek.remove(); }
+let editingId = null;
 function renderPins(){
   markers.forEach(m => m.remove());
-  markers = pins.map(p => {
+  markers = pins.filter(p => p.id !== editingId).map(p => {
     const el = document.createElement('button');
     el.className = 'pin' + (p.pending ? ' mine' : '') + (p.id === selected ? ' on' : '');
     el.innerHTML = '<i></i>';
@@ -423,8 +442,24 @@ $('restore').onclick = () => setMin(false);
 function closeDraft(){
   if (!draft) return;
   draft.remove(); draft = null; $('card').hidden = true; $('card').classList.remove('min');
+  if (editingId) { editingId = null; setEditUI(false); renderPins(); }
   frame();
 }
+let photoChanged = false;
+function setEditUI(on){
+  $('cardTitle').textContent = on ? 'Edit your glove' : 'New glove';
+  $('save').textContent = on ? 'Save' : 'Send';
+  $('del').hidden = !on; $('del').classList.remove('sure'); $('del').textContent = 'Delete this glove';
+}
+function openEdit(p){
+  closeView();
+  pendingDate = p.date;
+  openDraft(p.lng, p.lat, p.title || '', 'edit');
+  editingId = p.id; setEditUI(true); renderPins();
+  if (p.photo) setPhoto(p.photo);
+  photoChanged = false;
+}
+const mineOf = id => mine.find(m => m.id === id);
 map.on('click', e => {
   if (peekId && !canHover) { hidePeek(); return; }   // a tap on empty map just closes the preview
   // with a pin in progress, a tap moves it (keeps photo and title) instead of starting over
@@ -432,7 +467,26 @@ map.on('click', e => {
   openDraft(e.lngLat.lng, e.lngLat.lat);
 });
 $('map').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === map.getCanvas()) { const c = map.getCenter(); openDraft(c.lng, c.lat); } });
-$('cancel').onclick = closeDraft;
+$('cancel').onclick = () => {
+  const back = editingId && mineOf(editingId);
+  closeDraft();
+  if (back) openView(back);   // cancelling an edit returns to the glove
+};
+let delT;
+$('del').onclick = async () => {
+  const b = $('del');
+  if (!b.classList.contains('sure')) {   // two-step: first tap arms, second deletes
+    b.classList.add('sure'); b.textContent = 'Tap again to delete';
+    clearTimeout(delT); delT = setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Delete this glove'; }, 3000);
+    return;
+  }
+  const m = mineOf(editingId); if (!m) return;
+  b.disabled = true;
+  const {error} = await sb.rpc('withdraw_my_glove', {p_id:m.num, p_token:m.token});
+  b.disabled = false;
+  if (error) { toast(error.code === 'P0001' ? error.message : 'Couldn’t delete it. Try again.'); closeDraft(); return loadGloves(); }
+  mine = mine.filter(x => x !== m); saveMine(); closeDraft(); rebuild(); toast('Deleted');
+};
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('card').classList.contains('min')) return setMin(false); closeDraft(); closeView(); ['ask','where'].forEach(id => $(id).hidden = true); pendingPhoto = null; $('results').innerHTML = ''; } });
 async function placeLabel(lat, lng){
   // street + neighbourhood + city, never a house number
@@ -459,23 +513,44 @@ $('save').onclick = async () => {
   if (!sb) return toast('Can’t reach the archive right now. Try again later.');
   const {lat, lng} = draft.getLngLat();
   const title = $('cardName').value.trim(), date = $('cardDate').value || today();
-  sending = true; $('save').disabled = true; $('cancel').disabled = true; $('save').textContent = 'Sending…';
-  try {
-    if ($('website').value) throw {fake:true};   // bots fill hidden fields; humans never see it
+  const editing = editingId && mineOf(editingId);
+  sending = true; $('save').disabled = true; $('cancel').disabled = true; $('save').textContent = editing ? 'Saving…' : 'Sending…';
+  const uploadPhoto = async () => {
     const name = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '.jpg';
     const up = await sb.storage.from('submissions').upload(name, await toBlob(draftPhoto), {contentType:'image/jpeg'});
     if (up.error) throw up.error;
+    return 'submissions/' + name;
+  };
+  try {
+    if ($('website').value) throw {fake:true};   // bots fill hidden fields; humans never see it
+    if (editing) {
+      const moved = metres(editing, {lat, lng}) > 30;
+      const path = photoChanged ? await uploadPhoto() : null;
+      const label = moved ? await placeLabel(lat, lng) : null;
+      const {error} = await sb.rpc('edit_my_glove', {p_id:editing.num, p_token:editing.token, p_title:title, p_discovery_date:date,
+        p_lat:+lat.toFixed(6), p_lng:+lng.toFixed(6), p_photo_path:path, p_location_label:label});
+      if (error) throw error;
+      Object.assign(editing, {lat, lng, title, name:title || 'Your glove', date, ...(label ? {label} : {}),
+        ...(photoChanged ? {photo:await thumb(draftPhoto).catch(() => editing.photo)} : {})});
+      saveMine(); closeDraft(); rebuild(); openView(editing); toast('Saved');
+      return;
+    }
+    const path = await uploadPhoto();
     const label = await placeLabel(lat, lng);
-    const ins = await sb.from('gloves').insert({photo_path:'submissions/' + name, lat:+lat.toFixed(6), lng:+lng.toFixed(6), title:title || null, discovery_date:date, location_label:label});
-    if (ins.error) throw ins.error;
-    const p = {id:'m' + Date.now(), sent:Date.now(), pending:true, lat, lng, name:title || 'Your glove', label, date, photo:await thumb(draftPhoto).catch(() => null)};
+    const {data, error} = await sb.rpc('submit_glove', {p_photo_path:path, p_lat:+lat.toFixed(6), p_lng:+lng.toFixed(6), p_discovery_date:date, p_title:title, p_location_label:label});
+    if (error) throw error;
+    const p = {id:'m' + data.id, num:data.id, token:data.token, sent:Date.now(), pending:true, lat, lng, title, name:title || 'Your glove', label, date, photo:await thumb(draftPhoto).catch(() => null)};
     mine.push(p); saveMine(); rebuild();
     closeDraft(); openView(p); toast('Thank you! It’s on its way to the archive.');
   } catch(err) {
     if (err && err.fake) { closeDraft(); toast('Thank you!'); }
-    else toast(err && err.code === 'P0001' ? err.message : 'Couldn’t send it. Check your connection and try again.');
+    else {
+      toast(err && err.code === 'P0001' ? err.message : editing ? 'Couldn’t save. Check your connection and try again.' : 'Couldn’t send it. Check your connection and try again.');
+      if (editing && err && err.code === 'P0001') { closeDraft(); loadGloves(); }   // reviewed meanwhile
+    }
   } finally {
-    sending = false; $('save').disabled = false; $('cancel').disabled = false; $('save').textContent = 'Send';
+    sending = false; $('save').disabled = false; $('cancel').disabled = false;
+    $('save').textContent = editingId ? 'Save' : 'Send';
   }
 };
 /* ---------- photo: downscaled + re-encoded in the browser (also strips EXIF/GPS metadata) ---------- */
@@ -504,7 +579,7 @@ async function takeFile(file){
   $('drop').classList.add('loading');
   try {
     const [gps, small, when] = await Promise.all([photoGps(file), shrink(file), photoDate(file)]);  // read metadata first; shrinking drops it
-    setPhoto(small);
+    setPhoto(small); photoChanged = true;
     if (when) $('cardDate').value = when;
     usePhotoGps(gps);
   }
@@ -513,7 +588,7 @@ async function takeFile(file){
 }
 $('photo').addEventListener('change', e => takeFile(e.target.files[0]));
 $('photoChange').onclick = () => $('photo').click();
-$('photoRemove').onclick = () => setPhoto(null);
+$('photoRemove').onclick = () => { setPhoto(null); photoChanged = true; };
 ['dragenter','dragover'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.add('over'); }));
 ['dragleave','drop'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.remove('over'); }));
 $('drop').addEventListener('drop', e => takeFile(e.dataTransfer.files[0]));
@@ -554,6 +629,7 @@ function openView(p){
   selected = p.id; renderPins();
   $('viewPhoto').innerHTML = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name || 'Glove photo')}">` : '<div class="nophoto">No photo</div>';
   $('viewBadge').hidden = !p.pending;
+  $('viewEdit').hidden = !(p.pending && p.token);
   $('viewTitle').textContent = p.name || 'Untitled';
   $('viewLL').textContent = [p.num ? '#' + p.num : '', p.label, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
   $('viewCap').hidden = !p.caption; $('viewCap').textContent = p.caption ? `“${p.caption}”` : '';
@@ -564,6 +640,7 @@ function openView(p){
 }
 function closeView(){ if ($('view').hidden && !selected) return; $('view').hidden = true; selected = null; focusAt = null; renderPins(); if (!draft) frame(); }
 $('viewClose').onclick = closeView;
+$('viewEdit').onclick = () => { const m = mineOf(selected); if (m) openEdit(m); };
 
 $('cardName').addEventListener('keydown', e => { if (e.key === 'Enter') $('save').click(); });
 
