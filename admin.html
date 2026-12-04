@@ -36,6 +36,18 @@ label.f input,label.f textarea{padding:8px 10px;border:1px solid var(--line);bor
 label.f textarea{resize:vertical;min-height:54px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
+.tab .n{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:10px;background:var(--yellow);color:#111;font-size:12px;line-height:20px}
+.tab .n:empty{display:none}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.pair figure{margin:0;position:relative}
+.pair figcaption{position:absolute;left:8px;top:8px;padding:2px 8px;border-radius:10px;background:var(--card);font-size:11px;font-weight:600}
+.pair img{height:180px}
+.diff{width:100%;border-collapse:collapse;font-size:13px}
+.diff th{text-align:left;font-weight:500;color:var(--muted);padding:5px 8px 5px 0;vertical-align:top;width:70px}
+.diff td{padding:5px 8px 5px 0;vertical-align:top;overflow-wrap:anywhere}
+.diff del{color:var(--muted)}
+.diff ins{text-decoration:none;background:color-mix(in srgb,var(--yellow) 45%,transparent);border-radius:3px;padding:0 2px}
+.removal{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red);font-weight:500}
 .empty,.msg{padding:40px 0;text-align:center;color:var(--muted)}
 .login{max-width:360px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px}
 .login h1{margin:0;font-size:20px}
@@ -58,7 +70,8 @@ label.f textarea{resize:vertical;min-height:54px}
   <header>
     <h1>Lost gloves · moderation</h1>
     <div class="tabs" role="group" aria-label="Show">
-      <button class="tab" data-s="pending" aria-pressed="true">Pending</button>
+      <button class="tab" data-s="pending" aria-pressed="true">Pending<span class="n" id="nPending"></span></button>
+      <button class="tab" data-s="changes" aria-pressed="false">Changes<span class="n" id="nChanges"></span></button>
       <button class="tab" data-s="approved" aria-pressed="false">Approved</button>
       <button class="tab" data-s="rejected" aria-pressed="false">Rejected</button>
     </div>
@@ -111,12 +124,47 @@ async function photoUrl(path){
   const {data} = await sb.storage.from(bucket(path)).createSignedUrl(file(path), 3600);
   return data?.signedUrl || '';
 }
+async function counts(){
+  const [a, b] = await Promise.all([
+    sb.from('gloves').select('id', {count:'exact', head:true}).eq('status', 'pending'),
+    sb.from('gloves').select('id', {count:'exact', head:true}).eq('status', 'approved').not('proposed', 'is', null)]);
+  $('nPending').textContent = a.count || ''; $('nChanges').textContent = b.count || '';
+}
+const FIELDS = [['title','Name'],['discovery_date','Found on'],['location_label','Place'],['position','Pin']];
+async function renderChanges(){
+  const urls = await Promise.all(rows.map(async r => [await photoUrl(r.photo_path), r.proposed.photo_path ? await photoUrl(r.proposed.photo_path) : null]));
+  $('list').innerHTML = '<div class="grid">' + rows.map((r, i) => {
+    const p = r.proposed, [now, next] = urls[i];
+    const pos = g => `${(+g.lat).toFixed(5)}, ${(+g.lng).toFixed(5)}`;
+    const moved = !p.remove && (Math.abs(p.lat - r.lat) > 1e-6 || Math.abs(p.lng - r.lng) > 1e-6);
+    const rowsHtml = p.remove ? '' : FIELDS.map(([k, l]) => {
+      const a = k === 'position' ? pos(r) : r[k] ?? '', b = k === 'position' ? pos(p) : p[k] ?? '';
+      if (String(a) === String(b)) return '';
+      const link = k === 'position' ? ` <a href="https://www.openstreetmap.org/?mlat=${esc(p.lat)}&mlon=${esc(p.lng)}#map=18/${esc(p.lat)}/${esc(p.lng)}" target="_blank" rel="noopener">view ↗</a>` : '';
+      return `<tr><th>${l}</th><td><del>${esc(a) || '—'}</del><br><ins>${esc(b) || '—'}</ins>${link}</td></tr>`;
+    }).join('');
+    return `<article class="item" data-id="${esc(r.id)}">
+      ${next ? `<div class="pair"><figure><img src="${esc(now)}" alt="Current photo"><figcaption>Now</figcaption></figure><figure><img src="${esc(next)}" alt="Suggested photo"><figcaption>Suggested</figcaption></figure></div>`
+             : `<img src="${esc(now)}" alt="Photo of glove #${esc(r.id)}" loading="lazy">`}
+      <div class="body">
+        <div class="meta">#${esc(r.id)} · ${esc(r.title || 'untitled')} · suggested ${esc(new Date(r.proposed_at).toLocaleString())}</div>
+        ${p.remove ? '<div class="removal">The sender asks to remove this glove.</div>'
+          : rowsHtml || next ? `<table class="diff">${rowsHtml}${next ? '<tr><th>Photo</th><td><ins>new photo</ins></td></tr>' : ''}</table>` : '<div class="meta">No visible differences.</div>'}
+        <div class="acts"><button class="btn yes" data-a="acceptChange">${p.remove ? 'Remove glove' : 'Approve change'}</button><button class="btn no" data-a="rejectChange">${p.remove ? 'Keep glove' : 'Reject change'}</button></div>
+      </div></article>`;
+  }).join('') + '</div>';
+}
 async function load(){
   $('list').innerHTML = '<div class="msg">Loading…</div>';
-  const {data, error} = await sb.from('gloves').select('*').eq('status', tab).order('created_at', {ascending: tab === 'pending'});
+  counts();
+  let q = sb.from('gloves').select('*');
+  q = tab === 'changes' ? q.eq('status', 'approved').not('proposed', 'is', null).order('proposed_at')
+                        : q.eq('status', tab).order('created_at', {ascending: tab === 'pending'});
+  const {data, error} = await q;
   if (error) return $('list').innerHTML = `<div class="msg">Couldn’t load: ${esc(error.message)}</div>`;
   rows = data;
-  if (!rows.length) return $('list').innerHTML = `<div class="empty">${tab === 'pending' ? 'Nothing waiting. All gloves are sorted.' : 'Nothing here yet.'}</div>`;
+  if (!rows.length) return $('list').innerHTML = `<div class="empty">${tab === 'pending' ? 'Nothing waiting. All gloves are sorted.' : tab === 'changes' ? 'No suggested changes.' : 'Nothing here yet.'}</div>`;
+  if (tab === 'changes') return renderChanges();
   const urls = await Promise.all(rows.map(r => photoUrl(r.photo_path)));
   $('list').innerHTML = '<div class="grid">' + rows.map((r, i) => `
     <article class="item" data-id="${esc(r.id)}">
@@ -151,6 +199,29 @@ async function act(a, card){
   const id = +card.dataset.id, r = rows.find(x => x.id === id), f = file(r.photo_path);
   let error;
   if (a === 'save') ({error} = await sb.from('gloves').update(edits(card)).eq('id', id));
+  if (a === 'acceptChange') {
+    const p = r.proposed;
+    if (p.remove) {
+      await sb.storage.from(bucket(r.photo_path)).remove([f]);
+      ({error} = await sb.from('gloves').delete().eq('id', id));
+    } else {
+      let path = r.photo_path;
+      if (p.photo_path) {   // publish the new photo, retire the old one
+        const nf = file(p.photo_path);
+        ({error} = await sb.storage.from('submissions').copy(nf, nf, {destinationBucket:'gloves'}));
+        if (error && !/exist/i.test(error.message)) return toast('Couldn’t publish the new photo: ' + error.message);
+        await sb.storage.from('submissions').remove([nf]);
+        await sb.storage.from(bucket(r.photo_path)).remove([f]);
+        path = 'gloves/' + nf;
+      }
+      ({error} = await sb.from('gloves').update({title:p.title, discovery_date:p.discovery_date, lat:p.lat, lng:p.lng,
+        location_label:p.location_label, photo_path:path, proposed:null, proposed_at:null}).eq('id', id));
+    }
+  }
+  if (a === 'rejectChange') {
+    if (r.proposed.photo_path) await sb.storage.from('submissions').remove([file(r.proposed.photo_path)]);
+    ({error} = await sb.from('gloves').update({proposed:null, proposed_at:null}).eq('id', id));
+  }
   if (a === 'approve') {
     if (bucket(r.photo_path) === 'submissions') {
       ({error} = await sb.storage.from('submissions').copy(f, f, {destinationBucket:'gloves'}));
@@ -176,7 +247,7 @@ async function act(a, card){
     ({error} = await sb.from('gloves').delete().eq('id', id));
   }
   if (error) return toast('Something went wrong: ' + error.message);
-  toast({save:'Saved', approve:'Approved: it’s on the map', reject:'Rejected', restore:'Back in pending', unpublish:'Unpublished', delete:'Deleted'}[a]);
+  toast({acceptChange:'Change applied', rejectChange:'Change rejected', save:'Saved', approve:'Approved: it’s on the map', reject:'Rejected', restore:'Back in pending', unpublish:'Unpublished', delete:'Deleted'}[a]);
   if (a !== 'save') load();
 }
 $('list').addEventListener('click', async e => {

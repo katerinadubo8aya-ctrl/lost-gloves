@@ -330,10 +330,12 @@ let approved = [];
 let pins = [];
 // a submission doesn't know its glove number, so recognise it once approved by place (~20 m rounding) and date
 const sameGlove = (a, m) => m.token ? a.num === m.num : (a.date === m.date && metres(a, m) < 80);   // older entries had no key
-const rebuild = () => { pins = [...approved, ...mine.filter(m => !approved.some(a => sameGlove(a, m)))]; renderPins(); };
+// my approved gloves are shown by the archive's own pin; only my pending ones get a pin of their own
+const rebuild = () => { pins = [...approved, ...mine.filter(m => m.status !== 'approved' && !approved.some(a => sameGlove(a, m)))]; renderPins(); };
+const keyOf = p => p.pending && p.token ? p : mine.find(m => m.token && p.num && m.num === p.num);   // my edit key for this glove, if any
 const dateText = d => d ? new Date(d + 'T12:00:00').toLocaleDateString(undefined, {day:'numeric', month:'long', year:'numeric'}) : '';
 async function syncMine(){
-  // ask the archive what happened to my gloves; reviewed or withdrawn ones leave my list
+  // ask the archive what happened to my gloves; rejected or deleted ones leave my list
   const keyed = mine.filter(m => m.token);
   if (!keyed.length) return;
   const {data, error} = await sb.rpc('my_gloves', {p_ids:keyed.map(m => m.num), p_tokens:keyed.map(m => m.token)});
@@ -342,8 +344,9 @@ async function syncMine(){
   mine = mine.filter(m => {
     if (!m.token) return true;
     const r = byId.get(m.num);
-    if (!r || r.status !== 'pending') return false;
-    Object.assign(m, {lat:r.lat, lng:r.lng, title:r.title || '', name:r.title || 'Your glove', date:r.discovery_date, label:r.location_label});
+    if (!r || r.status === 'rejected') return false;
+    Object.assign(m, {status:r.status, pending:r.status === 'pending', proposal:r.has_proposal,
+      lat:r.lat, lng:r.lng, title:r.title || '', name:r.title || 'Your glove', date:r.discovery_date, label:r.location_label});
     return true;
   });
 }
@@ -358,7 +361,7 @@ async function loadGloves(){
   }));
   await syncMine();
   const month = Date.now() - 30*864e5;   // older entries without a key: drop once approved or after a month
-  mine = mine.filter(m => !approved.some(a => sameGlove(a, m)) && (m.token || (m.sent || Date.now()) > month)); saveMine();
+  mine = mine.filter(m => m.token || (!approved.some(a => sameGlove(a, m)) && (m.sent || Date.now()) > month)); saveMine();
   rebuild();
 }
 let markers = [], selected = null;
@@ -378,10 +381,10 @@ function showPeek(p){
   el.onclick = () => { hidePeek(); closeDraft(); openView(p); };
 }
 function hidePeek(){ peekId = null; peek.remove(); }
-let editingId = null;
+let editingId = null, editingNum = null;
 function renderPins(){
   markers.forEach(m => m.remove());
-  markers = pins.filter(p => p.id !== editingId).map(p => {
+  markers = pins.filter(p => p.id !== editingId && !(editingNum && p.num === editingNum)).map(p => {
     const el = document.createElement('button');
     el.className = 'pin' + (p.pending ? ' mine' : '') + (p.id === selected ? ' on' : '');
     el.innerHTML = '<i></i>';
@@ -442,22 +445,29 @@ $('restore').onclick = () => setMin(false);
 function closeDraft(){
   if (!draft) return;
   draft.remove(); draft = null; $('card').hidden = true; $('card').classList.remove('min');
-  if (editingId) { editingId = null; setEditUI(false); renderPins(); }
+  if (editingId) { editingId = editingNum = null; setEditUI(false); renderPins(); }
   frame();
 }
 let photoChanged = false;
+let suggesting = false;   // editing an approved glove: changes go to the moderator
+const delText = () => suggesting ? 'Ask to remove this glove' : 'Delete this glove';
 function setEditUI(on){
-  $('cardTitle').textContent = on ? 'Edit your glove' : 'New glove';
-  $('save').textContent = on ? 'Save' : 'Send';
-  $('del').hidden = !on; $('del').classList.remove('sure'); $('del').textContent = 'Delete this glove';
+  if (!on) suggesting = false;
+  $('cardTitle').textContent = !on ? 'New glove' : suggesting ? 'Suggest changes' : 'Edit your glove';
+  $('save').textContent = !on ? 'Send' : suggesting ? 'Send changes' : 'Save';
+  $('del').hidden = !on; $('del').classList.remove('sure'); $('del').textContent = delText();
 }
-function openEdit(p){
+function openEdit(k, shown){
+  // k: my keyed entry (exact position); shown: the glove as it appears on the map
   closeView();
-  pendingDate = p.date;
-  openDraft(p.lng, p.lat, p.title || '', 'edit');
-  editingId = p.id; setEditUI(true); renderPins();
-  if (p.photo) setPhoto(p.photo);
+  pendingDate = k.date;
+  openDraft(k.lng, k.lat, k.title || '', 'edit');
+  suggesting = k.status === 'approved';
+  editingId = k.id; editingNum = k.num; setEditUI(true); renderPins();
+  const photo = k.photo || shown?.photo;
+  if (photo) setPhoto(photo);
   photoChanged = false;
+  if (suggesting) note('Your glove is already in the archive. Changes appear after a quick review.');
 }
 const mineOf = id => mine.find(m => m.id === id);
 map.on('click', e => {
@@ -476,15 +486,16 @@ let delT;
 $('del').onclick = async () => {
   const b = $('del');
   if (!b.classList.contains('sure')) {   // two-step: first tap arms, second deletes
-    b.classList.add('sure'); b.textContent = 'Tap again to delete';
-    clearTimeout(delT); delT = setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Delete this glove'; }, 3000);
+    b.classList.add('sure'); b.textContent = suggesting ? 'Tap again to ask' : 'Tap again to delete';
+    clearTimeout(delT); delT = setTimeout(() => { b.classList.remove('sure'); b.textContent = delText(); }, 3000);
     return;
   }
   const m = mineOf(editingId); if (!m) return;
   b.disabled = true;
-  const {error} = await sb.rpc('withdraw_my_glove', {p_id:m.num, p_token:m.token});
+  const {data, error} = await sb.rpc('withdraw_my_glove', {p_id:m.num, p_token:m.token});
   b.disabled = false;
-  if (error) { toast(error.code === 'P0001' ? error.message : 'Couldn’t delete it. Try again.'); closeDraft(); return loadGloves(); }
+  if (error) { toast(error.code === 'P0001' ? error.message : 'Couldn’t do that. Try again.'); closeDraft(); return loadGloves(); }
+  if (data === 'proposed') { m.proposal = true; saveMine(); closeDraft(); rebuild(); return toast('Removal requested. It disappears once reviewed.'); }
   mine = mine.filter(x => x !== m); saveMine(); closeDraft(); rebuild(); toast('Deleted');
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('card').classList.contains('min')) return setMin(false); closeDraft(); closeView(); ['ask','where'].forEach(id => $(id).hidden = true); pendingPhoto = null; $('results').innerHTML = ''; } });
@@ -527,9 +538,14 @@ $('save').onclick = async () => {
       const moved = metres(editing, {lat, lng}) > 30;
       const path = photoChanged ? await uploadPhoto() : null;
       const label = moved ? await placeLabel(lat, lng) : null;
-      const {error} = await sb.rpc('edit_my_glove', {p_id:editing.num, p_token:editing.token, p_title:title, p_discovery_date:date,
+      const {data:result, error} = await sb.rpc('edit_my_glove', {p_id:editing.num, p_token:editing.token, p_title:title, p_discovery_date:date,
         p_lat:+lat.toFixed(6), p_lng:+lng.toFixed(6), p_photo_path:path, p_location_label:label});
       if (error) throw error;
+      if (result === 'proposed') {   // approved glove: the public version stays until reviewed
+        editing.proposal = true; saveMine(); closeDraft(); rebuild();
+        const shown = approved.find(a => a.num === editing.num); if (shown) openView(shown);
+        return toast('Thanks! Your changes will show after review.');
+      }
       Object.assign(editing, {lat, lng, title, name:title || 'Your glove', date, ...(label ? {label} : {}),
         ...(photoChanged ? {photo:await thumb(draftPhoto).catch(() => editing.photo)} : {})});
       saveMine(); closeDraft(); rebuild(); openView(editing); toast('Saved');
@@ -539,7 +555,7 @@ $('save').onclick = async () => {
     const label = await placeLabel(lat, lng);
     const {data, error} = await sb.rpc('submit_glove', {p_photo_path:path, p_lat:+lat.toFixed(6), p_lng:+lng.toFixed(6), p_discovery_date:date, p_title:title, p_location_label:label});
     if (error) throw error;
-    const p = {id:'m' + data.id, num:data.id, token:data.token, sent:Date.now(), pending:true, lat, lng, title, name:title || 'Your glove', label, date, photo:await thumb(draftPhoto).catch(() => null)};
+    const p = {id:'m' + data.id, num:data.id, token:data.token, sent:Date.now(), status:'pending', pending:true, lat, lng, title, name:title || 'Your glove', label, date, photo:await thumb(draftPhoto).catch(() => null)};
     mine.push(p); saveMine(); rebuild();
     closeDraft(); openView(p); toast('Thank you! It’s on its way to the archive.');
   } catch(err) {
@@ -628,8 +644,10 @@ function usePhotoGps(gps){
 function openView(p){
   selected = p.id; renderPins();
   $('viewPhoto').innerHTML = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name || 'Glove photo')}">` : '<div class="nophoto">No photo</div>';
-  $('viewBadge').hidden = !p.pending;
-  $('viewEdit').hidden = !(p.pending && p.token);
+  const k = keyOf(p);
+  $('viewBadge').textContent = p.pending ? 'Waiting for approval' : 'Your changes are waiting for review';
+  $('viewBadge').hidden = !(p.pending || k?.proposal);
+  $('viewEdit').hidden = !k;
   $('viewTitle').textContent = p.name || 'Untitled';
   $('viewLL').textContent = [p.num ? '#' + p.num : '', p.label, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
   $('viewCap').hidden = !p.caption; $('viewCap').textContent = p.caption ? `“${p.caption}”` : '';
@@ -640,7 +658,7 @@ function openView(p){
 }
 function closeView(){ if ($('view').hidden && !selected) return; $('view').hidden = true; selected = null; focusAt = null; renderPins(); if (!draft) frame(); }
 $('viewClose').onclick = closeView;
-$('viewEdit').onclick = () => { const m = mineOf(selected); if (m) openEdit(m); };
+$('viewEdit').onclick = () => { const p = pins.find(x => x.id === selected), k = p && keyOf(p); if (k) openEdit(k, p); };
 
 $('cardName').addEventListener('keydown', e => { if (e.key === 'Enter') $('save').click(); });
 
