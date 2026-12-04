@@ -42,7 +42,7 @@ button,input{font:inherit;color:inherit}
 .results li button:hover,.results li button:focus-visible{background:var(--line)}
 .results .note{padding:10px;color:var(--muted)}
 
-.side{position:fixed;right:16px;bottom:44px;display:flex;flex-direction:column;gap:8px;z-index:5}
+.side{transition:bottom .25s;position:fixed;right:16px;bottom:44px;display:flex;flex-direction:column;gap:8px;z-index:5}
 .ctl{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--panel);backdrop-filter:blur(10px);cursor:pointer;display:grid;place-items:center;font-size:20px;line-height:1}
 .ctl svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6}
 .mode{font-size:11px;font-weight:600;width:44px}
@@ -90,6 +90,17 @@ button,input{font:inherit;color:inherit}
 .ask p{margin:4px 0 14px;color:var(--muted);font-size:13px}
 .ask .row{flex-direction:column}.ask .btn{flex:none}
 .card h2{margin:0 0 2px;font-size:16px;font-weight:600}
+.cardHead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.adjust{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;background:transparent;cursor:pointer;font-size:13px;font-weight:500}
+.adjust svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
+.minbar{display:none;align-items:center;gap:12px}
+.minbar .txt{flex:1;font-size:13px;line-height:1.35}
+.minbar .txt span{display:block;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.minbar .btn{flex:none;padding:0 20px}
+.card.min{padding:10px 10px 10px 16px;border-radius:30px}
+.card.min>:not(.minbar){display:none}
+.card.min .minbar{display:flex}
+body:has(.card.min) .side{bottom:112px}  /* lift zoom buttons above the slim bar */
 .card .ll{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .card input{width:100%;height:44px;margin:12px 0;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;font-size:16px}
 .row{display:flex;gap:8px}
@@ -123,8 +134,14 @@ button,input{font:inherit;color:inherit}
 <div class="hint"><span class="desk">Click the map to place a pin · Scroll to zoom</span><span class="mob">Tap where you found a glove</span></div>
 
 <div class="card" id="card" hidden role="dialog" aria-labelledby="cardTitle">
-  <h2 id="cardTitle">New pin</h2>
-  <div class="ll" id="cardLL"></div>
+  <div class="minbar">
+    <div class="txt">Drag the pin or tap the map<span id="minLL"></span></div>
+    <button class="btn primary" id="restore">Done</button>
+  </div>
+  <div class="cardHead">
+    <div><h2 id="cardTitle">New pin</h2><div class="ll" id="cardLL"></div></div>
+    <button type="button" class="adjust" id="minimize" aria-label="Hide this panel to adjust the pin on the map"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg>Adjust pin</button>
+  </div>
   <label class="drop" id="drop">
     <input type="file" id="photo" class="sr" accept="image/*" aria-label="Add a photo">
     <span class="empty"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg><br>Add a photo<br><small>Tap to take or choose one</small></span>
@@ -283,12 +300,24 @@ function openDraft(lng,lat,name='',source='tap',zoom){
   frame(zoom);
   $('cardName').focus({preventScroll:true});
 }
-function updateCard(){ const {lat,lng} = draft.getLngLat(); $('cardLL').textContent = `${fmt(lat)}, ${fmt(lng)} · drag to adjust`; }
-function closeDraft(){ if (!draft) return; draft.remove(); draft = null; $('card').hidden = true; frame(); }
-map.on('click', e => { openDraft(e.lngLat.lng, e.lngLat.lat); });
+function updateCard(){ const {lat,lng} = draft.getLngLat(), t = `${fmt(lat)}, ${fmt(lng)}`; $('cardLL').textContent = t; $('minLL').textContent = t; }
+/* minimise the pop-over to a slim bar so the pin can be checked and moved, then come back */
+function setMin(on){
+  $('card').classList.toggle('min', on);
+  (on ? $('restore') : $('minimize')).focus({preventScroll:true});
+  frame();
+}
+$('minimize').onclick = () => setMin(true);
+$('restore').onclick = () => setMin(false);
+function closeDraft(){ if (!draft) return; draft.remove(); draft = null; $('card').hidden = true; $('card').classList.remove('min'); frame(); }
+map.on('click', e => {
+  // with a pin in progress, a tap moves it (keeps photo and title) instead of starting over
+  if (draft) { draft.setLngLat(e.lngLat); draftDragged = true; updateCard(); if (!$('card').classList.contains('min')) frame(); return; }
+  openDraft(e.lngLat.lng, e.lngLat.lat);
+});
 $('map').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === map.getCanvas()) { const c = map.getCenter(); openDraft(c.lng, c.lat); } });
 $('cancel').onclick = closeDraft;
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDraft(); closeView(); $('ask').hidden = true; $('results').innerHTML = ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('card').classList.contains('min')) return setMin(false); closeDraft(); closeView(); $('ask').hidden = true; $('results').innerHTML = ''; } });
 $('save').onclick = () => {
   const {lat,lng} = draft.getLngLat();
   if ($('drop').classList.contains('loading')) return toast('Photo is still being prepared');
