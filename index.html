@@ -48,6 +48,7 @@ button,input{font:inherit;color:inherit}
 .mode{font-size:11px;font-weight:600;width:44px}
 
 .coords{position:fixed;left:16px;bottom:44px;z-index:5;font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);pointer-events:none;line-height:1.6}
+.hint .mob{display:none}
 .hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;font-size:12px;color:var(--muted);white-space:nowrap;pointer-events:none}
 
 /* pins */
@@ -82,6 +83,11 @@ button,input{font:inherit;color:inherit}
 .view img{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin-bottom:12px}
 .view .nophoto{height:90px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;margin-bottom:12px;color:var(--muted);font-size:13px}
 .view .row{margin-top:14px}
+.note{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--line);font-size:13px;line-height:1.4}
+.note[hidden]{display:none}
+.note .link{color:var(--ink);padding:0;margin-left:4px}
+.ask p{margin:4px 0 14px;color:var(--muted);font-size:13px}
+.ask .row{flex-direction:column}.ask .btn{flex:none}
 .card h2{margin:0 0 2px;font-size:16px;font-weight:600}
 .card .ll{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .card input{width:100%;height:44px;margin:12px 0;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;font-size:16px}
@@ -90,7 +96,7 @@ button,input{font:inherit;color:inherit}
 .btn.primary{background:var(--yellow);color:#111;border-color:transparent}
 .toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:7;padding:8px 14px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:13px}
 .toast[hidden]{display:none}
-@media(max-width:600px){.mark{display:none}.search{width:100%}.coords{bottom:auto;top:70px}.hint{display:none}}
+@media(max-width:600px){.mark{display:none}.search{width:100%}.coords{bottom:auto;top:70px}.hint{bottom:auto;top:76px;left:auto;right:16px;transform:none}.hint .desk{display:none}.hint .mob{display:inline}}
 </style>
 </head>
 <body>
@@ -113,7 +119,7 @@ button,input{font:inherit;color:inherit}
 </div>
 
 <div class="coords" id="coords"></div>
-<div class="hint">Click the map to place a pin · Scroll to zoom</div>
+<div class="hint"><span class="desk">Click the map to place a pin · Scroll to zoom</span><span class="mob">Tap where you found a glove</span></div>
 
 <div class="card" id="card" hidden role="dialog" aria-labelledby="cardTitle">
   <h2 id="cardTitle">New pin</h2>
@@ -125,10 +131,19 @@ button,input{font:inherit;color:inherit}
     <span class="busy">Preparing photo…</span>
   </label>
   <div class="photoActs" id="photoActs" hidden><button type="button" class="link" id="photoChange">Change photo</button><button type="button" class="link" id="photoRemove">Remove</button></div>
+  <div class="note" id="geoNote" hidden aria-live="polite"></div>
   <input id="cardName" maxlength="60" placeholder="Title (optional)" aria-label="Pin title">
   <div class="row">
     <button class="btn" id="cancel">Cancel</button>
     <button class="btn primary" id="save">Pin it</button>
+  </div>
+</div>
+<div class="card ask" id="ask" hidden role="dialog" aria-labelledby="askTitle">
+  <h2 id="askTitle">Are you where you found the glove?</h2>
+  <p>We’ll only use your location to place the pin.</p>
+  <div class="row">
+    <button class="btn primary" id="askYes">Yes, use my location</button>
+    <button class="btn" id="askNo">No, I’ll find it on the map</button>
   </div>
 </div>
 <div class="card view" id="view" hidden role="dialog" aria-labelledby="viewTitle">
@@ -142,6 +157,7 @@ button,input{font:inherit;color:inherit}
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -210,7 +226,7 @@ map.on('move', showCoords); showCoords();
 $('zin').onclick = () => map.zoomIn();
 $('zout').onclick = () => map.zoomOut();
 let toastT;
-const toast = msg => { $('toast').textContent = msg; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 2600); };
+const toast = msg => { $('toast').textContent = msg; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 2000 + msg.length * 45); };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const go = (lng,lat,zoom=16) => reduce ? map.jumpTo({center:[lng,lat],zoom}) : map.flyTo({center:[lng,lat],zoom,speed:1.4});
 
@@ -237,12 +253,15 @@ function renderPins(){
 }
 
 /* ---------- placing a pin ---------- */
-let draft = null;
-function openDraft(lng,lat,name=''){
+let draft = null, draftSource = 'tap', draftDragged = false;
+function openDraft(lng,lat,name='',source='tap'){
   closeDraft();
+  draftSource = source; draftDragged = false;
+  $('ask').hidden = true;
   const el = document.createElement('div'); el.className = 'pin draft'; el.innerHTML = '<i></i>';
   draft = new maplibregl.Marker({element:el, draggable:true}).setLngLat([lng,lat]).addTo(map);
   draft.on('drag', updateCard);
+  draft.on('dragend', () => { draftDragged = true; });
   $('cardName').value = name;
   setPhoto(null);
   closeView();
@@ -255,7 +274,7 @@ function closeDraft(){ if (draft) draft.remove(); draft = null; $('card').hidden
 map.on('click', e => { openDraft(e.lngLat.lng, e.lngLat.lat); });
 $('map').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === map.getCanvas()) { const c = map.getCenter(); openDraft(c.lng, c.lat); } });
 $('cancel').onclick = closeDraft;
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDraft(); closeView(); $('results').innerHTML = ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDraft(); closeView(); $('ask').hidden = true; $('results').innerHTML = ''; } });
 $('save').onclick = () => {
   const {lat,lng} = draft.getLngLat();
   if ($('drop').classList.contains('loading')) return toast('Photo is still being prepared');
@@ -268,6 +287,7 @@ $('save').onclick = () => {
 let draftPhoto = null;
 function setPhoto(dataUrl){
   draftPhoto = dataUrl;
+  if (!dataUrl) $('geoNote').hidden = true;
   $('drop').classList.toggle('has', !!dataUrl);
   $('preview').src = dataUrl || '';
   $('photoActs').hidden = !dataUrl;
@@ -287,7 +307,11 @@ async function takeFile(file){
   if (!file) return;
   if (!file.type.startsWith('image/')) return toast('That file isn’t an image');
   $('drop').classList.add('loading');
-  try { setPhoto(await shrink(file)); }
+  try {
+    const [gps, small] = await Promise.all([photoGps(file), shrink(file)]);  // read location first; shrinking drops it
+    setPhoto(small);
+    usePhotoGps(gps);
+  }
   catch(e) { toast('Couldn’t read that photo. Try a JPEG or PNG.'); }
   finally { $('drop').classList.remove('loading'); }
 }
@@ -297,6 +321,37 @@ $('photoRemove').onclick = () => setPhoto(null);
 ['dragenter','dragover'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.add('over'); }));
 ['dragleave','drop'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.remove('over'); }));
 $('drop').addEventListener('drop', e => takeFile(e.dataTransfer.files[0]));
+
+/* ---------- location stored in the photo ---------- */
+async function photoGps(file){
+  try {
+    const g = window.exifr && await exifr.gps(file);
+    return g && isFinite(g.latitude) && isFinite(g.longitude) && (g.latitude || g.longitude) ? {lat:g.latitude, lng:g.longitude} : null;
+  } catch(e) { return null; }
+}
+function metres(a, b){
+  const R = 6371000, r = Math.PI/180, dLat = (b.lat-a.lat)*r, dLng = (b.lng-a.lng)*r;
+  const h = Math.sin(dLat/2)**2 + Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+const dist = m => m < 1000 ? `${Math.round(m/10)*10} m` : `${(m/1000).toFixed(m < 10000 ? 1 : 0)} km`;
+function note(html){ $('geoNote').innerHTML = html; $('geoNote').hidden = false; }
+function movePin(to){ draft.setLngLat([to.lng, to.lat]); updateCard(); go(to.lng, to.lat, Math.max(map.getZoom(), 16)); }
+function usePhotoGps(gps){
+  if (!draft) return;
+  if (!gps) { $('geoNote').hidden = true; return; }
+  const here = draft.getLngLat(), from = {lat:here.lat, lng:here.lng}, d = metres(from, gps);
+  if (d < 30) return note('Matches where the photo was taken.');
+  if (draftSource === 'locate' && !draftDragged) {
+    // they used "my location", but the photo says it was taken elsewhere: trust the photo
+    movePin(gps);
+    note(`Moved the pin to where the photo was taken, ${dist(d)} from you.<button type="button" class="link" id="geoUndo">Undo</button>`);
+    $('geoUndo').onclick = () => { movePin(from); $('geoNote').hidden = true; };
+  } else {
+    note(`This photo was taken ${dist(d)} from the pin.<button type="button" class="link" id="geoMove">Move pin there</button>`);
+    $('geoMove').onclick = () => { movePin(gps); note('Moved the pin to where the photo was taken.'); };
+  }
+}
 
 /* ---------- viewing a saved pin ---------- */
 function openView(p){
@@ -314,12 +369,16 @@ $('viewDel').onclick = () => { pins = pins.filter(p => p.id !== selected); saveP
 $('cardName').addEventListener('keydown', e => { if (e.key === 'Enter') $('save').click(); });
 
 /* ---------- my location ---------- */
-$('locate').onclick = () => {
-  if (!navigator.geolocation) return toast('Location is not available here');
+const NO_LOC = 'Tap the map where you found it, or search for a street.';
+$('locate').onclick = () => { closeDraft(); closeView(); $('ask').hidden = false; $('askYes').focus({preventScroll:true}); };
+$('askNo').onclick = () => { $('ask').hidden = true; toast(NO_LOC); };
+$('askYes').onclick = () => {
+  $('ask').hidden = true;
+  if (!navigator.geolocation) return toast('Location isn’t available here. ' + NO_LOC);
   toast('Finding you…');
   navigator.geolocation.getCurrentPosition(
-    ({coords}) => { go(coords.longitude, coords.latitude, 17); openDraft(coords.longitude, coords.latitude); },
-    () => toast('Could not get your location'),
+    ({coords}) => { $('toast').hidden = true; go(coords.longitude, coords.latitude, 17); openDraft(coords.longitude, coords.latitude, '', 'locate'); },
+    err => toast((err.code === 1 ? 'Location is turned off for this site. ' : 'Couldn’t find your location. ') + NO_LOC),
     {enableHighAccuracy:true, timeout:10000}
   );
 };
@@ -344,7 +403,7 @@ $('searchForm').addEventListener('submit', async e => {
       const x = list[+b.dataset.i];
       $('results').innerHTML = '';
       go(+x.lon, +x.lat, 17);
-      openDraft(+x.lon, +x.lat, '');
+      openDraft(+x.lon, +x.lat, '', 'search');
     });
     $('results').querySelector('button')?.focus();
   } catch(err) {
