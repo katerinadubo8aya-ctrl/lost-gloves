@@ -99,7 +99,10 @@ button,input{font:inherit;color:inherit}
 .badge{display:inline-block;margin-bottom:8px;padding:3px 10px;border-radius:12px;background:var(--yellow);color:#111;font-size:12px;font-weight:600}
 .badge[hidden]{display:none}
 .dateRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px;color:var(--muted)}
-.dateRow input{width:auto;height:40px;margin:0;padding:0 10px;font-size:15px}
+/* the phone draws date fields in its own region's language, so the site draws the text and keeps the native picker on top, invisible */
+.dateBox{position:relative;display:flex;align-items:center;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:15px;cursor:pointer}
+.dateBox:focus-within{outline:2px solid var(--yellow);outline-offset:2px}
+.card .dateBox input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none}
 .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .btn:disabled{opacity:.6;cursor:progress}
 .pin.mine i{background:transparent;box-shadow:inset 0 0 0 2px var(--pin)}
@@ -191,7 +194,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   </label>
   <div class="photoActs" id="photoActs" hidden><button type="button" class="link" id="photoChange" data-t="change"></button><button type="button" class="link" id="photoRemove" data-t="remove"></button></div>
   <div class="note" id="geoNote" hidden aria-live="polite"></div>
-  <label class="dateRow"><span data-t="foundOn"></span> <input type="date" id="cardDate"></label>
+  <label class="dateRow"><span data-t="foundOn"></span><span class="dateBox"><span id="dateShown" aria-hidden="true"></span><input type="date" id="cardDate" required></span></label>
   <input id="cardName" maxlength="80" data-t-ph="namePh" data-t-aria="nameAria">
   <button type="button" class="danger" id="del" hidden>Delete this glove</button>
   <div class="trap" aria-hidden="true"><label>Website <input id="website" tabindex="-1" autocomplete="off"></label></div>
@@ -278,7 +281,7 @@ en:{
   reading:'Reading photo…', gpsPlaced:'Placed where the photo was taken. Adjust if needed.',
   searchHint:'Search for the street, then pick it from the list', tapHint:'Tap where you found it',
   searching:'Searching…', nothing:'Nothing found. Try a street or a landmark.',
-  searchNA:'Search is unavailable right now. You can still click the map.'
+  searchNA:'Search is unavailable right now. You can still click the map.', today:'Today', yesterday:'Yesterday'
 },
 ru:{
   title:'Потерянные перчатки', mark:'Потерянные перчатки', mapAria:'Карта. Нажмите на карту или Enter, чтобы поставить метку в центре.',
@@ -318,7 +321,7 @@ ru:{
   reading:'Читаем фото…', gpsPlaced:'Метка стоит там, где снято фото. Поправьте, если нужно.',
   searchHint:'Найдите улицу и выберите её в списке', tapHint:'Нажмите там, где нашли перчатку',
   searching:'Ищем…', nothing:'Ничего не нашлось. Попробуйте улицу или ориентир.',
-  searchNA:'Поиск сейчас недоступен. Можно просто нажать на карту.'
+  searchNA:'Поиск сейчас недоступен. Можно просто нажать на карту.', today:'Сегодня', yesterday:'Вчера'
 }};
 /* messages written by the database (supabase/*.sql) */
 const SRV_RU = {
@@ -536,7 +539,7 @@ function openDraft(lng,lat,name='',source='tap',zoom){
   draft.on('drag', updateCard);
   draft.on('dragend', () => { draftDragged = true; });
   $('cardName').value = name;
-  $('cardDate').max = today(); $('cardDate').value = pendingDate || today(); pendingDate = null;
+  $('cardDate').max = today(); setDate(pendingDate || today()); pendingDate = null;
   setPhoto(null);
   $('where').hidden = true;
   if (pendingPhoto) { setPhoto(pendingPhoto); pendingPhoto = null; }
@@ -589,6 +592,17 @@ function openEdit(k, shown){
   if (suggesting) note(esc(t('suggestNote')));
 }
 const mineOf = id => mine.find(m => m.id === id);
+function setDate(v){ $('cardDate').value = v; showDate(); }
+function showDate(){
+  const v = $('cardDate').value || today(), y = new Date(Date.now() - 864e5);
+  const yest = `${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`;
+  const short = dateText(v).replace(/[\s,]*\d{4}$/, '');   // "4 December 2026" -> "4 December"
+  $('dateShown').textContent = v === today() ? `${t('today')}, ${short}` : v === yest ? `${t('yesterday')}, ${short}` : dateText(v);
+}
+$('cardDate').addEventListener('input', showDate);
+$('cardDate').addEventListener('change', showDate);
+// some browsers open the calendar only from their own icon, which is hidden here
+$('cardDate').addEventListener('click', e => { try { e.target.showPicker(); } catch(err){} });
 map.on('click', e => {
   if (peekId && !canHover) { hidePeek(); return; }   // a tap on empty map just closes the preview
   // with a pin in progress, a tap moves it (keeps photo and title) instead of starting over
@@ -715,7 +729,7 @@ async function takeFile(file){
   try {
     const [gps, small, when] = await Promise.all([photoGps(file), shrink(file), photoDate(file)]);  // read metadata first; shrinking drops it
     setPhoto(small); photoChanged = true;
-    if (when) $('cardDate').value = when;
+    if (when) setDate(when);
     usePhotoGps(gps);
   }
   catch(e) { toast(t('readFail')); }
@@ -850,7 +864,7 @@ $('lang').onclick = () => {
   try { localStorage.setItem('gm-lang', L); } catch(e){}
   translatePage(); applyMode();   // relabels the lighting button; the map style only changes if day/night does
   rebuild();
-  if (draft) cardText();
+  if (draft) { cardText(); showDate(); }
   const open = !$('view').hidden && pins.find(x => x.id === selected);
   if (open) openView(open);
   $('lang').focus({preventScroll:true});
