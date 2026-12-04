@@ -101,10 +101,16 @@ button,input{font:inherit;color:inherit}
 .card.min>:not(.minbar){display:none}
 .card.min .minbar{display:flex}
 body:has(.card.min) .side{bottom:112px}
-.addBtn{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);z-index:5;display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 24px;border:0;border-radius:25px;background:var(--yellow);color:#111;font-weight:600;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.18);cursor:pointer;white-space:nowrap}
+.addWrap{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:10px}
+.addBtn{display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 24px;border:0;border-radius:25px;background:var(--yellow);color:#111;font-weight:600;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.18);cursor:pointer;white-space:nowrap}
 .addBtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
 .addBtn:disabled{opacity:.7;cursor:progress}
-body:has(.card:not([hidden])) .addBtn,body:has(.card:not([hidden])) .hint{display:none}
+/* speech bubble: the site asks, in its own voice */
+.bubble{position:relative;padding:8px 14px;border:1.5px solid var(--ink);border-radius:18px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;animation:pop .5s 1.2s cubic-bezier(.3,1.6,.5,1) both}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:11px;height:11px;margin-left:-6px;background:var(--bg);border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:rotate(45deg)}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.85)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.bubble{animation:none}}
+body:has(.card:not([hidden])) .addWrap,body:has(.card:not([hidden])) .hint{display:none}
 .row[hidden]{display:none}
 .choices{display:flex;flex-direction:column;gap:8px}.choices .btn{flex:none}  /* lift zoom buttons above the slim bar */
 .card .ll{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -114,7 +120,7 @@ body:has(.card:not([hidden])) .addBtn,body:has(.card:not([hidden])) .hint{displa
 .btn.primary{background:var(--yellow);color:#111;border-color:transparent}
 .toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:7;padding:8px 14px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:13px}
 .toast[hidden]{display:none}
-@media(max-width:600px){.mark{display:none}.search{width:100%}.coords{bottom:auto;top:70px}.hint .desk{display:none}.hint .mob{display:inline}}
+@media(max-width:600px){.mark{display:none}.search{width:100%}.coords{bottom:auto;top:70px}.hint{display:none}}
 </style>
 </head>
 <body>
@@ -137,7 +143,7 @@ body:has(.card:not([hidden])) .addBtn,body:has(.card:not([hidden])) .hint{displa
 </div>
 
 <div class="coords" id="coords"></div>
-<button class="addBtn" id="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="addTxt">Add a glove</span></button>
+<div class="addWrap"><div class="bubble" id="bubble" aria-hidden="true">Found a glove?</div><button class="addBtn" id="add" aria-label="Found a glove? Add a glove"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="addTxt">Add a glove</span></button></div>
 <input type="file" id="addPhoto" class="sr" accept="image/*" tabindex="-1" aria-hidden="true">
 <div class="hint"><span class="desk">Click the map to place a pin · Scroll to zoom</span><span class="mob">Tap where you found a glove</span></div>
 
@@ -180,11 +186,6 @@ body:has(.card:not([hidden])) .addBtn,body:has(.card:not([hidden])) .hint{displa
     <button class="btn" id="whereSearch">Search for a street</button>
     <button class="btn" id="whereTap">Tap it on the map</button>
   </div>
-</div>
-<div class="card ask" id="near" hidden role="dialog" aria-labelledby="nearTitle">
-  <h2 id="nearTitle">Found a glove?</h2>
-  <p>Add it to the archive. It takes a minute.</p>
-  <div class="row"><button class="btn primary" id="nearYes">Yes, add it</button><button class="btn" id="nearNo">Just looking</button></div>
 </div>
 <div class="card view" id="view" hidden role="dialog" aria-labelledby="viewTitle">
   <div id="viewPhoto"></div>
@@ -235,7 +236,6 @@ const START = {center:[2.3522,48.8566], zoom:12.6};   // fallback home (test loc
 let PINS0; try { PINS0 = JSON.parse(localStorage.getItem('gm-pins')); } catch(e){}
 PINS0 = PINS0 || [{lat:48.8606,lng:2.3376},{lat:48.8530,lng:2.3499},{lat:48.8649,lng:2.3800}];
 let VIEW0 = null; try { VIEW0 = JSON.parse(localStorage.getItem('gm-view')); } catch(e){}
-const firstVisit = !VIEW0;
 const initial = VIEW0 ? {center:VIEW0.c, zoom:VIEW0.z}
   : PINS0.length ? {bounds:PINS0.reduce((b,p) => b.extend([p.lng,p.lat]), new maplibregl.LngLatBounds([PINS0[0].lng,PINS0[0].lat],[PINS0[0].lng,PINS0[0].lat])), fitBoundsOptions:{padding:90, maxZoom:14}}
   : START;
@@ -349,7 +349,7 @@ map.on('click', e => {
 });
 $('map').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === map.getCanvas()) { const c = map.getCenter(); openDraft(c.lng, c.lat); } });
 $('cancel').onclick = closeDraft;
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('card').classList.contains('min')) return setMin(false); closeDraft(); closeView(); ['ask','where','near'].forEach(id => $(id).hidden = true); pendingPhoto = null; $('results').innerHTML = ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('card').classList.contains('min')) return setMin(false); closeDraft(); closeView(); ['ask','where'].forEach(id => $(id).hidden = true); pendingPhoto = null; $('results').innerHTML = ''; } });
 $('save').onclick = () => {
   const {lat,lng} = draft.getLngLat();
   if ($('drop').classList.contains('loading')) return toast('Photo is still being prepared');
@@ -464,8 +464,9 @@ function useMyLocation(){
   );
 }
 
+$('bubble').onclick = () => $('add').click();
 /* ---------- Add a glove: photo first, then the map comes to it ---------- */
-$('add').onclick = () => { closeDraft(); closeView(); $('near').hidden = true; $('addPhoto').click(); };
+$('add').onclick = () => { closeDraft(); closeView(); $('addPhoto').click(); };
 $('addPhoto').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
@@ -483,18 +484,6 @@ $('whereHere').onclick = () => { $('where').hidden = true; useMyLocation(); };
 $('whereSearch').onclick = () => { $('where').hidden = true; $('q').focus(); toast('Search for the street, then pick it from the list'); };
 $('whereTap').onclick = () => { $('where').hidden = true; toast('Tap where you found it'); };
 
-/* ---------- first visit: invite to add, once (no location asked here) ---------- */
-let nearShown = false;
-try { nearShown = !!localStorage.getItem('gm-near'); } catch(e){}
-function offerNear(){
-  if (nearShown || !firstVisit) return;
-  if (draft || pendingPhoto || [...document.querySelectorAll('.card')].some(c => !c.hidden)) return;
-  nearShown = true; try { localStorage.setItem('gm-near', '1'); } catch(e){}
-  $('near').hidden = false;
-}
-setTimeout(offerNear, 4000);
-$('nearNo').onclick = () => { $('near').hidden = true; };
-$('nearYes').onclick = () => { $('near').hidden = true; $('add').click(); };
 
 /* ---------- search (Nominatim; on submit only, per its usage policy) ---------- */
 let searching = false;
