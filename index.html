@@ -49,7 +49,7 @@ button,input{font:inherit;color:inherit}
 
 .coords{position:fixed;left:16px;bottom:44px;z-index:5;font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);pointer-events:none;line-height:1.6}
 .hint .mob{display:none}
-.hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;font-size:12px;color:var(--muted);white-space:nowrap;pointer-events:none}
+.hint{position:fixed;top:76px;right:16px;z-index:4;font-size:12px;color:var(--muted);white-space:nowrap;pointer-events:none}
 
 /* pins */
 .pin{width:22px;height:22px;display:grid;place-items:center;cursor:pointer;background:none;border:0;padding:0}
@@ -100,7 +100,13 @@ button,input{font:inherit;color:inherit}
 .card.min{padding:10px 10px 10px 16px;border-radius:30px}
 .card.min>:not(.minbar){display:none}
 .card.min .minbar{display:flex}
-body:has(.card.min) .side{bottom:112px}  /* lift zoom buttons above the slim bar */
+body:has(.card.min) .side{bottom:112px}
+.addBtn{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);z-index:5;display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 24px;border:0;border-radius:25px;background:var(--yellow);color:#111;font-weight:600;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.18);cursor:pointer;white-space:nowrap}
+.addBtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+.addBtn:disabled{opacity:.7;cursor:progress}
+body:has(.card:not([hidden])) .addBtn,body:has(.card:not([hidden])) .hint{display:none}
+.row[hidden]{display:none}
+.choices{display:flex;flex-direction:column;gap:8px}.choices .btn{flex:none}  /* lift zoom buttons above the slim bar */
 .card .ll{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .card input{width:100%;height:44px;margin:12px 0;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;font-size:16px}
 .row{display:flex;gap:8px}
@@ -108,7 +114,7 @@ body:has(.card.min) .side{bottom:112px}  /* lift zoom buttons above the slim bar
 .btn.primary{background:var(--yellow);color:#111;border-color:transparent}
 .toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:7;padding:8px 14px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:13px}
 .toast[hidden]{display:none}
-@media(max-width:600px){.mark{display:none}.search{width:100%}.coords{bottom:auto;top:70px}.hint{bottom:auto;top:76px;left:auto;right:16px;transform:none}.hint .desk{display:none}.hint .mob{display:inline}}
+@media(max-width:600px){.mark{display:none}.search{width:100%}.coords{bottom:auto;top:70px}.hint .desk{display:none}.hint .mob{display:inline}}
 </style>
 </head>
 <body>
@@ -131,6 +137,8 @@ body:has(.card.min) .side{bottom:112px}  /* lift zoom buttons above the slim bar
 </div>
 
 <div class="coords" id="coords"></div>
+<button class="addBtn" id="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="addTxt">Add a glove</span></button>
+<input type="file" id="addPhoto" class="sr" accept="image/*" tabindex="-1" aria-hidden="true">
 <div class="hint"><span class="desk">Click the map to place a pin · Scroll to zoom</span><span class="mob">Tap where you found a glove</span></div>
 
 <div class="card" id="card" hidden role="dialog" aria-labelledby="cardTitle">
@@ -163,6 +171,21 @@ body:has(.card.min) .side{bottom:112px}  /* lift zoom buttons above the slim bar
     <button class="btn primary" id="askYes">Yes, use my location</button>
     <button class="btn" id="askNo">No, I’ll find it on the map</button>
   </div>
+</div>
+<div class="card ask" id="where" hidden role="dialog" aria-labelledby="whereTitle">
+  <h2 id="whereTitle">Where did you find it?</h2>
+  <p>This photo doesn’t say where it was taken.</p>
+  <div class="choices">
+    <button class="btn primary" id="whereHere">I’m there now</button>
+    <button class="btn" id="whereSearch">Search for a street</button>
+    <button class="btn" id="whereTap">Tap it on the map</button>
+  </div>
+</div>
+<div class="card ask" id="near" hidden role="dialog" aria-labelledby="nearTitle">
+  <h2 id="nearTitle">See lost gloves near you?</h2>
+  <p id="nearText">We’ll only use your location to centre the map.</p>
+  <div class="row" id="nearAsk"><button class="btn primary" id="nearYes">Yes, show me</button><button class="btn" id="nearNo">Not now</button></div>
+  <div class="row" id="nearEmpty" hidden><button class="btn primary" id="nearAdd">Add a glove</button><button class="btn" id="nearClose">Close</button></div>
 </div>
 <div class="card view" id="view" hidden role="dialog" aria-labelledby="viewTitle">
   <div id="viewPhoto"></div>
@@ -209,8 +232,15 @@ const style = p => ({
 });
 
 /* ---------- map ---------- */
-const START = {center:[2.3522,48.8566], zoom:12.6};   // test location only
-const map = new maplibregl.Map({container:'map', style:style(PAL.day), ...START, attributionControl:{compact:true,customAttribution:'© OpenStreetMap · OpenFreeMap'}, dragRotate:false, pitchWithRotate:false});
+const START = {center:[2.3522,48.8566], zoom:12.6};   // fallback home (test location)
+let PINS0; try { PINS0 = JSON.parse(localStorage.getItem('gm-pins')); } catch(e){}
+PINS0 = PINS0 || [{lat:48.8606,lng:2.3376},{lat:48.8530,lng:2.3499},{lat:48.8649,lng:2.3800}];
+let VIEW0 = null; try { VIEW0 = JSON.parse(localStorage.getItem('gm-view')); } catch(e){}
+const firstVisit = !VIEW0;
+const initial = VIEW0 ? {center:VIEW0.c, zoom:VIEW0.z}
+  : PINS0.length ? {bounds:PINS0.reduce((b,p) => b.extend([p.lng,p.lat]), new maplibregl.LngLatBounds([PINS0[0].lng,PINS0[0].lat],[PINS0[0].lng,PINS0[0].lat])), fitBoundsOptions:{padding:90, maxZoom:14}}
+  : START;
+const map = new maplibregl.Map({container:'map', style:style(PAL.day), ...initial, attributionControl:{compact:true,customAttribution:'© OpenStreetMap · OpenFreeMap'}, dragRotate:false, pitchWithRotate:false});
 map.touchZoomRotate.disableRotation();
 
 /* ---------- day / night ---------- */
@@ -232,6 +262,7 @@ function applyMode(){
   map.setStyle(style(PAL[want]), {diff:true});   // diff = only paint colours change, tiles stay
 }
 map.on('load', () => { current = null; applyMode(); renderPins(); });
+map.on('moveend', () => { try { const c = map.getCenter(); localStorage.setItem('gm-view', JSON.stringify({c:[+c.lng.toFixed(5), +c.lat.toFixed(5)], z:+map.getZoom().toFixed(2)})); } catch(e){} });
 let tileWarned = false;   // tiles blocked (sandboxed preview, offline): say so instead of a blank map
 map.on('error', () => { if (tileWarned) return; tileWarned = true; $('offline').hidden = false; });
 map.on('moveend', applyMode);              // crossing time zones while panning
@@ -283,7 +314,7 @@ function renderPins(){
 }
 
 /* ---------- placing a pin ---------- */
-let draft = null, draftSource = 'tap', draftDragged = false;
+let draft = null, draftSource = 'tap', draftDragged = false, pendingPhoto = null;
 function openDraft(lng,lat,name='',source='tap',zoom){
   closeDraft();
   draftSource = source; draftDragged = false;
@@ -294,6 +325,8 @@ function openDraft(lng,lat,name='',source='tap',zoom){
   draft.on('dragend', () => { draftDragged = true; });
   $('cardName').value = name;
   setPhoto(null);
+  $('where').hidden = true;
+  if (pendingPhoto) { setPhoto(pendingPhoto); pendingPhoto = null; }
   closeView();
   $('card').hidden = false;
   updateCard();
@@ -317,7 +350,7 @@ map.on('click', e => {
 });
 $('map').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === map.getCanvas()) { const c = map.getCenter(); openDraft(c.lng, c.lat); } });
 $('cancel').onclick = closeDraft;
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('card').classList.contains('min')) return setMin(false); closeDraft(); closeView(); $('ask').hidden = true; $('results').innerHTML = ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('card').classList.contains('min')) return setMin(false); closeDraft(); closeView(); ['ask','where','near'].forEach(id => $(id).hidden = true); pendingPhoto = null; $('results').innerHTML = ''; } });
 $('save').onclick = () => {
   const {lat,lng} = draft.getLngLat();
   if ($('drop').classList.contains('loading')) return toast('Photo is still being prepared');
@@ -421,8 +454,8 @@ addEventListener('resize', reframe);
 const NO_LOC = 'Tap the map where you found it, or search for a street.';
 $('locate').onclick = () => { closeDraft(); closeView(); $('ask').hidden = false; $('askYes').focus({preventScroll:true}); };
 $('askNo').onclick = () => { $('ask').hidden = true; toast(NO_LOC); };
-$('askYes').onclick = () => {
-  $('ask').hidden = true;
+$('askYes').onclick = () => { $('ask').hidden = true; useMyLocation(); };
+function useMyLocation(){
   if (!navigator.geolocation) return toast('Location isn’t available here. ' + NO_LOC);
   toast('Finding you…');
   navigator.geolocation.getCurrentPosition(
@@ -430,6 +463,52 @@ $('askYes').onclick = () => {
     err => toast((err.code === 1 ? 'Location is turned off for this site. ' : 'Couldn’t find your location. ') + NO_LOC),
     {enableHighAccuracy:true, timeout:10000}
   );
+}
+
+/* ---------- Add a glove: photo first, then the map comes to it ---------- */
+$('add').onclick = () => { closeDraft(); closeView(); $('near').hidden = true; $('addPhoto').click(); };
+$('addPhoto').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  if (!file.type.startsWith('image/')) return toast('That file isn’t an image');
+  $('add').disabled = true; $('addTxt').textContent = 'Reading photo…';
+  try {
+    const [gps, small] = await Promise.all([photoGps(file), shrink(file)]);
+    pendingPhoto = small;
+    if (gps) { openDraft(gps.lng, gps.lat, '', 'photo', 17); note('Placed where the photo was taken. Adjust if needed.'); }
+    else { $('where').hidden = false; $('whereHere').focus({preventScroll:true}); }
+  } catch(err) { pendingPhoto = null; toast('Couldn’t read that photo. Try a JPEG or PNG.'); }
+  finally { $('add').disabled = false; $('addTxt').textContent = 'Add a glove'; }
+});
+$('whereHere').onclick = () => { $('where').hidden = true; useMyLocation(); };
+$('whereSearch').onclick = () => { $('where').hidden = true; $('q').focus(); toast('Search for the street, then pick it from the list'); };
+$('whereTap').onclick = () => { $('where').hidden = true; toast('Tap where you found it'); };
+
+/* ---------- first visit: our own question before the browser's location prompt ---------- */
+const NEAR_KM = 3;
+let nearShown = false;
+try { nearShown = !!localStorage.getItem('gm-near'); } catch(e){}
+async function offerNear(){
+  if (nearShown || !firstVisit || !navigator.geolocation) return;
+  if (draft || pendingPhoto || [...document.querySelectorAll('.card')].some(c => !c.hidden)) return;
+  try { if ((await navigator.permissions?.query({name:'geolocation'}))?.state === 'denied') return; } catch(e){}
+  nearShown = true; try { localStorage.setItem('gm-near', '1'); } catch(e){}
+  $('near').hidden = false;
+}
+setTimeout(offerNear, 5000);
+map.once('dragstart', () => setTimeout(offerNear, 1500));
+$('nearNo').onclick = () => { $('near').hidden = true; };
+$('nearClose').onclick = () => { $('near').hidden = true; };
+$('nearAdd').onclick = () => $('add').click();
+$('nearYes').onclick = () => {
+  $('nearText').textContent = 'Finding you…'; $('nearAsk').hidden = true;
+  navigator.geolocation.getCurrentPosition(({coords}) => {
+    const me = {lat:coords.latitude, lng:coords.longitude};
+    const n = pins.filter(p => metres(me, p) < NEAR_KM*1000).length;
+    reduce ? map.jumpTo({center:[me.lng,me.lat], zoom:14}) : map.flyTo({center:[me.lng,me.lat], zoom:14, speed:1.4});
+    if (n) { $('near').hidden = true; toast(`${n} lost glove${n > 1 ? 's' : ''} within ${NEAR_KM} km`); }
+    else { $('nearTitle').textContent = 'No lost gloves here yet'; $('nearText').textContent = 'Found one? Add the first.'; $('nearEmpty').hidden = false; }
+  }, () => { $('near').hidden = true; toast('Couldn’t get your location. The map stays where it is.'); }, {timeout:10000});
 };
 
 /* ---------- search (Nominatim; on submit only, per its usage policy) ---------- */
