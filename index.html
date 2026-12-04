@@ -232,14 +232,14 @@ const style = p => ({
 });
 
 /* ---------- map ---------- */
-const START = {center:[2.3522,48.8566], zoom:12.6};   // fallback home (test location)
-let PINS0; try { PINS0 = JSON.parse(localStorage.getItem('gm-pins')); } catch(e){}
-PINS0 = PINS0 || [{lat:48.8606,lng:2.3376},{lat:48.8530,lng:2.3499},{lat:48.8649,lng:2.3800}];
-let VIEW0 = null; try { VIEW0 = JSON.parse(localStorage.getItem('gm-view')); } catch(e){}
-const initial = VIEW0 ? {center:VIEW0.c, zoom:VIEW0.z}
-  : PINS0.length ? {bounds:PINS0.reduce((b,p) => b.extend([p.lng,p.lat]), new maplibregl.LngLatBounds([PINS0[0].lng,PINS0[0].lat],[PINS0[0].lng,PINS0[0].lat])), fitBoundsOptions:{padding:90, maxZoom:14}}
-  : START;
-const map = new maplibregl.Map({container:'map', style:style(PAL.day), ...initial, attributionControl:{compact:true,customAttribution:'© OpenStreetMap · OpenFreeMap'}, dragRotate:false, pitchWithRotate:false});
+/* First view: the city of your most recent pin; otherwise the whole world. */
+let PINS0 = []; try { PINS0 = JSON.parse(localStorage.getItem('gm-pins')) || []; } catch(e){}
+const mine = PINS0.filter(p => String(p.id).startsWith('p'));   // pins you added (not the samples)
+const last = mine[mine.length - 1];
+const initial = last
+  ? {center:[last.lng, last.lat], zoom:12}
+  : {bounds:[[-170,-55],[190,72]], fitBoundsOptions:{padding:16}};
+const map = new maplibregl.Map({container:'map', style:style(PAL.day), ...initial, minZoom:0.5, attributionControl:{compact:true,customAttribution:'© OpenStreetMap · OpenFreeMap'}, dragRotate:false, pitchWithRotate:false});
 map.touchZoomRotate.disableRotation();
 
 /* ---------- day / night ---------- */
@@ -247,6 +247,8 @@ const MODES = ['auto','day','night'];
 let modeIdx = 0, current = null;
 try { modeIdx = Math.max(0, MODES.indexOf(localStorage.getItem('gm-mode'))); } catch(e){}
 function sunMode(){
+  // zoomed out to continents, "the map centre" means nothing: follow the visitor's own clock
+  if (map.getZoom() < 4) { const h = new Date().getHours(); return h >= 7 && h < 19 ? 'day' : 'night'; }
   const {lat,lng} = map.getCenter();
   return SunCalc.getPosition(new Date(), lat, lng).altitude > -0.05 ? 'day' : 'night'; // ~civil twilight
 }
@@ -261,7 +263,6 @@ function applyMode(){
   map.setStyle(style(PAL[want]), {diff:true});   // diff = only paint colours change, tiles stay
 }
 map.on('load', () => { current = null; applyMode(); renderPins(); });
-map.on('moveend', () => { try { const c = map.getCenter(); localStorage.setItem('gm-view', JSON.stringify({c:[+c.lng.toFixed(5), +c.lat.toFixed(5)], z:+map.getZoom().toFixed(2)})); } catch(e){} });
 let tileWarned = false;   // tiles blocked (sandboxed preview, offline): say so instead of a blank map
 map.on('error', () => { if (tileWarned) return; tileWarned = true; $('offline').hidden = false; });
 map.on('moveend', applyMode);              // crossing time zones while panning
