@@ -182,10 +182,9 @@ body:has(.card:not([hidden])) .addBtn,body:has(.card:not([hidden])) .hint{displa
   </div>
 </div>
 <div class="card ask" id="near" hidden role="dialog" aria-labelledby="nearTitle">
-  <h2 id="nearTitle">See lost gloves near you?</h2>
-  <p id="nearText">We’ll only use your location to centre the map.</p>
-  <div class="row" id="nearAsk"><button class="btn primary" id="nearYes">Yes, show me</button><button class="btn" id="nearNo">Not now</button></div>
-  <div class="row" id="nearEmpty" hidden><button class="btn primary" id="nearAdd">Add a glove</button><button class="btn" id="nearClose">Close</button></div>
+  <h2 id="nearTitle">Found a glove?</h2>
+  <p>Add it to the archive. It takes a minute.</p>
+  <div class="row"><button class="btn primary" id="nearYes">Yes, add it</button><button class="btn" id="nearNo">Just looking</button></div>
 </div>
 <div class="card view" id="view" hidden role="dialog" aria-labelledby="viewTitle">
   <div id="viewPhoto"></div>
@@ -484,32 +483,18 @@ $('whereHere').onclick = () => { $('where').hidden = true; useMyLocation(); };
 $('whereSearch').onclick = () => { $('where').hidden = true; $('q').focus(); toast('Search for the street, then pick it from the list'); };
 $('whereTap').onclick = () => { $('where').hidden = true; toast('Tap where you found it'); };
 
-/* ---------- first visit: our own question before the browser's location prompt ---------- */
-const NEAR_KM = 3;
+/* ---------- first visit: invite to add, once (no location asked here) ---------- */
 let nearShown = false;
 try { nearShown = !!localStorage.getItem('gm-near'); } catch(e){}
-async function offerNear(){
-  if (nearShown || !firstVisit || !navigator.geolocation) return;
+function offerNear(){
+  if (nearShown || !firstVisit) return;
   if (draft || pendingPhoto || [...document.querySelectorAll('.card')].some(c => !c.hidden)) return;
-  try { if ((await navigator.permissions?.query({name:'geolocation'}))?.state === 'denied') return; } catch(e){}
   nearShown = true; try { localStorage.setItem('gm-near', '1'); } catch(e){}
   $('near').hidden = false;
 }
-setTimeout(offerNear, 5000);
-map.once('dragstart', () => setTimeout(offerNear, 1500));
+setTimeout(offerNear, 4000);
 $('nearNo').onclick = () => { $('near').hidden = true; };
-$('nearClose').onclick = () => { $('near').hidden = true; };
-$('nearAdd').onclick = () => $('add').click();
-$('nearYes').onclick = () => {
-  $('nearText').textContent = 'Finding you…'; $('nearAsk').hidden = true;
-  navigator.geolocation.getCurrentPosition(({coords}) => {
-    const me = {lat:coords.latitude, lng:coords.longitude};
-    const n = pins.filter(p => metres(me, p) < NEAR_KM*1000).length;
-    reduce ? map.jumpTo({center:[me.lng,me.lat], zoom:14}) : map.flyTo({center:[me.lng,me.lat], zoom:14, speed:1.4});
-    if (n) { $('near').hidden = true; toast(`${n} lost glove${n > 1 ? 's' : ''} within ${NEAR_KM} km`); }
-    else { $('nearTitle').textContent = 'No lost gloves here yet'; $('nearText').textContent = 'Found one? Add the first.'; $('nearEmpty').hidden = false; }
-  }, () => { $('near').hidden = true; toast('Couldn’t get your location. The map stays where it is.'); }, {timeout:10000});
-};
+$('nearYes').onclick = () => { $('near').hidden = true; $('add').click(); };
 
 /* ---------- search (Nominatim; on submit only, per its usage policy) ---------- */
 let searching = false;
