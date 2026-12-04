@@ -35,12 +35,15 @@ button,input{font:inherit;color:inherit}
 .search{position:relative;width:min(360px,100%)}
 .search input{width:100%;height:44px;padding:0 44px 0 14px;border:1px solid var(--line);border-radius:22px;background:var(--panel);backdrop-filter:blur(10px);font-size:16px}
 .search input::placeholder{color:var(--muted)}
-.search button{position:absolute;right:4px;top:4px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;cursor:pointer}
+.search>button{position:absolute;right:4px;top:4px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;cursor:pointer}
 .results{list-style:none;margin:6px 0 0;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel);backdrop-filter:blur(10px);max-height:50vh;overflow:auto}
 .results:empty{display:none}
+body:has(.results:not(:empty)) .coords{visibility:hidden}
 .results li button{display:block;width:100%;text-align:left;padding:10px;border:0;border-radius:8px;background:none;cursor:pointer}
 .results li button:hover,.results li button:focus-visible{background:var(--line)}
 .results .note{padding:10px;color:var(--muted)}
+.results b{display:block;font-weight:500}
+.results li button span{display:block;margin-top:1px;font-size:12px;color:var(--muted)}
 
 .side{transition:bottom .25s;position:fixed;right:16px;bottom:44px;display:flex;flex-direction:column;gap:8px;z-index:5}
 .ctl{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--panel);backdrop-filter:blur(10px);cursor:pointer;display:grid;place-items:center;font-size:20px;line-height:1}
@@ -255,6 +258,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 <script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
+<script src="search.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -964,35 +968,21 @@ $('addPhoto').addEventListener('change', async e => {
   finally { $('add').disabled = false; addLabel(); }
 });
 $('whereHere').onclick = () => { $('where').hidden = true; useMyLocation(); };
-$('whereSearch').onclick = () => { $('where').hidden = true; $('q').focus(); toast(t('searchHint')); };
+$('whereSearch').onclick = () => { $('where').hidden = true; searchForPin = true; $('q').focus(); toast(t('searchHint')); };
 $('whereTap').onclick = () => { $('where').hidden = true; toast(t('tapHint')); };
 
 
-/* ---------- search (Nominatim; on submit only, per its usage policy) ---------- */
-let searching = false;
-$('searchForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const q = $('q').value.trim();
-  if (!q || searching) return;
-  searching = true;
-  $('results').innerHTML = `<li class="note">${t('searching')}</li>`;
-  try {
-    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(q)}`;
-    const r = await fetch(url, {headers:{'Accept-Language':L}});
-    if (!r.ok) throw new Error(r.status);
-    const list = await r.json();
-    $('results').innerHTML = list.length
-      ? list.map((x,i) => `<li><button type="button" data-i="${i}">${esc(x.display_name)}</button></li>`).join('')
-      : `<li class="note">${t('nothing')}</li>`;
-    $('results').querySelectorAll('button').forEach(b => b.onclick = () => {
-      const x = list[+b.dataset.i];
-      $('results').innerHTML = '';
-      openDraft(+x.lon, +x.lat, '', 'search', 17);
-    });
-    $('results').querySelector('button')?.focus();
-  } catch(err) {
-    $('results').innerHTML = `<li class="note">${t('searchNA')}</li>`;
-  } finally { searching = false; }
+/* ---------- search: suggestions while typing (search.js) ---------- */
+let searchForPin = false;   // "Search for a street" while adding a glove: the result becomes the pin
+attachPlaceSearch({
+  form:$('searchForm'), input:$('q'), list:$('results'), lang:() => L, t,
+  near:() => map.getZoom() >= 5 ? map.getCenter() : null,   // prefer places around what the map shows
+  onPick:x => {
+    if (searchForPin) { searchForPin = false; return openDraft(x.lng, x.lat, '', 'search', 17); }
+    closeView();
+    if (x.bbox && (x.bbox[1][0] - x.bbox[0][0] > 0.002 || x.bbox[1][1] - x.bbox[0][1] > 0.002)) map.fitBounds(x.bbox, {padding:60, maxZoom:17, duration:reduce ? 0 : 1200});
+    else map.flyTo({center:[x.lng, x.lat], zoom:17, duration:reduce ? 0 : 1200});
+  }
 });
 $('lang').onclick = () => {
   L = L === 'en' ? 'ru' : 'en';

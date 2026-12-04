@@ -38,6 +38,8 @@ h1{margin:28px 0 6px;font-size:clamp(30px,7vw,48px);line-height:1.05;letter-spac
 .results button{display:block;width:100%;padding:10px;border:0;border-radius:8px;background:none;text-align:left}
 .results button:hover,.results button:focus-visible{background:var(--soft)}
 .results .note{padding:10px;color:var(--muted)}
+.results b{display:block;font-weight:500}
+.results button span{display:block;margin-top:1px;font-size:12px;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chip{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:18px;background:transparent;font-size:14px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -119,6 +121,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
+<script src="search.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -252,25 +255,9 @@ function setOrigin(o, quiet){
   if (o && !quiet) $('count').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
 }
 $('clearPlace').onclick = () => { setOrigin(null); $('q').value = ''; $('q').focus(); };
-let searching = false;
-$('whereForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const q = $('q').value.trim(); if (!q || searching) return;
-  searching = true; $('results').innerHTML = `<li class="note">${t('searching')}</li>`;
-  try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`, {headers:{'Accept-Language':L}});
-    if (!r.ok) throw 0;
-    const list = await r.json();
-    $('results').innerHTML = list.length
-      ? list.map((x, i) => `<li><button type="button" data-i="${i}">${esc(x.display_name)}</button></li>`).join('')
-      : `<li class="note">${t('nothing')}</li>`;
-    $('results').querySelectorAll('button').forEach(b => b.onclick = () => {
-      const x = list[+b.dataset.i];
-      setOrigin({lat:+x.lat, lng:+x.lon, name:x.display_name.split(',').slice(0, 2).join(',')});
-    });
-    $('results').querySelector('button')?.focus();
-  } catch(err) { $('results').innerHTML = `<li class="note">${t('searchNA')}</li>`; }
-  finally { searching = false; }
+attachPlaceSearch({
+  form:$('whereForm'), input:$('q'), list:$('results'), lang:() => L, t,
+  near:() => origin, onPick:x => setOrigin({lat:x.lat, lng:x.lng, name:x.name})
 });
 $('nearMe').onclick = () => {
   if (!navigator.geolocation) { $('results').innerHTML = `<li class="note">${t('locNA')}</li>`; return; }
@@ -280,7 +267,6 @@ $('nearMe').onclick = () => {
     err => { $('results').innerHTML = `<li class="note">${t(err.code === 1 ? 'locOff' : 'locNA')}</li>`; },
     {timeout:10000});
 };
-document.addEventListener('click', e => { if (!$('whereForm').contains(e.target)) $('results').innerHTML = ''; });
 
 /* ---------- one glove ---------- */
 let current = null;
