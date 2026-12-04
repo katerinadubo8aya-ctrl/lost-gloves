@@ -63,6 +63,25 @@ button,input{font:inherit;color:inherit}
 /* card */
 .card{position:fixed;z-index:6;left:50%;bottom:44px;transform:translateX(-50%);width:min(340px,calc(100% - 32px));padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);backdrop-filter:blur(14px)}
 .card[hidden]{display:none}
+.card{max-height:calc(100dvh - 120px);overflow:auto}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.drop{position:relative;display:grid;place-items:center;gap:4px;height:120px;margin-top:12px;border:1px dashed var(--muted);border-radius:12px;color:var(--muted);font-size:13px;cursor:pointer;text-align:center;overflow:hidden;transition:border-color .2s,background .2s}
+.drop svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5}
+.drop:hover,.drop.over{border-color:var(--ink);color:var(--ink)}
+.drop:focus-within{outline:2px solid var(--yellow);outline-offset:2px}
+.drop.has{height:180px;border-style:solid;border-color:var(--line)}
+.drop.has .empty{display:none}
+.drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.drop.has img{display:block}
+.drop .busy{position:absolute;inset:0;display:none;place-items:center;background:var(--panel)}
+.drop.loading .busy{display:grid}
+.photoActs{display:flex;justify-content:space-between;margin-top:6px;font-size:12px}
+.photoActs[hidden]{display:none}
+.link{border:0;background:none;padding:6px 0;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.link:hover{color:var(--ink)}
+.view img{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin-bottom:12px}
+.view .nophoto{height:90px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;margin-bottom:12px;color:var(--muted);font-size:13px}
+.view .row{margin-top:14px}
 .card h2{margin:0 0 2px;font-size:16px;font-weight:600}
 .card .ll{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .card input{width:100%;height:44px;margin:12px 0;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;font-size:16px}
@@ -99,14 +118,27 @@ button,input{font:inherit;color:inherit}
 <div class="card" id="card" hidden role="dialog" aria-labelledby="cardTitle">
   <h2 id="cardTitle">New pin</h2>
   <div class="ll" id="cardLL"></div>
+  <label class="drop" id="drop">
+    <input type="file" id="photo" class="sr" accept="image/*" aria-label="Add a photo">
+    <span class="empty"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg><br>Add a photo<br><small>Tap to take or choose one</small></span>
+    <img id="preview" alt="Selected photo">
+    <span class="busy">Preparing photo…</span>
+  </label>
+  <div class="photoActs" id="photoActs" hidden><button type="button" class="link" id="photoChange">Change photo</button><button type="button" class="link" id="photoRemove">Remove</button></div>
   <input id="cardName" maxlength="60" placeholder="Title (optional)" aria-label="Pin title">
   <div class="row">
     <button class="btn" id="cancel">Cancel</button>
     <button class="btn primary" id="save">Pin it</button>
   </div>
 </div>
+<div class="card view" id="view" hidden role="dialog" aria-labelledby="viewTitle">
+  <div id="viewPhoto"></div>
+  <h2 id="viewTitle"></h2>
+  <div class="ll" id="viewLL"></div>
+  <div class="row"><button class="btn" id="viewDel">Delete</button><button class="btn" id="viewClose">Close</button></div>
+</div>
 <div class="toast" id="toast" hidden></div>
-<div class="toast" id="offline" hidden style="top:auto;bottom:90px">The map couldn’t load here. Open this file in Chrome or Safari.</div>
+<div class="toast" id="offline" hidden style="top:120px;max-width:calc(100% - 32px);text-align:center">The map couldn’t load here. Open this file in Chrome or Safari.</div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js"></script>
@@ -190,7 +222,7 @@ const SAMPLE = [ // sample pins for the test, not real finds
 ];
 let pins;
 try { pins = JSON.parse(localStorage.getItem('gm-pins')) || SAMPLE; } catch(e){ pins = SAMPLE; }
-const savePins = () => { try{ localStorage.setItem('gm-pins', JSON.stringify(pins)); }catch(e){} };
+const savePins = () => { try{ localStorage.setItem('gm-pins', JSON.stringify(pins)); return true; }catch(e){ return false; } };
 let markers = [], selected = null;
 function renderPins(){
   markers.forEach(m => m.remove());
@@ -199,7 +231,7 @@ function renderPins(){
     el.className = 'pin' + (p.id === selected ? ' on' : '');
     el.innerHTML = '<i></i>';
     el.setAttribute('aria-label', `${p.name || 'Untitled pin'}, ${fmt(p.lat)}, ${fmt(p.lng)}`);
-    el.addEventListener('click', e => { e.stopPropagation(); selected = selected === p.id ? null : p.id; closeDraft(); renderPins(); if (selected) toast(p.name || 'Untitled pin'); });
+    el.addEventListener('click', e => { e.stopPropagation(); closeDraft(); selected === p.id ? closeView() : openView(p); });
     return new maplibregl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(map);
   });
 }
@@ -212,21 +244,73 @@ function openDraft(lng,lat,name=''){
   draft = new maplibregl.Marker({element:el, draggable:true}).setLngLat([lng,lat]).addTo(map);
   draft.on('drag', updateCard);
   $('cardName').value = name;
+  setPhoto(null);
+  closeView();
   $('card').hidden = false;
   updateCard();
   $('cardName').focus({preventScroll:true});
 }
 function updateCard(){ const {lat,lng} = draft.getLngLat(); $('cardLL').textContent = `${fmt(lat)}, ${fmt(lng)} · drag to adjust`; }
 function closeDraft(){ if (draft) draft.remove(); draft = null; $('card').hidden = true; }
-map.on('click', e => { selected = null; renderPins(); openDraft(e.lngLat.lng, e.lngLat.lat); });
+map.on('click', e => { openDraft(e.lngLat.lng, e.lngLat.lat); });
 $('map').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === map.getCanvas()) { const c = map.getCenter(); openDraft(c.lng, c.lat); } });
 $('cancel').onclick = closeDraft;
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDraft(); $('results').innerHTML = ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDraft(); closeView(); $('results').innerHTML = ''; } });
 $('save').onclick = () => {
   const {lat,lng} = draft.getLngLat();
-  const p = {id:'p'+Date.now(), name:$('cardName').value.trim(), lat:+lat.toFixed(6), lng:+lng.toFixed(6)};
-  pins.push(p); savePins(); selected = p.id; closeDraft(); renderPins(); toast('Pinned');
+  if ($('drop').classList.contains('loading')) return toast('Photo is still being prepared');
+  const p = {id:'p'+Date.now(), name:$('cardName').value.trim(), lat:+lat.toFixed(6), lng:+lng.toFixed(6), photo:draftPhoto};
+  pins.push(p);
+  if (!savePins()) { pins.pop(); return toast('Browser storage is full. Delete a pin or remove the photo.'); }
+  closeDraft(); openView(p); toast('Pinned');
 };
+/* ---------- photo: downscaled + re-encoded in the browser (also strips EXIF/GPS metadata) ---------- */
+let draftPhoto = null;
+function setPhoto(dataUrl){
+  draftPhoto = dataUrl;
+  $('drop').classList.toggle('has', !!dataUrl);
+  $('preview').src = dataUrl || '';
+  $('photoActs').hidden = !dataUrl;
+  if (!dataUrl) $('photo').value = '';
+}
+async function shrink(file, max = 1200){
+  let img;
+  try { img = await createImageBitmap(file, {imageOrientation:'from-image'}); }
+  catch(e) { img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); }); }
+  const k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+async function takeFile(file){
+  if (!file) return;
+  if (!file.type.startsWith('image/')) return toast('That file isn’t an image');
+  $('drop').classList.add('loading');
+  try { setPhoto(await shrink(file)); }
+  catch(e) { toast('Couldn’t read that photo. Try a JPEG or PNG.'); }
+  finally { $('drop').classList.remove('loading'); }
+}
+$('photo').addEventListener('change', e => takeFile(e.target.files[0]));
+$('photoChange').onclick = () => $('photo').click();
+$('photoRemove').onclick = () => setPhoto(null);
+['dragenter','dragover'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.add('over'); }));
+['dragleave','drop'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.remove('over'); }));
+$('drop').addEventListener('drop', e => takeFile(e.dataTransfer.files[0]));
+
+/* ---------- viewing a saved pin ---------- */
+function openView(p){
+  selected = p.id; renderPins();
+  $('viewPhoto').innerHTML = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name || 'Glove photo')}">` : '<div class="nophoto">No photo</div>';
+  $('viewTitle').textContent = p.name || 'Untitled pin';
+  $('viewLL').textContent = `${fmt(p.lat)}, ${fmt(p.lng)}`;
+  $('view').hidden = false;
+  $('viewClose').focus({preventScroll:true});
+}
+function closeView(){ if ($('view').hidden && !selected) return; $('view').hidden = true; selected = null; renderPins(); }
+$('viewClose').onclick = closeView;
+$('viewDel').onclick = () => { pins = pins.filter(p => p.id !== selected); savePins(); closeView(); toast('Pin deleted'); };
+
 $('cardName').addEventListener('keydown', e => { if (e.key === 'Enter') $('save').click(); });
 
 /* ---------- my location ---------- */
