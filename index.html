@@ -101,16 +101,16 @@ button,input{font:inherit;color:inherit}
 .card.min>:not(.minbar){display:none}
 .card.min .minbar{display:flex}
 body:has(.card.min) .side{bottom:112px}
-.addWrap{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:10px}
-.addBtn{display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 24px;border:0;border-radius:25px;background:var(--yellow);color:#111;font-weight:600;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.18);cursor:pointer;white-space:nowrap}
-.addBtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+/* snackbar: the standing invitation to add a glove */
+.snack{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:16px;padding:8px 8px 8px 20px;border:1px solid var(--line);border-radius:30px;background:var(--panel);backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.12);animation:rise .5s .8s cubic-bezier(.2,.9,.3,1) both}
+.snack p{margin:0;font-size:15px;font-weight:500;white-space:nowrap}
+.addBtn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--yellow);color:#111;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}
+.addBtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2}
 .addBtn:disabled{opacity:.7;cursor:progress}
-/* speech bubble: the site asks, in its own voice */
-.bubble{position:relative;padding:8px 14px;border:1.5px solid var(--ink);border-radius:18px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;animation:pop .5s 1.2s cubic-bezier(.3,1.6,.5,1) both}
-.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:11px;height:11px;margin-left:-6px;background:var(--bg);border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:rotate(45deg)}
-@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.85)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.bubble{animation:none}}
-body:has(.card:not([hidden])) .addWrap,body:has(.card:not([hidden])) .hint{display:none}
+@keyframes rise{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.snack{animation:none}}
+@media(max-width:600px){.snack{left:12px;right:12px;bottom:24px;transform:none;justify-content:space-between}@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}.side{bottom:96px}}
+body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display:none}
 .row[hidden]{display:none}
 .choices{display:flex;flex-direction:column;gap:8px}.choices .btn{flex:none}  /* lift zoom buttons above the slim bar */
 .card .ll{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -143,7 +143,7 @@ body:has(.card:not([hidden])) .addWrap,body:has(.card:not([hidden])) .hint{displ
 </div>
 
 <div class="coords" id="coords"></div>
-<div class="addWrap"><div class="bubble" id="bubble" aria-hidden="true">Found a glove?</div><button class="addBtn" id="add" aria-label="Found a glove? Add a glove"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="addTxt">Add a glove</span></button></div>
+<div class="snack" role="region" aria-label="Add a glove"><p>Found a glove?</p><button class="addBtn" id="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="addTxt">Add it</span></button></div>
 <input type="file" id="addPhoto" class="sr" accept="image/*" tabindex="-1" aria-hidden="true">
 <div class="hint"><span class="desk">Click the map to place a pin · Scroll to zoom</span><span class="mob">Tap where you found a glove</span></div>
 
@@ -464,7 +464,6 @@ function useMyLocation(){
   );
 }
 
-$('bubble').onclick = () => $('add').click();
 /* ---------- Add a glove: photo first, then the map comes to it ---------- */
 $('add').onclick = () => { closeDraft(); closeView(); $('addPhoto').click(); };
 $('addPhoto').addEventListener('change', async e => {
@@ -478,7 +477,7 @@ $('addPhoto').addEventListener('change', async e => {
     if (gps) { openDraft(gps.lng, gps.lat, '', 'photo', 17); note('Placed where the photo was taken. Adjust if needed.'); }
     else { $('where').hidden = false; $('whereHere').focus({preventScroll:true}); }
   } catch(err) { pendingPhoto = null; toast('Couldn’t read that photo. Try a JPEG or PNG.'); }
-  finally { $('add').disabled = false; $('addTxt').textContent = 'Add a glove'; }
+  finally { $('add').disabled = false; $('addTxt').textContent = 'Add it'; }
 });
 $('whereHere').onclick = () => { $('where').hidden = true; useMyLocation(); };
 $('whereSearch').onclick = () => { $('where').hidden = true; $('q').focus(); toast('Search for the street, then pick it from the list'); };
