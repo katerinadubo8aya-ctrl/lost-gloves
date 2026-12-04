@@ -150,3 +150,9 @@ create policy "admins manage gloves" on storage.objects for all to authenticated
 -- Make yourself a moderator (run separately, with your own email):
 --   insert into public.admins (email) values ('you@example.com');
 -- ---------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------
+-- Daily at 03:17 UTC, erase sender hashes older than 7 days.
+-- ---------------------------------------------------------------------------
+create extension if not exists pg_cron;
+select cron.schedule('forget-submitters', '17 3 * * *', 'select public.forget_submitters()');
