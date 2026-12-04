@@ -294,7 +294,7 @@ function applyMode(){
   document.documentElement.dataset.mode = want;
   map.setStyle(style(PAL[want]), {diff:true});   // diff = only paint colours change, tiles stay
 }
-map.on('load', () => { current = null; applyMode(); loadGloves(); });
+map.on('load', () => { current = null; applyMode(); });
 let tileWarned = false;   // tiles blocked (sandboxed preview, offline): say so instead of a blank map
 map.on('error', () => { if (tileWarned) return; tileWarned = true; $('offline').hidden = false; });
 map.on('moveend', applyMode);              // crossing time zones while panning
@@ -326,7 +326,9 @@ const reframe = () => { if (frameQueued) return; frameQueued = true; requestAnim
 /* ---------- pins: approved gloves from the archive + my own pending ones ---------- */
 let approved = [];
 let pins = [];
-const rebuild = () => { pins = [...approved, ...mine.filter(m => !approved.some(a => a.num === m.num))]; renderPins(); };
+// a submission doesn't know its glove number, so recognise it once approved by place (~20 m rounding) and date
+const sameGlove = (a, m) => (a.num && a.num === m.num) || (a.date === m.date && metres(a, m) < 80);
+const rebuild = () => { pins = [...approved, ...mine.filter(m => !approved.some(a => sameGlove(a, m)))]; renderPins(); };
 const dateText = d => d ? new Date(d + 'T12:00:00').toLocaleDateString(undefined, {day:'numeric', month:'long', year:'numeric'}) : '';
 async function loadGloves(){
   if (!sb) return;
@@ -337,7 +339,8 @@ async function loadGloves(){
     caption:g.caption, label:g.location_label, date:g.discovery_date,
     photo:`${SB_URL}/storage/v1/object/public/${g.photo_path}`
   }));
-  mine = mine.filter(m => !approved.some(a => a.num === m.num)); saveMine();   // approved now: no longer "mine pending"
+  const month = Date.now() - 30*864e5;   // approved, or still unseen after a month (likely rejected): stop showing it
+  mine = mine.filter(m => !approved.some(a => sameGlove(a, m)) && (m.sent || Date.now()) > month); saveMine();
   rebuild();
 }
 let markers = [], selected = null;
@@ -372,7 +375,9 @@ function renderPins(){
     });
     if (canHover) { el.addEventListener('mouseenter', () => showPeek(p)); el.addEventListener('mouseleave', hidePeek); }
     if (canHover) { el.addEventListener('focus', () => showPeek(p)); el.addEventListener('blur', hidePeek); }
-    return new maplibregl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(map);
+    const m = new maplibregl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(map);
+    el.setAttribute('aria-label', `${p.name || 'Untitled'}${p.pending ? ', waiting for approval' : ''}`);   // after: MapLibre sets a generic label
+    return m;
   });
 }
 
@@ -463,7 +468,7 @@ $('save').onclick = async () => {
     const label = await placeLabel(lat, lng);
     const ins = await sb.from('gloves').insert({photo_path:'submissions/' + name, lat:+lat.toFixed(6), lng:+lng.toFixed(6), title:title || null, discovery_date:date, location_label:label});
     if (ins.error) throw ins.error;
-    const p = {id:'m' + Date.now(), pending:true, lat, lng, name:title || 'Your glove', label, date, photo:await thumb(draftPhoto).catch(() => null)};
+    const p = {id:'m' + Date.now(), sent:Date.now(), pending:true, lat, lng, name:title || 'Your glove', label, date, photo:await thumb(draftPhoto).catch(() => null)};
     mine.push(p); saveMine(); rebuild();
     closeDraft(); openView(p); toast('Thank you! It’s on its way to the archive.');
   } catch(err) {
@@ -627,6 +632,7 @@ $('searchForm').addEventListener('submit', async e => {
     $('results').innerHTML = '<li class="note">Search is unavailable right now. You can still click the map.</li>';
   } finally { searching = false; }
 });
+rebuild(); loadGloves();   // markers don't need the map tiles to be ready
 }
 </script>
 </body>
