@@ -33,6 +33,8 @@ button,input{font:inherit;color:inherit}
 .top>*{pointer-events:auto}
 .mark{font-weight:600;letter-spacing:.02em;padding:11px 0;margin-right:auto;white-space:nowrap}
 .search{position:relative;width:min(360px,100%)}
+.lost{flex:none;display:inline-flex;align-items:center;height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:var(--panel);backdrop-filter:blur(10px);color:inherit;text-decoration:none;font-weight:500;white-space:nowrap}
+.lost:hover{border-color:var(--ink)}
 .search input{width:100%;height:44px;padding:0 44px 0 14px;border:1px solid var(--line);border-radius:22px;background:var(--panel);backdrop-filter:blur(10px);font-size:16px}
 .search input::placeholder{color:var(--muted)}
 .search button{position:absolute;right:4px;top:4px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;cursor:pointer}
@@ -162,6 +164,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
     <button data-t-aria="search"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button>
     <ul class="results" id="results" aria-live="polite"></ul>
   </form>
+  <a class="lost" href="archive.html" data-t="lost">Lost one?</a>
 </div>
 
 <div class="side">
@@ -281,7 +284,7 @@ en:{
   reading:'Reading photo…', gpsPlaced:'Placed where the photo was taken. Adjust if needed.',
   searchHint:'Search for the street, then pick it from the list', tapHint:'Tap where you found it',
   searching:'Searching…', nothing:'Nothing found. Try a street or a landmark.',
-  searchNA:'Search is unavailable right now. You can still click the map.', today:'Today', yesterday:'Yesterday'
+  searchNA:'Search is unavailable right now. You can still click the map.', today:'Today', yesterday:'Yesterday', lost:'Lost one?'
 },
 ru:{
   title:'Потерянные перчатки', mark:'Потерянные перчатки', mapAria:'Карта. Нажмите на карту или Enter, чтобы поставить метку в центре.',
@@ -321,7 +324,7 @@ ru:{
   reading:'Читаем фото…', gpsPlaced:'Метка стоит там, где снято фото. Поправьте, если нужно.',
   searchHint:'Найдите улицу и выберите её в списке', tapHint:'Нажмите там, где нашли перчатку',
   searching:'Ищем…', nothing:'Ничего не нашлось. Попробуйте улицу или ориентир.',
-  searchNA:'Поиск сейчас недоступен. Можно просто нажать на карту.', today:'Сегодня', yesterday:'Вчера'
+  searchNA:'Поиск сейчас недоступен. Можно просто нажать на карту.', today:'Сегодня', yesterday:'Вчера', lost:'Потеряли?'
 }};
 /* messages written by the database (supabase/*.sql) */
 const SRV_RU = {
@@ -480,7 +483,15 @@ async function loadGloves(){
   const month = Date.now() - 30*864e5;   // older entries without a key: drop once approved or after a month
   mine = mine.filter(m => m.token || (!approved.some(a => sameGlove(a, m)) && (m.sent || Date.now()) > month)); saveMine();
   rebuild();
+  // archive's "Show on map": ?glove=20 opens that glove (once)
+  const want = +new URLSearchParams(location.search).get('glove');
+  if (want && !deepDone) {
+    deepDone = true;
+    const g = approved.find(a => a.num === want);
+    if (g) { map.jumpTo({center:[g.lng, g.lat], zoom:16}); openView(g); }
+  }
 }
+let deepDone = false;
 let markers = [], selected = null;
 /* preview on hover (mouse) or keyboard focus; touch goes straight to the full card on tap */
 const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -783,7 +794,7 @@ function openView(p){
   $('viewEdit').hidden = !k;
   $('viewTitle').textContent = nameOf(p);
   $('viewLL').textContent = [p.num && p.title ? t('num') + p.num : '', p.label, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
-  $('viewCap').hidden = !p.caption; $('viewCap').textContent = p.caption ? `“${p.caption}”` : '';
+  $('viewCap').hidden = !p.caption; $('viewCap').textContent = p.caption ? (L === 'ru' ? `«${p.caption}»` : `“${p.caption}”`) : '';
   $('view').hidden = false;
   focusAt = [p.lng, p.lat];
   frame();

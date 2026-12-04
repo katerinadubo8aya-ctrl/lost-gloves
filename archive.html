@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lost a glove?</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Archive: every approved glove, ordered for someone looking for the one they lost. */
+:root{--yellow:#ffd400;--bg:#f1f1ee;--ink:#111;--muted:#77776f;--panel:#fff;--line:rgba(0,0,0,.12);--soft:rgba(0,0,0,.05)}
+html[data-mode=night]{--bg:#0a0a0a;--ink:#f2f2f2;--muted:#8a8a8a;--panel:#151515;--line:rgba(255,255,255,.14);--soft:rgba(255,255,255,.06)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent;cursor:pointer}
+:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid transparent;transition:border-color .2s}
+.bar.stuck{border-bottom-color:var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:10px;height:64px}
+.mark{font-weight:600;margin-right:auto;white-space:nowrap;color:inherit;text-decoration:none}
+.pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:1px solid var(--line);border-radius:20px;background:transparent;text-decoration:none;color:inherit;font-size:14px;font-weight:500;white-space:nowrap}
+.pill svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}
+.round{width:40px;padding:0;justify-content:center;font-size:11px;font-weight:600}
+
+/* intro + filters */
+h1{margin:28px 0 6px;font-size:clamp(30px,7vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:600}
+.lede{margin:0 0 24px;max-width:34em;color:var(--muted)}
+.where{position:relative;display:flex;gap:8px;max-width:560px}
+.where input{flex:1;min-width:0;height:48px;padding:0 16px;border:1px solid var(--line);border-radius:24px;background:var(--panel);font-size:16px}
+.where input::placeholder{color:var(--muted)}
+.where .pill{height:48px;border-radius:24px}
+.results{position:absolute;left:0;right:0;top:54px;z-index:4;list-style:none;margin:0;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 12px 30px rgba(0,0,0,.12)}
+.results:empty{display:none}
+.results button{display:block;width:100%;padding:10px;border:0;border-radius:8px;background:none;text-align:left}
+.results button:hover,.results button:focus-visible{background:var(--soft)}
+.results .note{padding:10px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:18px;background:transparent;font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.place{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:36px;padding:0 6px 0 14px;border-radius:18px;background:var(--yellow);color:#111;font-size:14px;font-weight:500}
+.place span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.place button{width:28px;height:28px;border:0;border-radius:50%;background:transparent;font-size:18px;line-height:1}
+.place[hidden],[hidden]{display:none!important}
+.count{margin:28px 0 12px;font-size:13px;color:var(--muted)}
+
+/* grid */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px 12px;margin:0 0 64px;padding:0;list-style:none}
+@media(min-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:28px 20px}}
+.item{display:block;width:100%;padding:0;border:0;background:none;text-align:left}
+.ph{position:relative;aspect-ratio:4/5;border-radius:12px;overflow:hidden;background:var(--soft)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.item:hover .ph img{transform:scale(1.03)}
+.ph .dist{position:absolute;left:8px;bottom:8px;padding:2px 8px;border-radius:10px;background:var(--yellow);color:#111;font-size:12px;font-weight:600}
+.item b{display:block;margin-top:8px;font-size:14px;font-weight:600;line-height:1.3}
+.item span{display:block;font-size:12px;color:var(--muted);line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.empty{padding:40px 0 80px;color:var(--muted);max-width:30em}
+.empty a{color:var(--ink)}
+
+/* one glove */
+dialog{width:min(560px,100%);max-height:100dvh;margin:auto;padding:0;border:0;border-radius:18px;background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+@media(max-width:600px){dialog{margin:auto 0 0;max-width:100%;border-radius:18px 18px 0 0}}
+.big{display:block;width:100%;max-height:62dvh;object-fit:contain;background:#000}
+.info{padding:16px 18px 20px}
+.info h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.info .meta{margin-top:2px;color:var(--muted);font-size:13px}
+.info .cap{margin:10px 0 0}
+.info .seen{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:13px;color:var(--muted)}
+.acts{display:flex;gap:8px;margin-top:16px}
+.btn{flex:1;display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 12px;border:1px solid var(--line);border-radius:23px;background:transparent;text-decoration:none;color:inherit;font-weight:500;white-space:nowrap}
+.btn.primary{background:var(--yellow);color:#111;border-color:transparent}
+.x{position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:20px;line-height:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar" id="bar"><div class="wrap">
+  <a class="mark" href="./" data-t="mark">Lost gloves</a>
+  <a class="pill" href="./" id="toMap"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span data-t="map">Map</span></a>
+  <button class="pill round" id="lang">RU</button>
+</div></header>
+
+<main class="wrap">
+  <h1 data-t="h1">Lost a glove?</h1>
+  <p class="lede" data-t="lede">These are gloves people found and pinned. Start with where you lost yours.</p>
+
+  <form class="where" id="whereForm" role="search">
+    <input id="q" type="search" autocomplete="off" data-t-ph="wherePh" data-t-aria="wherePh">
+    <button type="button" class="pill" id="nearMe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span data-t="nearMe">Near me</span></button>
+    <ul class="results" id="results" aria-live="polite"></ul>
+  </form>
+  <div class="chips">
+    <span class="place" id="place" hidden><span id="placeName"></span><button type="button" id="clearPlace" data-t-aria="clearPlace">×</button></span>
+  </div>
+  <div class="chips" id="when" role="group" data-t-aria="whenAria"></div>
+  <div class="chips" id="looks" role="group" data-t-aria="looksAria"></div>
+
+  <p class="count" id="count" aria-live="polite"></p>
+  <ul class="grid" id="grid"></ul>
+  <div class="empty" id="empty" hidden></div>
+</main>
+
+<dialog id="one" aria-labelledby="oneTitle">
+  <div style="position:relative"><img class="big" id="oneImg" alt=""><button class="x" id="oneX" data-t-aria="close">×</button></div>
+  <div class="info">
+    <h2 id="oneTitle"></h2>
+    <div class="meta" id="oneMeta"></div>
+    <p class="cap" id="oneCap" hidden></p>
+    <p class="seen" id="oneSeen"></p>
+    <div class="acts">
+      <a class="btn primary" id="oneDir" target="_blank" rel="noopener" data-t="directions">Directions</a>
+      <a class="btn" id="oneMap" data-t="showMap">Show on map</a>
+    </div>
+  </div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- language (shares the map's choice) ---------- */
+const STR = {
+en:{
+  title:'Lost a glove? — Lost gloves', mark:'Lost gloves', map:'Map', langBtn:'RU', langAria:'Русский',
+  h1:'Lost a glove?', lede:'These are gloves people found and pinned. Start with where you lost yours.',
+  wherePh:'Where did you lose it?', nearMe:'Near me', clearPlace:'Clear place', here:'Near you',
+  whenAria:'Found', any:'Any time', week:'Past week', month:'Past month', months3:'Past 3 months',
+  looksAria:'Looks like', left:'Left hand', right:'Right hand',
+  gloveN:'Glove #{n}', num:'#',
+  count1:'{n} glove', countN:'{n} gloves', nearest:'nearest first', newest:'newest first',
+  none:'No gloves match yet. Try a longer time, or come back: new ones are added every day.',
+  noneAtAll:'No gloves in the archive yet.',
+  loadFail:'Couldn’t load the gloves. Check your connection and reload.',
+  searching:'Searching…', nothing:'Nothing found. Try a street or a landmark.', searchNA:'Search is unavailable right now.',
+  locNA:'Location isn’t available here. Type a place instead.', locOff:'Location is turned off for this site. Type a place instead.',
+  finding:'Finding you…',
+  seen:'Seen here on {d}. Gloves often get moved or picked up, so look around nearby too.',
+  directions:'Directions', showMap:'Show on map', close:'Close', m:'m', km:'km', away:'{d} away'
+},
+ru:{
+  title:'Потеряли перчатку? — Потерянные перчатки', mark:'Потерянные перчатки', map:'Карта', langBtn:'EN', langAria:'English',
+  h1:'Потеряли перчатку?', lede:'Здесь перчатки, которые нашли и отметили прохожие. Начните с места, где потеряли свою.',
+  wherePh:'Где вы её потеряли?', nearMe:'Рядом', clearPlace:'Сбросить место', here:'Рядом с вами',
+  whenAria:'Когда найдена', any:'За всё время', week:'За неделю', month:'За месяц', months3:'За 3 месяца',
+  looksAria:'Как выглядит', left:'Левая', right:'Правая',
+  gloveN:'Перчатка №{n}', num:'№',
+  count1:'{n} перчатка', count2:'{n} перчатки', countN:'{n} перчаток', nearest:'сначала ближайшие', newest:'сначала новые',
+  none:'Пока ничего не подходит. Попробуйте период подлиннее или загляните позже: новые перчатки добавляют каждый день.',
+  noneAtAll:'В архиве пока нет перчаток.',
+  loadFail:'Не удалось загрузить перчатки. Проверьте подключение и обновите страницу.',
+  searching:'Ищем…', nothing:'Ничего не нашлось. Попробуйте улицу или ориентир.', searchNA:'Поиск сейчас недоступен.',
+  locNA:'Местоположение здесь недоступно. Введите место.', locOff:'Для этого сайта отключено местоположение. Введите место.',
+  finding:'Ищем вас…',
+  seen:'Её видели здесь {d}. Перчатки часто перевешивают или забирают, так что поищите и рядом.',
+  directions:'Маршрут', showMap:'На карте', close:'Закрыть', m:'м', km:'км', away:'{d} от вас'
+}};
+let L = new URLSearchParams(location.search).get('lang');
+try { if (!STR[L]) L = localStorage.getItem('gm-lang'); } catch(e){}
+if (!STR[L]) L = (navigator.languages || [navigator.language]).some(l => /^ru\b/i.test(l)) ? 'ru' : 'en';
+const t = (k, v = {}) => (STR[L][k] ?? STR.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+const locale = () => (navigator.languages || []).find(l => l.toLowerCase().startsWith(L)) || L;
+const plural = n => {   // Russian has three forms: 1 перчатка, 2 перчатки, 5 перчаток
+  if (L !== 'ru') return t(n === 1 ? 'count1' : 'countN', {n});
+  const r = new Intl.PluralRules('ru').select(n);
+  return t(r === 'one' ? 'count1' : r === 'few' ? 'count2' : 'countN', {n});
+};
+function translatePage(){
+  document.documentElement.lang = L; document.title = t('title');
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  document.querySelectorAll('[data-t-ph]').forEach(el => el.placeholder = t(el.dataset.tPh));
+  document.querySelectorAll('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
+  const b = $('lang'); b.textContent = t('langBtn'); b.setAttribute('aria-label', t('langAria')); b.lang = L === 'en' ? 'ru' : 'en';
+}
+
+/* ---------- day / night follows the map's setting; "auto" uses the visitor's clock ---------- */
+let mode = 'auto'; try { mode = localStorage.getItem('gm-mode') || 'auto'; } catch(e){}
+const h = new Date().getHours();
+document.documentElement.dataset.mode = mode === 'auto' ? (h >= 7 && h < 19 ? 'day' : 'night') : mode;
+
+/* ---------- data ---------- */
+const SB_URL = 'https://wytflkbjwkwifldjjumy.supabase.co';
+const SB_KEY = 'sb_publishable_WcpvNzZSs1ht2z8uy6EM9g_897qLLl1';   // public by design
+const sb = window.supabase ? supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:false}}) : null;
+let all = [], loaded = false, failed = false;
+let origin = null;           // {lat, lng, name}: where they lost it
+let when = 'any', looks = null;
+const WHEN = {any:0, week:7, month:31, months3:92};
+
+function metres(a, b){
+  const R = 6371000, r = Math.PI/180, dLat = (b.lat-a.lat)*r, dLng = (b.lng-a.lng)*r;
+  const x = Math.sin(dLat/2)**2 + Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+const dist = m => m < 1000 ? `${Math.max(10, Math.round(m/10)*10)} ${t('m')}` : `${(m/1000).toLocaleString(L, {maximumFractionDigits:m < 10000 ? 1 : 0})} ${t('km')}`;
+const nameOf = g => g.title || t('gloveN', {n:g.id});
+function dateText(d, long){
+  if (!d) return '';
+  const x = new Date(d + 'T12:00:00'), sameYear = x.getFullYear() === new Date().getFullYear();
+  return x.toLocaleDateString(locale(), {day:'numeric', month:'long', ...(long || !sameYear ? {year:'numeric'} : {})}).replace(/\s*г\.$/, '');
+}
+
+async function load(){
+  if (!sb) { failed = true; return render(); }
+  const {data, error} = await sb.from('public_gloves').select('*').order('discovery_date', {ascending:false}).order('id', {ascending:false}).limit(5000);
+  if (error) { failed = true; return render(); }
+  all = data.map(g => ({...g, lat:+g.lat, lng:+g.lng, photo:`${SB_URL}/storage/v1/object/public/${g.photo_path}`}));
+  loaded = true;
+  renderChips(); render();
+  const deep = +location.hash.slice(1); if (deep) { const g = all.find(x => x.id === deep); if (g) open(g, true); }
+}
+
+/* ---------- filters ---------- */
+function renderChips(){
+  $('when').innerHTML = Object.keys(WHEN).map(k => `<button type="button" class="chip" data-when="${k}" aria-pressed="${k === when}">${t(k)}</button>`).join('');
+  $('when').querySelectorAll('button').forEach(b => b.onclick = () => { when = b.dataset.when; renderChips(); render(); });
+  // "looks like" filters appear only for details some gloves actually have
+  const hands = ['left','right'].filter(v => all.some(g => g.hand === v));
+  $('looks').innerHTML = hands.map(v => `<button type="button" class="chip" data-v="${v}" aria-pressed="${v === looks}">${t(v)}</button>`).join('');
+  $('looks').hidden = !hands.length;
+  $('looks').querySelectorAll('button').forEach(b => b.onclick = () => { looks = looks === b.dataset.v ? null : b.dataset.v; renderChips(); render(); });
+}
+
+function render(){
+  $('grid').innerHTML = ''; $('empty').hidden = true;
+  if (failed) { $('count').textContent = ''; $('empty').textContent = t('loadFail'); $('empty').hidden = false; return; }
+  if (!loaded) return;
+  const since = WHEN[when] ? Date.now() - WHEN[when] * 864e5 : 0;
+  let list = all.filter(g => (!since || new Date(g.discovery_date + 'T23:59:59') >= since) && (!looks || g.hand === looks));
+  if (origin) list = list.map(g => ({...g, d:metres(origin, g)})).sort((a, b) => a.d - b.d);
+  $('count').textContent = list.length ? `${plural(list.length)} · ${t(origin ? 'nearest' : 'newest')}` : '';
+  if (!list.length) { $('empty').textContent = t(all.length ? 'none' : 'noneAtAll'); $('empty').hidden = false; return; }
+  $('grid').innerHTML = list.map(g => `<li><button type="button" class="item" data-id="${g.id}">
+    <div class="ph"><img src="${esc(g.photo)}" alt="" loading="lazy" decoding="async">${origin ? `<span class="dist">${dist(g.d)}</span>` : ''}</div>
+    <b>${esc(nameOf(g))}</b><span>${esc([dateText(g.discovery_date), g.location_label].filter(Boolean).join(' · '))}</span></button></li>`).join('');
+  $('grid').querySelectorAll('.item').forEach(b => b.onclick = () => open(all.find(g => g.id === +b.dataset.id)));
+}
+
+/* ---------- where: a typed place or the visitor's position ---------- */
+function setOrigin(o){
+  origin = o;
+  $('place').hidden = !o; $('placeName').textContent = o ? o.name : '';
+  $('results').innerHTML = '';
+  render();
+  if (o) $('count').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
+}
+$('clearPlace').onclick = () => { setOrigin(null); $('q').value = ''; $('q').focus(); };
+let searching = false;
+$('whereForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const q = $('q').value.trim(); if (!q || searching) return;
+  searching = true; $('results').innerHTML = `<li class="note">${t('searching')}</li>`;
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`, {headers:{'Accept-Language':L}});
+    if (!r.ok) throw 0;
+    const list = await r.json();
+    $('results').innerHTML = list.length
+      ? list.map((x, i) => `<li><button type="button" data-i="${i}">${esc(x.display_name)}</button></li>`).join('')
+      : `<li class="note">${t('nothing')}</li>`;
+    $('results').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const x = list[+b.dataset.i];
+      setOrigin({lat:+x.lat, lng:+x.lon, name:x.display_name.split(',').slice(0, 2).join(',')});
+    });
+    $('results').querySelector('button')?.focus();
+  } catch(err) { $('results').innerHTML = `<li class="note">${t('searchNA')}</li>`; }
+  finally { searching = false; }
+});
+$('nearMe').onclick = () => {
+  if (!navigator.geolocation) { $('results').innerHTML = `<li class="note">${t('locNA')}</li>`; return; }
+  $('results').innerHTML = `<li class="note">${t('finding')}</li>`;
+  navigator.geolocation.getCurrentPosition(
+    ({coords}) => setOrigin({lat:coords.latitude, lng:coords.longitude, name:t('here')}),
+    err => { $('results').innerHTML = `<li class="note">${t(err.code === 1 ? 'locOff' : 'locNA')}</li>`; },
+    {timeout:10000});
+};
+document.addEventListener('click', e => { if (!$('whereForm').contains(e.target)) $('results').innerHTML = ''; });
+
+/* ---------- one glove ---------- */
+let current = null;
+function open(g, fromLink){
+  current = g;
+  $('oneImg').src = g.photo; $('oneImg').alt = nameOf(g);
+  $('oneTitle').textContent = nameOf(g);
+  const d = origin ? t('away', {d:dist(metres(origin, g))}) : '';
+  $('oneMeta').textContent = [g.title ? t('num') + g.id : '', g.location_label, d].filter(Boolean).join(' · ');
+  $('oneCap').hidden = !g.caption; $('oneCap').textContent = g.caption ? (L === 'ru' ? `«${g.caption}»` : `“${g.caption}”`) : '';
+  $('oneSeen').textContent = t('seen', {d:dateText(g.discovery_date, true)});
+  // Apple devices open Apple Maps; everything else gets Google Maps, which hands off to the installed app
+  const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
+  $('oneDir').href = apple ? `https://maps.apple.com/?daddr=${g.lat},${g.lng}` : `https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lng}`;
+  $('oneMap').href = `./?glove=${g.id}`;
+  if (!$('one').open) $('one').showModal();
+  if (!fromLink) history.pushState({one:g.id}, '', '#' + g.id);
+}
+function shut(){ if ($('one').open) $('one').close(); }
+$('oneX').onclick = () => history.state?.one ? history.back() : shut();
+$('one').addEventListener('close', () => {
+  if (history.state?.one) history.back();   // Esc or tap outside: undo the step this glove added
+  else if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  const b = current && $('grid').querySelector(`[data-id="${current.id}"]`); if (b) b.focus({preventScroll:true});
+});
+$('one').addEventListener('click', e => { if (e.target === $('one')) $('oneX').click(); });   // tap outside
+addEventListener('popstate', shut);   // phone back button closes the glove, not the page
+
+$('lang').onclick = () => {
+  L = L === 'en' ? 'ru' : 'en'; try { localStorage.setItem('gm-lang', L); } catch(e){}
+  translatePage(); renderChips(); render(); if ($('one').open && current) open(current, true);
+};
+addEventListener('scroll', () => $('bar').classList.toggle('stuck', scrollY > 4), {passive:true});
+translatePage(); renderChips(); load();
+}
+</script>
+</body>
+</html>
