@@ -70,6 +70,7 @@ button,input{font:inherit;color:inherit}
 .drop svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5}
 .drop:hover,.drop.over{border-color:var(--ink);color:var(--ink)}
 .drop:focus-within{outline:2px solid var(--yellow);outline-offset:2px}
+@media(max-height:760px){.drop.has{height:140px!important}}
 .drop.has{height:180px;border-style:solid;border-color:var(--line)}
 .drop.has .empty{display:none}
 .drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
@@ -228,7 +229,19 @@ $('zout').onclick = () => map.zoomOut();
 let toastT;
 const toast = msg => { $('toast').textContent = msg; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 2000 + msg.length * 45); };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const go = (lng,lat,zoom=16) => reduce ? map.jumpTo({center:[lng,lat],zoom}) : map.flyTo({center:[lng,lat],zoom,speed:1.4});
+/* Keep the active pin in the part of the map the pop-over doesn't cover.
+   Map padding = the card's height, so "centre" means centre of the visible strip above it. */
+let focusAt = null;   // [lng,lat] of the pin the open card is about
+function frame(zoom){
+  const c = !$('card').hidden ? $('card') : !$('view').hidden ? $('view') : null;
+  const H = innerHeight;
+  const bottom = c ? Math.min(H - 160, Math.max(0, H - c.getBoundingClientRect().top + 12)) : 0;
+  const top = c ? Math.min(72, H - bottom - 80) : 0;
+  const center = draft ? draft.getLngLat() : (c ? focusAt : null);
+  map.easeTo({padding:{top, bottom, left:0, right:0}, ...(center ? {center} : {}), ...(zoom ? {zoom} : {}), duration: reduce ? 0 : 450});
+}
+let frameQueued = false;
+const reframe = () => { if (frameQueued) return; frameQueued = true; requestAnimationFrame(() => { frameQueued = false; frame(); }); };
 
 /* ---------- pins (stored in this browser only) ---------- */
 const SAMPLE = [ // sample pins for the test, not real finds
@@ -254,7 +267,7 @@ function renderPins(){
 
 /* ---------- placing a pin ---------- */
 let draft = null, draftSource = 'tap', draftDragged = false;
-function openDraft(lng,lat,name='',source='tap'){
+function openDraft(lng,lat,name='',source='tap',zoom){
   closeDraft();
   draftSource = source; draftDragged = false;
   $('ask').hidden = true;
@@ -267,10 +280,11 @@ function openDraft(lng,lat,name='',source='tap'){
   closeView();
   $('card').hidden = false;
   updateCard();
+  frame(zoom);
   $('cardName').focus({preventScroll:true});
 }
 function updateCard(){ const {lat,lng} = draft.getLngLat(); $('cardLL').textContent = `${fmt(lat)}, ${fmt(lng)} · drag to adjust`; }
-function closeDraft(){ if (draft) draft.remove(); draft = null; $('card').hidden = true; }
+function closeDraft(){ if (!draft) return; draft.remove(); draft = null; $('card').hidden = true; frame(); }
 map.on('click', e => { openDraft(e.lngLat.lng, e.lngLat.lat); });
 $('map').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === map.getCanvas()) { const c = map.getCenter(); openDraft(c.lng, c.lat); } });
 $('cancel').onclick = closeDraft;
@@ -336,7 +350,7 @@ function metres(a, b){
 }
 const dist = m => m < 1000 ? `${Math.round(m/10)*10} m` : `${(m/1000).toFixed(m < 10000 ? 1 : 0)} km`;
 function note(html){ $('geoNote').innerHTML = html; $('geoNote').hidden = false; }
-function movePin(to){ draft.setLngLat([to.lng, to.lat]); updateCard(); go(to.lng, to.lat, Math.max(map.getZoom(), 16)); }
+function movePin(to){ draft.setLngLat([to.lng, to.lat]); updateCard(); frame(Math.max(map.getZoom(), 16)); }
 function usePhotoGps(gps){
   if (!draft) return;
   if (!gps) { $('geoNote').hidden = true; return; }
@@ -360,13 +374,19 @@ function openView(p){
   $('viewTitle').textContent = p.name || 'Untitled pin';
   $('viewLL').textContent = `${fmt(p.lat)}, ${fmt(p.lng)}`;
   $('view').hidden = false;
+  focusAt = [p.lng, p.lat];
+  frame();
   $('viewClose').focus({preventScroll:true});
 }
-function closeView(){ if ($('view').hidden && !selected) return; $('view').hidden = true; selected = null; renderPins(); }
+function closeView(){ if ($('view').hidden && !selected) return; $('view').hidden = true; selected = null; focusAt = null; renderPins(); if (!draft) frame(); }
 $('viewClose').onclick = closeView;
 $('viewDel').onclick = () => { pins = pins.filter(p => p.id !== selected); savePins(); closeView(); toast('Pin deleted'); };
 
 $('cardName').addEventListener('keydown', e => { if (e.key === 'Enter') $('save').click(); });
+
+const cardRO = new ResizeObserver(reframe);
+cardRO.observe($('card')); cardRO.observe($('view'));
+addEventListener('resize', reframe);
 
 /* ---------- my location ---------- */
 const NO_LOC = 'Tap the map where you found it, or search for a street.';
@@ -377,7 +397,7 @@ $('askYes').onclick = () => {
   if (!navigator.geolocation) return toast('Location isn’t available here. ' + NO_LOC);
   toast('Finding you…');
   navigator.geolocation.getCurrentPosition(
-    ({coords}) => { $('toast').hidden = true; go(coords.longitude, coords.latitude, 17); openDraft(coords.longitude, coords.latitude, '', 'locate'); },
+    ({coords}) => { $('toast').hidden = true; openDraft(coords.longitude, coords.latitude, '', 'locate', 17); },
     err => toast((err.code === 1 ? 'Location is turned off for this site. ' : 'Couldn’t find your location. ') + NO_LOC),
     {enableHighAccuracy:true, timeout:10000}
   );
@@ -402,8 +422,7 @@ $('searchForm').addEventListener('submit', async e => {
     $('results').querySelectorAll('button').forEach(b => b.onclick = () => {
       const x = list[+b.dataset.i];
       $('results').innerHTML = '';
-      go(+x.lon, +x.lat, 17);
-      openDraft(+x.lon, +x.lat, '', 'search');
+      openDraft(+x.lon, +x.lat, '', 'search', 17);
     });
     $('results').querySelector('button')?.focus();
   } catch(err) {
