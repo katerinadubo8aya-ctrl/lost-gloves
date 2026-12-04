@@ -33,8 +33,6 @@ button,input{font:inherit;color:inherit}
 .top>*{pointer-events:auto}
 .mark{font-weight:600;letter-spacing:.02em;padding:11px 0;margin-right:auto;white-space:nowrap}
 .search{position:relative;width:min(360px,100%)}
-.lost{flex:none;display:inline-flex;align-items:center;height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:var(--panel);backdrop-filter:blur(10px);color:inherit;text-decoration:none;font-weight:500;white-space:nowrap}
-.lost:hover{border-color:var(--ink)}
 .search input{width:100%;height:44px;padding:0 44px 0 14px;border:1px solid var(--line);border-radius:22px;background:var(--panel);backdrop-filter:blur(10px);font-size:16px}
 .search input::placeholder{color:var(--muted)}
 .search button{position:absolute;right:4px;top:4px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;cursor:pointer}
@@ -98,6 +96,9 @@ button,input{font:inherit;color:inherit}
 .view .row{margin-top:14px}
 .view .btn[hidden]{display:none}
 .view .cap{margin:6px 0 0;font-size:14px}
+.yours{margin:12px 0 0;font-size:13px;color:var(--muted)}
+.yours a{color:var(--ink);text-underline-offset:2px;white-space:nowrap}
+.yours a::after{content:' →'}
 .badge{display:inline-block;margin-bottom:8px;padding:3px 10px;border-radius:12px;background:var(--yellow);color:#111;font-size:12px;font-weight:600}
 .badge[hidden]{display:none}
 .dateRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px;color:var(--muted)}
@@ -135,12 +136,16 @@ body:has(.card.min) .side{bottom:112px}
 /* snackbar: the standing invitation to add a glove */
 .snack{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:16px;padding:8px 8px 8px 20px;border:1px solid var(--line);border-radius:30px;background:var(--panel);backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.12);animation:rise .5s .8s cubic-bezier(.2,.9,.3,1) both}
 .snack p{margin:0;font-size:15px;font-weight:500;white-space:nowrap}
+.snack .mob{display:none}
+.snack .sep{width:1px;height:24px;margin:0 4px;background:var(--line)}
+.ghost{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 18px;margin-left:-6px;border:1px solid var(--line);border-radius:22px;color:inherit;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+.ghost:hover{border-color:var(--ink)}
 .addBtn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--yellow);color:#111;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}
 .addBtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2}
 .addBtn:disabled{opacity:.7;cursor:progress}
 @keyframes rise{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){.snack{animation:none}}
-@media(max-width:600px){.snack{left:12px;right:12px;bottom:36px;transform:none;justify-content:space-between}@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}.side{bottom:108px}}
+@media(max-width:600px){.snack{left:12px;right:12px;bottom:36px;transform:none;gap:8px;padding:8px}.snack .desk{display:none}.snack .mob{display:inline}.ghost,.addBtn{flex:1;justify-content:center;margin:0;padding:0 12px}@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}.side{bottom:108px}}
 body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display:none}
 .row[hidden]{display:none}
 .choices{display:flex;flex-direction:column;gap:8px}.choices .btn{flex:none}  /* lift zoom buttons above the slim bar */
@@ -164,7 +169,6 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
     <button data-t-aria="search"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button>
     <ul class="results" id="results" aria-live="polite"></ul>
   </form>
-  <a class="lost" href="archive.html" data-t="lost">Lost one?</a>
 </div>
 
 <div class="side">
@@ -176,7 +180,11 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 </div>
 
 <div class="coords" id="coords"></div>
-<div class="snack" role="region" data-t-aria="snackAria"><p data-t="found">Found a glove?</p><button class="addBtn" id="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="addTxt" data-t="addIt">Add it</span></button></div>
+<div class="snack" role="region" data-t-aria="snackAria">
+  <p class="desk" data-t="lostQ"></p><a class="ghost" id="lost" href="archive.html"><span class="desk" data-t="lookNearby"></span><span class="mob" data-t="lostQ"></span></a>
+  <span class="sep desk"></span>
+  <p class="desk" data-t="found"></p><button class="addBtn" id="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="addTxt"></span></button>
+</div>
 <input type="file" id="addPhoto" class="sr" accept="image/*" tabindex="-1" aria-hidden="true">
 <div class="hint"><span class="desk" data-t="hintDesk"></span><span class="mob" data-t="hintMob"></span></div>
 
@@ -229,6 +237,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   <h2 id="viewTitle"></h2>
   <div class="ll" id="viewLL"></div>
   <p class="cap" id="viewCap" hidden></p>
+  <p class="yours" id="viewYours" hidden><span data-t="yours"></span> <a id="viewNearby" data-t="seeNearby"></a></p>
   <div class="row"><button class="btn" id="viewEdit" hidden data-t="edit"></button><button class="btn" id="viewClose" data-t="close"></button></div>
 </div>
 <div class="toast" id="toast" hidden></div>
@@ -250,7 +259,8 @@ en:{
   title:'Lost gloves', mark:'Lost gloves', mapAria:'Map. Click or press Enter to place a pin at the centre.',
   find:'Find a place', search:'Search', zin:'Zoom in', zout:'Zoom out', locate:'Use my location',
   auto:'Auto', day:'Day', night:'Night', modeAria:'Map lighting: {m}{now}. Change', dayNow:' (day now)', nightNow:' (night now)',
-  langBtn:'RU', langAria:'Русский', snackAria:'Add a glove', found:'Found a glove?', addIt:'Add it',
+  langBtn:'RU', langAria:'Русский', snackAria:'Lost or found a glove', found:'Found one?', addIt:'Add it', foundMob:'Found one', lostQ:'Lost one?', lookNearby:'Look nearby', mapArea:'Map area',
+  yours:'Lost a glove around here?', seeNearby:'See all found nearby',
   hintDesk:'Click the map to place a pin · Scroll to zoom', hintMob:'Tap where you found a glove',
   minbar:'Drag the pin or tap the map', done:'Done',
   newGlove:'New glove', editGlove:'Edit your glove', suggest:'Suggest changes',
@@ -284,13 +294,14 @@ en:{
   reading:'Reading photo…', gpsPlaced:'Placed where the photo was taken. Adjust if needed.',
   searchHint:'Search for the street, then pick it from the list', tapHint:'Tap where you found it',
   searching:'Searching…', nothing:'Nothing found. Try a street or a landmark.',
-  searchNA:'Search is unavailable right now. You can still click the map.', today:'Today', yesterday:'Yesterday', lost:'Lost one?'
+  searchNA:'Search is unavailable right now. You can still click the map.', today:'Today', yesterday:'Yesterday'
 },
 ru:{
   title:'Потерянные перчатки', mark:'Потерянные перчатки', mapAria:'Карта. Нажмите на карту или Enter, чтобы поставить метку в центре.',
   find:'Найти место', search:'Искать', zin:'Приблизить', zout:'Отдалить', locate:'Моё местоположение',
   auto:'Авто', day:'День', night:'Ночь', modeAria:'Освещение карты: {m}{now}. Сменить', dayNow:' (сейчас день)', nightNow:' (сейчас ночь)',
-  langBtn:'EN', langAria:'English', snackAria:'Добавить перчатку', found:'Нашли перчатку?', addIt:'Добавить',
+  langBtn:'EN', langAria:'English', snackAria:'Потеряли или нашли перчатку', found:'Нашли?', addIt:'Добавить', foundMob:'Нашли', lostQ:'Потеряли?', lookNearby:'Смотреть рядом', mapArea:'Область карты',
+  yours:'Потеряли перчатку где-то здесь?', seeNearby:'Все находки рядом',
   hintDesk:'Нажмите на карту, чтобы поставить метку · Колёсико — масштаб', hintMob:'Нажмите там, где нашли перчатку',
   minbar:'Перетащите метку или нажмите на карту', done:'Готово',
   newGlove:'Новая перчатка', editGlove:'Изменить перчатку', suggest:'Предложить изменения',
@@ -324,7 +335,7 @@ ru:{
   reading:'Читаем фото…', gpsPlaced:'Метка стоит там, где снято фото. Поправьте, если нужно.',
   searchHint:'Найдите улицу и выберите её в списке', tapHint:'Нажмите там, где нашли перчатку',
   searching:'Ищем…', nothing:'Ничего не нашлось. Попробуйте улицу или ориентир.',
-  searchNA:'Поиск сейчас недоступен. Можно просто нажать на карту.', today:'Сегодня', yesterday:'Вчера', lost:'Потеряли?'
+  searchNA:'Поиск сейчас недоступен. Можно просто нажать на карту.', today:'Сегодня', yesterday:'Вчера'
 }};
 /* messages written by the database (supabase/*.sql) */
 const SRV_RU = {
@@ -349,8 +360,13 @@ function translatePage(){
   document.querySelectorAll('[data-t-ph]').forEach(el => el.placeholder = t(el.dataset.tPh));
   document.querySelectorAll('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
   document.querySelectorAll('[data-t-alt]').forEach(el => el.alt = t(el.dataset.tAlt));
+  addLabel();
   const b = $('lang'); b.textContent = t('langBtn'); b.setAttribute('aria-label', t('langAria')); b.lang = L === 'en' ? 'ru' : 'en';
 }
+function addLabel(){ $('addTxt').innerHTML = `<span class="desk">${t('addIt')}</span><span class="mob">${t('foundMob')}</span>`; }
+// "Look nearby" opens the archive sorted from wherever the map is looking (once zoomed in to a city)
+const nearHref = (lat, lng) => `archive.html?near=${lat.toFixed(4)},${lng.toFixed(4)}`;
+function lostLink(){ if (typeof map === 'undefined') return; const c = map.getCenter(); $('lost').href = map.getZoom() >= 9 ? nearHref(c.lat, c.lng) : 'archive.html'; }
 translatePage();
 
 /* ---------- palettes: one style, two sets of colours ---------- */
@@ -424,6 +440,7 @@ $('mode').onclick = () => { modeIdx = (modeIdx+1) % 3; try{localStorage.setItem(
 /* ---------- chrome ---------- */
 const showCoords = () => { const c = map.getCenter(); $('coords').innerHTML = `${fmt(c.lat)}<br>${fmt(c.lng)}`; };
 map.on('move', showCoords); showCoords();
+map.on('moveend', lostLink); lostLink();
 $('zin').onclick = () => map.zoomIn();
 $('zout').onclick = () => map.zoomOut();
 let toastT;
@@ -794,6 +811,7 @@ function openView(p){
   $('viewEdit').hidden = !k;
   $('viewTitle').textContent = nameOf(p);
   $('viewLL').textContent = [p.num && p.title ? t('num') + p.num : '', p.label, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
+  $('viewYours').hidden = !!(p.pending || k); $('viewNearby').href = nearHref(p.lat, p.lng);
   $('viewCap').hidden = !p.caption; $('viewCap').textContent = p.caption ? (L === 'ru' ? `«${p.caption}»` : `“${p.caption}”`) : '';
   $('view').hidden = false;
   focusAt = [p.lng, p.lat];
@@ -837,7 +855,7 @@ $('addPhoto').addEventListener('change', async e => {
     if (gps) { openDraft(gps.lng, gps.lat, '', 'photo', 17); note(esc(t('gpsPlaced'))); }
     else { $('where').hidden = false; $('whereHere').focus({preventScroll:true}); }
   } catch(err) { pendingPhoto = null; toast(t('readFail')); }
-  finally { $('add').disabled = false; $('addTxt').textContent = t('addIt'); }
+  finally { $('add').disabled = false; addLabel(); }
 });
 $('whereHere').onclick = () => { $('where').hidden = true; useMyLocation(); };
 $('whereSearch').onclick = () => { $('where').hidden = true; $('q').focus(); toast(t('searchHint')); };

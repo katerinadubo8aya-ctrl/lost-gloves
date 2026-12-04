@@ -139,7 +139,7 @@ en:{
   loadFail:'Couldn’t load the gloves. Check your connection and reload.',
   searching:'Searching…', nothing:'Nothing found. Try a street or a landmark.', searchNA:'Search is unavailable right now.',
   locNA:'Location isn’t available here. Type a place instead.', locOff:'Location is turned off for this site. Type a place instead.',
-  finding:'Finding you…',
+  finding:'Finding you…', mapArea:'Map area',
   seen:'Seen here on {d}. Gloves often get moved or picked up, so look around nearby too.',
   directions:'Directions', showMap:'Show on map', close:'Close', m:'m', km:'km', away:'{d} away'
 },
@@ -156,7 +156,7 @@ ru:{
   loadFail:'Не удалось загрузить перчатки. Проверьте подключение и обновите страницу.',
   searching:'Ищем…', nothing:'Ничего не нашлось. Попробуйте улицу или ориентир.', searchNA:'Поиск сейчас недоступен.',
   locNA:'Местоположение здесь недоступно. Введите место.', locOff:'Для этого сайта отключено местоположение. Введите место.',
-  finding:'Ищем вас…',
+  finding:'Ищем вас…', mapArea:'Область карты',
   seen:'Её видели здесь {d}. Перчатки часто перевешивают или забирают, так что поищите и рядом.',
   directions:'Маршрут', showMap:'На карте', close:'Закрыть', m:'м', km:'км', away:'{d} от вас'
 }};
@@ -211,6 +211,8 @@ async function load(){
   if (error) { failed = true; return render(); }
   all = data.map(g => ({...g, lat:+g.lat, lng:+g.lng, photo:`${SB_URL}/storage/v1/object/public/${g.photo_path}`}));
   loaded = true;
+  const near = (new URLSearchParams(location.search).get('near') || '').split(',').map(Number);   // from the map's "Look nearby"
+  if (near.length === 2 && near.every(isFinite) && Math.abs(near[0]) <= 90 && Math.abs(near[1]) <= 180) setOrigin({lat:near[0], lng:near[1], key:'mapArea'}, true);
   renderChips(); render();
   const deep = +location.hash.slice(1); if (deep) { const g = all.find(x => x.id === deep); if (g) open(g, true); }
 }
@@ -242,12 +244,12 @@ function render(){
 }
 
 /* ---------- where: a typed place or the visitor's position ---------- */
-function setOrigin(o){
+function setOrigin(o, quiet){
   origin = o;
-  $('place').hidden = !o; $('placeName').textContent = o ? o.name : '';
+  $('place').hidden = !o; $('placeName').textContent = o ? o.name || t(o.key) : '';
   $('results').innerHTML = '';
   render();
-  if (o) $('count').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
+  if (o && !quiet) $('count').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
 }
 $('clearPlace').onclick = () => { setOrigin(null); $('q').value = ''; $('q').focus(); };
 let searching = false;
@@ -274,7 +276,7 @@ $('nearMe').onclick = () => {
   if (!navigator.geolocation) { $('results').innerHTML = `<li class="note">${t('locNA')}</li>`; return; }
   $('results').innerHTML = `<li class="note">${t('finding')}</li>`;
   navigator.geolocation.getCurrentPosition(
-    ({coords}) => setOrigin({lat:coords.latitude, lng:coords.longitude, name:t('here')}),
+    ({coords}) => setOrigin({lat:coords.latitude, lng:coords.longitude, key:'here'}),
     err => { $('results').innerHTML = `<li class="note">${t(err.code === 1 ? 'locOff' : 'locNA')}</li>`; },
     {timeout:10000});
 };
@@ -309,7 +311,7 @@ addEventListener('popstate', shut);   // phone back button closes the glove, not
 
 $('lang').onclick = () => {
   L = L === 'en' ? 'ru' : 'en'; try { localStorage.setItem('gm-lang', L); } catch(e){}
-  translatePage(); renderChips(); render(); if ($('one').open && current) open(current, true);
+  translatePage(); renderChips(); if (origin) $('placeName').textContent = origin.name || t(origin.key); render(); if ($('one').open && current) open(current, true);
 };
 addEventListener('scroll', () => $('bar').classList.toggle('stuck', scrollY > 4), {passive:true});
 translatePage(); renderChips(); load();
