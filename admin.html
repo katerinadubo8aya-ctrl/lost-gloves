@@ -93,7 +93,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let toastT;
 const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3000); };
-let tab = 'pending', rows = [];
+let tab = ['pending','changes','approved','rejected'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'pending', rows = [];   // admin.html#changes opens that tab (links in Telegram alerts)
+document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === tab));
 const EDIT = [['title','Name',80],['caption','Caption',140],['location_label','Place',120],['contributor_name','Credit',60]];
 
 /* ---------- sign in ---------- */
