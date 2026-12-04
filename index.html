@@ -59,6 +59,7 @@ button,input{font:inherit;color:inherit}
 .pin.on::before{content:"";position:absolute;width:26px;height:26px;border-radius:50%;border:1px solid var(--yellow);animation:pulse 2s ease-out infinite}
 /* hover preview */
 .peek{pointer-events:none;z-index:4}
+.peek.tap{pointer-events:auto;cursor:pointer}
 .peek .maplibregl-popup-content{width:180px;padding:6px;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.18);backdrop-filter:blur(12px);font:inherit}
 .peek.maplibregl-popup-anchor-bottom .maplibregl-popup-tip{border-top-color:var(--panel)}
 .peek.maplibregl-popup-anchor-top .maplibregl-popup-tip{border-bottom-color:var(--panel)}
@@ -313,14 +314,19 @@ let markers = [], selected = null;
 /* preview on hover (mouse) or keyboard focus; touch goes straight to the full card on tap */
 const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const peek = new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:14, className:'peek', maxWidth:'none'});
+let peekId = null;
 function showPeek(p){
   if (p.id === selected) return;   // its full card is already open
+  peekId = p.id;
   peek.setLngLat([p.lng, p.lat]).setHTML(
     (p.photo ? `<img src="${esc(p.photo)}" alt="">` : '<div class="none">No photo yet</div>') +
-    `<b>${esc(p.name || 'Untitled pin')}</b><span>${canHover ? 'Click to open' : 'Press Enter to open'}</span>`
+    `<b>${esc(p.name || 'Untitled pin')}</b><span>${canHover ? 'Click to open' : 'Tap to open'}</span>`
   ).addTo(map);
+  const el = peek.getElement();
+  el.classList.toggle('tap', !canHover);
+  el.onclick = () => { hidePeek(); closeDraft(); openView(p); };
 }
-function hidePeek(){ peek.remove(); }
+function hidePeek(){ peekId = null; peek.remove(); }
 function renderPins(){
   markers.forEach(m => m.remove());
   markers = pins.map(p => {
@@ -328,9 +334,14 @@ function renderPins(){
     el.className = 'pin' + (p.id === selected ? ' on' : '');
     el.innerHTML = '<i></i>';
     el.setAttribute('aria-label', `${p.name || 'Untitled pin'}, ${fmt(p.lat)}, ${fmt(p.lng)}`);
-    el.addEventListener('click', e => { e.stopPropagation(); hidePeek(); closeDraft(); selected === p.id ? closeView() : openView(p); });
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      // touch: first tap previews, a second tap (on the pin or the preview) opens the full card
+      if (!canHover && !draft && p.id !== selected && peekId !== p.id) { closeView(); return showPeek(p); }
+      hidePeek(); closeDraft(); selected === p.id ? closeView() : openView(p);
+    });
     if (canHover) { el.addEventListener('mouseenter', () => showPeek(p)); el.addEventListener('mouseleave', hidePeek); }
-    el.addEventListener('focus', () => showPeek(p)); el.addEventListener('blur', hidePeek);
+    if (canHover) { el.addEventListener('focus', () => showPeek(p)); el.addEventListener('blur', hidePeek); }
     return new maplibregl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(map);
   });
 }
@@ -366,6 +377,7 @@ $('minimize').onclick = () => setMin(true);
 $('restore').onclick = () => setMin(false);
 function closeDraft(){ if (!draft) return; draft.remove(); draft = null; $('card').hidden = true; $('card').classList.remove('min'); frame(); }
 map.on('click', e => {
+  if (peekId && !canHover) { hidePeek(); return; }   // a tap on empty map just closes the preview
   // with a pin in progress, a tap moves it (keeps photo and title) instead of starting over
   if (draft) { draft.setLngLat(e.lngLat); draftDragged = true; updateCard(); if (!$('card').classList.contains('min')) frame(); return; }
   openDraft(e.lngLat.lng, e.lngLat.lat);
