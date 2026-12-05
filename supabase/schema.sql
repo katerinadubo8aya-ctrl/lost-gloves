@@ -355,17 +355,18 @@ create or replace function public.gloves_notify()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare
   admin text := 'https://katerinadubo8aya-ctrl.github.io/lost-gloves/admin.html';
-  place text := coalesce(new.location_label, round(new.lat::numeric, 4) || ', ' || round(new.lng::numeric, 4));
+  n_new int; n_chg int;
 begin
-  if tg_op = 'INSERT' then
-    perform public.notify_moderator(format(E'New glove #%s to review\n%s · found %s%s\n\n%s',
-      new.id, place, to_char(new.discovery_date, 'FMDD Mon YYYY'),
-      coalesce(E'\nName: ' || new.title, ''), admin || '#pending'));
-  elsif new.proposed is not null and old.proposed is distinct from new.proposed then
-    perform public.notify_moderator(format(E'%s for glove #%s\n%s\n\n%s',
-      case when new.proposed ? 'remove' then 'Removal requested' else 'Change suggested' end,
-      new.id, place, admin || '#changes'));
-  end if;
+  -- only when something new needs a look: a new glove, or a fresh change or removal request
+  if tg_op = 'UPDATE' and (new.proposed is null or old.proposed is not distinct from new.proposed) then return null; end if;
+  select count(*) filter (where status = 'pending'),
+         count(*) filter (where status = 'approved' and proposed is not null)
+    into n_new, n_chg from public.gloves;
+  perform public.notify_moderator(format(E'Lost gloves: something to review\n%s\n\n%s',
+    concat_ws(' · ',
+      case when n_new = 1 then '1 new glove' when n_new > 1 then n_new || ' new gloves' end,
+      case when n_chg = 1 then '1 change' when n_chg > 1 then n_chg || ' changes' end),
+    admin || case when tg_op = 'UPDATE' then '#changes' else '#pending' end));
   return null;
 end $$;
 revoke execute on function public.gloves_notify() from public, anon, authenticated;
