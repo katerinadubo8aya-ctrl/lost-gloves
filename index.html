@@ -649,21 +649,30 @@ function hidePeek(){ peekId = null; peek.remove(); }
 let editingId = null, editingNum = null;
 const plural = n => { const r = L === 'ru' ? new Intl.PluralRules('ru').select(n) : n === 1 ? 'one' : 'other';
   return t(r === 'one' ? 'gloves1' : r === 'few' ? 'gloves2' : 'glovesN', {n}); };
-const CLUSTER_PX = 26;   // markers closer than this on screen merge into one
+const CLUSTER_PX = 32;   // markers closer than this on screen merge into one
 function clusters(list){
-  // greedy grouping in screen space, newest glove first, using a grid so it stays fast with thousands
-  const cells = new Map(), key = (x, y) => x + ',' + y, groups = [];
-  const pts = list.map(p => ({p, xy:map.project([p.lng, p.lat])})).sort((a, b) => (b.p.num || 0) - (a.p.num || 0));
-  pts.forEach(o => { const k = key(Math.floor(o.xy.x / CLUSTER_PX), Math.floor(o.xy.y / CLUSTER_PX)); (cells.get(k) || cells.set(k, []).get(k)).push(o); });
-  for (const o of pts) {
-    if (o.taken) continue;
-    const g = [o.p]; o.taken = true;
-    const cx = Math.floor(o.xy.x / CLUSTER_PX), cy = Math.floor(o.xy.y / CLUSTER_PX);
-    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const q of cells.get(key(cx + dx, cy + dy)) || [])
-      if (!q.taken && Math.hypot(q.xy.x - o.xy.x, q.xy.y - o.xy.y) < CLUSTER_PX) { q.taken = true; g.push(q.p); }
-    groups.push(g);
+  // Start with one group per glove, then merge any group whose marker lands within reach of another's,
+  // pass after pass, so no dot can end up sitting on a number. A grid keeps it fast with thousands.
+  let groups = list.map(p => { const xy = map.project([p.lng, p.lat]); return {members:[p], x:xy.x, y:xy.y}; });
+  const key = (x, y) => x + ',' + y;
+  for (let pass = 0; pass < 8; pass++) {
+    const cells = new Map(), kept = []; let merged = false;
+    groups.sort((a, b) => b.members.length - a.members.length);   // bigger groups absorb smaller ones
+    for (const g of groups) {
+      const cx = Math.floor(g.x / CLUSTER_PX), cy = Math.floor(g.y / CLUSTER_PX);
+      let into = null;
+      for (let dx = -1; dx <= 1 && !into; dx++) for (let dy = -1; dy <= 1 && !into; dy++)
+        into = (cells.get(key(cx + dx, cy + dy)) || []).find(o => Math.hypot(o.x - g.x, o.y - g.y) < CLUSTER_PX) || null;
+      if (into) {   // the number sits at the members' centre
+        const a = into.members.length, b = g.members.length;
+        into.x = (into.x * a + g.x * b) / (a + b); into.y = (into.y * a + g.y * b) / (a + b);
+        into.members.push(...g.members); merged = true;
+      } else { kept.push(g); (cells.get(key(cx, cy)) || cells.set(key(cx, cy), []).get(key(cx, cy))).push(g); }
+    }
+    groups = kept;
+    if (!merged) break;
   }
-  return groups;
+  return groups.map(g => g.members.sort((a, b) => (b.num || 0) - (a.num || 0)));   // newest first, for the photo mosaic
 }
 const cityOf = p => (p.label || '').split(',').pop().trim();
 function showCluster(c){
@@ -709,6 +718,7 @@ function renderPins(){
     });
     if (canHover) { el.addEventListener('mouseenter', () => showCluster(c)); el.addEventListener('mouseleave', hidePeek); el.addEventListener('focus', () => showCluster(c)); el.addEventListener('blur', hidePeek); }
     const m = new maplibregl.Marker({element:el}).setLngLat([lng, lat]).addTo(map);
+    m.getElement().style.zIndex = 2;   // a number is never covered by a single dot
     el.setAttribute('aria-label', `${plural(g.length)}. ${t((tight ? 'All' : 'Zoom').replace(/^/, canHover ? 'click' : 'tap'))}`);
     return m;
   }).concat(single.map(p => {
