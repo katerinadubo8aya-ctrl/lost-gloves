@@ -602,7 +602,7 @@ const GLOVE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 18 7.6 12
 function showTally(){   // live count, opens the numbers page
   const n = approved.length, el = $('tally'); el.hidden = false;
   const x = plural(n);
-  el.innerHTML = String(n).padStart(3, '0') + GLOVE;   // counter style: 005, 042, 1280
+  el.innerHTML = String(n).padStart(6, '0').replace(/\B(?=(\d{3})+$)/g, '\u00a0') + GLOVE;   // counter style: 000 005, 001 280
   el.setAttribute('aria-label', t('tallyAria', {x}));
 }
 async function loadGloves(){
