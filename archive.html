@@ -20,124 +20,151 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Archive: every approved glove, ordered for someone looking for the one they lost. */
-:root{--yellow:#ffd400;--bg:#f1f1ee;--ink:#111;--muted:#77776f;--panel:#fff;--line:rgba(0,0,0,.12);--soft:rgba(0,0,0,.05)}
-html[data-mode=night]{--bg:#0a0a0a;--ink:#f2f2f2;--muted:#8a8a8a;--panel:#151515;--line:rgba(255,255,255,.14);--soft:rgba(255,255,255,.06)}
+/* Archive as a field: every glove a same-size tile, nearest in the middle, rings outward.
+   Drag or scroll in any direction; it loops only when there are enough gloves to fill it. */
+:root{--yellow:#ffd400;--bg:#f1f1ee;--ink:#111;--muted:#77776f;--panel:#fff;--line:rgba(0,0,0,.12);--soft:rgba(0,0,0,.05);--glass:rgba(255,255,255,.62)}
+html[data-mode=night]{--bg:#0a0a0a;--ink:#f2f2f2;--muted:#8a8a8a;--panel:#151515;--line:rgba(255,255,255,.14);--soft:rgba(255,255,255,.06);--glass:rgba(28,28,28,.62)}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overscroll-behavior:none}
 button,input{font:inherit;color:inherit}
 button{-webkit-tap-highlight-color:transparent;cursor:pointer}
 :focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
-.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
 
-/* top bar */
-.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid transparent;transition:border-color .2s}
-.bar.stuck{border-bottom-color:var(--line)}
-.bar .wrap{display:flex;align-items:center;gap:10px;height:64px}
-.mark{font-weight:600;margin-right:auto;white-space:nowrap;color:inherit;text-decoration:none}
-.pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:1px solid var(--line);border-radius:20px;background:transparent;text-decoration:none;color:inherit;font-size:14px;font-weight:500;white-space:nowrap}
-.pill svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}
-.round{width:40px;padding:0;justify-content:center;font-size:11px;font-weight:600}
+/* the field */
+.field{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;transition:opacity .45s}
+.field.grabbing{cursor:grabbing}
+.field.away{opacity:0;pointer-events:none}
+.tile{position:absolute;left:0;top:0;padding:0;border:0;background:none;will-change:transform;text-align:left}
+.tile .ph{display:block;position:relative;width:var(--tw);height:var(--th);overflow:hidden;background:var(--soft);opacity:0;transform:scale(.96);transition:opacity .5s,transform .6s cubic-bezier(.2,.9,.3,1)}
+.tile.in .ph{opacity:1;transform:none}
+.tile img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;user-select:none;pointer-events:none;opacity:0;transition:opacity .4s}
+.tile img.ok{opacity:1}
+.tile .dist{position:absolute;left:6px;bottom:6px;padding:1px 7px;border-radius:9px;background:var(--yellow);color:#111;font-size:11px;font-weight:600}
+.tile .cap{position:absolute;left:0;top:calc(var(--th) + 8px);width:max(100%,180px);font-size:12px;line-height:1.35;color:var(--muted);opacity:0;transition:opacity .25s;pointer-events:none}
+.tile .cap b{display:block;color:var(--ink);font-weight:600}
+@media(hover:hover){.tile:hover .cap,.tile:focus-visible .cap{opacity:1}}
+.tile:focus-visible{outline:none}.tile:focus-visible .ph{outline:2px solid var(--yellow);outline-offset:3px}
+.msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 40px));text-align:center;color:var(--muted)}
 
-/* intro + filters */
-h1{margin:28px 0 6px;font-size:clamp(30px,7vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:600}
-.lede{margin:0 0 24px;max-width:34em;color:var(--muted)}
-.where{position:relative;display:flex;gap:8px;max-width:560px}
-.where input{flex:1;min-width:0;height:48px;padding:0 16px;border:1px solid var(--line);border-radius:24px;background:var(--panel);font-size:16px}
+/* the glass bar */
+.glass{background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.08)}
+.top{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:10;width:min(640px,calc(100% - 20px));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.top>*{pointer-events:auto}
+.bar{display:flex;align-items:center;gap:4px;width:100%;padding:4px;border-radius:24px}
+.ib{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;min-width:40px;padding:0 10px;border:0;border-radius:20px;background:transparent;color:inherit;text-decoration:none;font-size:13px;font-weight:500;white-space:nowrap}
+.ib:hover{background:var(--soft)}
+.ib svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6}
+.ib.on{background:var(--ink);color:var(--bg)}
+.ib .n{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--yellow);color:#111;font-size:11px;font-weight:700;line-height:18px}
+.lang{font-size:11px;font-weight:600}
+.where{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.where input{width:100%;height:40px;padding:0 40px 0 14px;border:0;border-radius:20px;background:var(--panel);font-size:16px}
 .where input::placeholder{color:var(--muted)}
-.where .pill{height:48px;border-radius:24px}
-.results{position:absolute;left:0;right:0;top:54px;z-index:4;list-style:none;margin:0;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 12px 30px rgba(0,0,0,.12)}
+.where .loc{position:absolute;right:2px;top:2px;width:36px;height:36px;min-width:0;padding:0}
+.results{position:absolute;left:-4px;right:-4px;top:48px;z-index:4;list-style:none;margin:0;padding:6px;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.14);max-height:50vh;overflow:auto}
 .results:empty{display:none}
 .results button{display:block;width:100%;padding:10px;border:0;border-radius:8px;background:none;text-align:left}
 .results button:hover,.results button:focus-visible{background:var(--soft)}
 .results .note{padding:10px;color:var(--muted)}
 .results b{display:block;font-weight:500}
 .results button span{display:block;margin-top:1px;font-size:12px;color:var(--muted)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.chip{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:18px;background:transparent;font-size:14px;white-space:nowrap}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.sw .chip{width:36px;padding:0;border-radius:50%;background:var(--c)}
-.sw .chip[aria-pressed=true]{background:var(--c);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
-.info .det{margin:8px 0 0;font-size:14px}
-.place{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:36px;padding:0 6px 0 14px;border-radius:18px;background:var(--yellow);color:#111;font-size:14px;font-weight:500}
+.status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;padding:4px 6px 4px 12px;border-radius:16px;font-size:12px;color:var(--muted)}
+.status:empty{display:none}
+.place{display:inline-flex;align-items:center;gap:2px;max-width:220px;height:24px;padding:0 2px 0 10px;border-radius:12px;background:var(--yellow);color:#111;font-weight:500}
 .place span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.place button{width:28px;height:28px;border:0;border-radius:50%;background:transparent;font-size:18px;line-height:1}
-.place[hidden],[hidden]{display:none!important}
-.foot{margin:-24px 0 40px;font-size:13px;color:var(--muted)}.foot a{color:inherit;text-underline-offset:3px}
-.count{margin:28px 0 12px;font-size:13px;color:var(--muted)}
+.place button{width:22px;height:22px;border:0;border-radius:50%;background:transparent;font-size:15px;line-height:1}
+@media(max-width:520px){.mark-t{display:none}.top{top:8px}}
 
-/* grid */
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px 12px;margin:0 0 64px;padding:0;list-style:none}
-@media(min-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:28px 20px}}
-.item{display:block;width:100%;padding:0;border:0;background:none;text-align:left}
-.ph{position:relative;aspect-ratio:4/5;border-radius:12px;overflow:hidden;background:var(--soft)}
-.ph img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
-.item:hover .ph img{transform:scale(1.03)}
-.ph .dist{position:absolute;left:8px;bottom:8px;padding:2px 8px;border-radius:10px;background:var(--yellow);color:#111;font-size:12px;font-weight:600}
-.item b{display:block;margin-top:8px;font-size:14px;font-weight:600;line-height:1.3}
-.item span{display:block;font-size:12px;color:var(--muted);line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.empty{padding:40px 0 80px;color:var(--muted);max-width:30em}
-.empty a{color:var(--ink)}
+/* filters sheet */
+.sheet{position:fixed;z-index:11;left:50%;top:64px;transform:translateX(-50%);width:min(520px,calc(100% - 20px));max-height:calc(100dvh - 80px);overflow:auto;padding:16px;border-radius:20px}
+.sheet h2{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.chip{height:34px;padding:0 13px;border:1px solid var(--line);border-radius:17px;background:var(--panel);font-size:13px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw .chip{width:34px;padding:0;border-radius:50%;background:var(--c)}
+.sw .chip[aria-pressed=true]{background:var(--c);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.sheet .row{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 18px;border:1px solid var(--line);border-radius:22px;background:transparent;text-decoration:none;color:inherit;font-weight:500;white-space:nowrap}
+.btn.primary{background:var(--yellow);color:#111;border-color:transparent;font-weight:600}
+.links{margin:16px 0 0;font-size:12px;color:var(--muted)}.links a{color:inherit;text-underline-offset:3px}
 
 /* one glove */
-dialog{width:min(560px,100%);max-height:100dvh;margin:auto;padding:0;border:0;border-radius:18px;background:var(--panel);color:var(--ink)}
-dialog::backdrop{background:rgba(0,0,0,.55)}
-@media(max-width:600px){dialog{margin:auto 0 0;max-width:100%;border-radius:18px 18px 0 0}}
-.big{display:block;width:100%;max-height:62dvh;object-fit:contain;background:#000}
-.info{padding:16px 18px 20px}
-.info h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.view{position:fixed;inset:0;z-index:20;overflow:auto;overscroll-behavior:contain}
+.vbar{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:2px;padding:4px;border-radius:24px}
+.vbar .pos{min-width:64px;text-align:center;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stage{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:72px 16px 24px}
+.big{display:block;max-width:calc(100vw - 32px);max-height:58dvh;width:auto;height:auto;transform-origin:center;will-change:transform;user-select:none;-webkit-user-drag:none;touch-action:pan-y}
+.info{width:min(440px,100%);opacity:0;transform:translateY(8px);transition:opacity .35s .25s,transform .45s .25s}
+.view.shown .info{opacity:1;transform:none}
+@media(min-width:900px){
+  .stage{flex-direction:row;gap:40px;padding:80px 40px 40px}
+  .big{max-width:calc(100vw - 480px);max-height:calc(100dvh - 140px)}
+  .info{width:320px}
+}
+.info h2{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em}
 .info .meta{margin-top:2px;color:var(--muted);font-size:13px}
+.info .det{margin:10px 0 0;font-size:14px}
 .info .cap{margin:10px 0 0}
 .info .seen{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:13px;color:var(--muted)}
-.acts{display:flex;gap:8px;margin-top:16px}
-.btn{flex:1;display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 12px;border:1px solid var(--line);border-radius:23px;background:transparent;text-decoration:none;color:inherit;font-weight:500;white-space:nowrap}
-.btn.primary{background:var(--yellow);color:#111;border-color:transparent}
-.x{position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:20px;line-height:1}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.info .acts{display:flex;gap:8px;margin-top:16px}
+.info .acts .btn{flex:1}
+.viewing .top,.viewing .msg{opacity:0;pointer-events:none}
+.top{transition:opacity .3s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<header class="bar" id="bar"><div class="wrap">
-  <a class="mark" href="./" data-t="mark">Lost gloves</a>
-  <a class="pill" href="./" id="toMap"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span data-t="map">Map</span></a>
-  <button class="pill round" id="lang">RU</button>
-</div></header>
+<h1 class="sr" data-t="h1">Lost a glove?</h1>
 
-<main class="wrap">
-  <h1 data-t="h1">Lost a glove?</h1>
-  <p class="lede" data-t="lede">These are gloves people found and pinned. Start with where you lost yours.</p>
+<main class="field" id="field" aria-labelledby="count"></main>
+<p class="msg" id="msg" hidden></p>
 
-  <form class="where" id="whereForm" role="search">
-    <input id="q" type="search" autocomplete="off" data-t-ph="wherePh" data-t-aria="wherePh">
-    <button type="button" class="pill" id="nearMe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span data-t="nearMe">Near me</span></button>
-    <ul class="results" id="results" aria-live="polite"></ul>
-  </form>
-  <div class="chips">
-    <span class="place" id="place" hidden><span id="placeName"></span><button type="button" id="clearPlace" data-t-aria="clearPlace">×</button></span>
+<div class="top">
+  <div class="bar glass">
+    <a class="ib" href="./" data-t-aria="map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span class="mark-t" data-t="map">Map</span></a>
+    <form class="where" id="whereForm" role="search">
+      <input id="q" type="search" autocomplete="off" data-t-ph="wherePh" data-t-aria="wherePh">
+      <button type="button" class="ib loc" id="nearMe" data-t-aria="nearMe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      <ul class="results" id="results" aria-live="polite"></ul>
+    </form>
+    <button type="button" class="ib" id="filtersBtn" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="mark-t" data-t="filters">Filters</span><span class="n" id="nOn" hidden></span></button>
+    <button type="button" class="ib lang" id="lang">RU</button>
   </div>
+  <div class="status glass" id="status"><span id="count" aria-live="polite"></span><span class="place" id="place" hidden><span id="placeName"></span><button type="button" id="clearPlace" data-t-aria="clearPlace">×</button></span></div>
+</div>
+
+<div class="sheet glass" id="sheet" hidden role="dialog" data-t-aria="filters">
+  <h2 data-t="whenAria">Found</h2>
   <div class="chips" id="when" role="group" data-t-aria="whenAria"></div>
   <div id="looks"></div>
+  <div class="row"><button type="button" class="btn" id="reset" data-t="reset">Reset</button><button type="button" class="btn primary" id="done" data-t="done">Done</button></div>
+  <p class="links"><a href="stats.html" data-t="stats">Gloves in numbers</a> · <a href="about.html" data-t="about">About and privacy</a></p>
+</div>
 
-  <p class="count" id="count" aria-live="polite"></p>
-  <ul class="grid" id="grid"></ul>
-  <div class="empty" id="empty" hidden></div>
-  <footer class="foot"><a href="stats.html" data-t="stats">Numbers</a> · <a href="about.html" data-t="about">About and privacy</a></footer>
-</main>
-
-<dialog id="one" aria-labelledby="oneTitle">
-  <div style="position:relative"><img class="big" id="oneImg" alt=""><button class="x" id="oneX" data-t-aria="close">×</button></div>
-  <div class="info">
-    <h2 id="oneTitle"></h2>
-    <div class="meta" id="oneMeta"></div>
-    <p class="det" id="oneDet" hidden></p>
-    <p class="cap" id="oneCap" hidden></p>
-    <p class="seen" id="oneSeen"></p>
-    <div class="acts">
-      <a class="btn primary" id="oneDir" target="_blank" rel="noopener" data-t="directions">Directions</a>
-      <a class="btn" id="oneMap" data-t="showMap">Show on map</a>
+<div class="view" id="view" hidden role="dialog" aria-modal="true" aria-labelledby="oneTitle">
+  <div class="vbar glass">
+    <button type="button" class="ib" id="oneX" data-t-aria="backAll"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span class="mark-t" data-t="all">All gloves</span></button>
+    <button type="button" class="ib" id="prev" data-t-aria="prev"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <span class="pos" id="pos"></span>
+    <button type="button" class="ib" id="next" data-t-aria="next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="stage">
+    <img class="big" id="oneImg" alt="">
+    <div class="info">
+      <h2 id="oneTitle"></h2>
+      <div class="meta" id="oneMeta"></div>
+      <p class="det" id="oneDet" hidden></p>
+      <p class="cap" id="oneCap" hidden></p>
+      <p class="seen" id="oneSeen"></p>
+      <div class="acts">
+        <a class="btn primary" id="oneDir" target="_blank" rel="noopener" data-t="directions">Directions</a>
+        <a class="btn" id="oneMap" data-t="showMap">Show on map</a>
+      </div>
     </div>
   </div>
-</dialog>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
 <script src="search.js"></script>
@@ -167,6 +194,7 @@ en:{
   locNA:'Location isn’t available here. Type a place instead.', locOff:'Location is turned off for this site. Type a place instead.',
   finding:'Finding you…', mapArea:'Map area',
   seen:'Seen here on {d}. Gloves often get moved or picked up, so look around nearby too.',
+  filters:'Filters', reset:'Reset', done:'Done', prev:'Previous glove', next:'Next glove', of:'{i} of {n}', all:'All gloves', backAll:'Back to all gloves',
   directions:'Directions', showMap:'Show on map', close:'Close', m:'m', km:'km', away:'{d} away'
 },
 ru:{
@@ -188,6 +216,7 @@ ru:{
   locNA:'Местоположение здесь недоступно. Введите место.', locOff:'Для этого сайта отключено местоположение. Введите место.',
   finding:'Ищем вас…', mapArea:'Область карты',
   seen:'Её видели здесь {d}. Перчатки часто перевешивают или забирают, так что поищите и рядом.',
+  filters:'Фильтры', reset:'Сбросить', done:'Готово', prev:'Предыдущая перчатка', next:'Следующая перчатка', of:'{i} из {n}', all:'Все перчатки', backAll:'Ко всем перчаткам',
   directions:'Маршрут', showMap:'На карте', close:'Закрыть', m:'м', km:'км', away:'{d} от вас'
 }};
 let L = new URLSearchParams(location.search).get('lang');
@@ -255,44 +284,221 @@ async function load(){
   const deep = +location.hash.slice(1); if (deep) { const g = all.find(x => x.id === deep); if (g) open(g, true); }
 }
 
-/* ---------- filters ---------- */
+
+/* ---------- filters live in a sheet under the glass bar ---------- */
 function renderChips(){
   $('when').innerHTML = Object.keys(WHEN).map(k => `<button type="button" class="chip" data-when="${k}" aria-pressed="${k === when}">${t(k)}</button>`).join('');
   $('when').querySelectorAll('button').forEach(b => b.onclick = () => { when = b.dataset.when; renderChips(); render(); });
-  // "looks like" filters: a row per detail, showing only values some gloves actually have
+  // "looks like": a row per detail, showing only values some gloves actually have
   const rows = [['hand', ['left','right'], v => t(v)], ['glove_type', KINDS, v => t('k_' + v)], ['colour', Object.keys(COLOURS), v => t('c_' + v)]];
   $('looks').innerHTML = rows.map(([k, values, label]) => {
     const have = values.filter(v => all.some(g => g[k] === v));
     if (!have.length) return '';
-    return `<div class="chips${k === 'colour' ? ' sw' : ''}" role="group" aria-label="${esc(t('f_' + k))}">` + have.map(v =>
+    return `<h2>${esc(t('f_' + k))}</h2><div class="chips${k === 'colour' ? ' sw' : ''}" role="group" aria-label="${esc(t('f_' + k))}">` + have.map(v =>
       `<button type="button" class="chip" data-k="${k}" data-v="${v}" aria-pressed="${looks[k] === v}"` +
       (k === 'colour' ? ` style="--c:${COLOURS[v]}" aria-label="${esc(label(v))}" title="${esc(label(v))}"></button>` : `>${esc(label(v))}</button>`)).join('') + '</div>';
   }).join('');
   $('looks').querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; looks[k] = looks[k] === b.dataset.v ? null : b.dataset.v; renderChips(); render(); });
+  const n = (when !== 'any') + Object.values(looks).filter(Boolean).length;
+  $('nOn').hidden = !n; $('nOn').textContent = n;
+}
+function sheet(on){
+  $('sheet').hidden = !on; $('filtersBtn').setAttribute('aria-expanded', on);
+  if (on) $('sheet').querySelector('button')?.focus();
+}
+$('filtersBtn').onclick = () => sheet($('sheet').hidden);
+$('done').onclick = () => { sheet(false); $('filtersBtn').focus(); };
+$('reset').onclick = () => { when = 'any'; looks = {hand:null, glove_type:null, colour:null}; renderChips(); render(); };
+document.addEventListener('pointerdown', e => {
+  if (!$('sheet').hidden && !$('sheet').contains(e.target) && !$('filtersBtn').contains(e.target)) sheet(false);
+});
+
+/* ---------- the field ---------- */
+const field = $('field');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let list = [], tiles = [], geo = null, loop = false, lim = null;
+let cam = {x:0, y:0}, vel = {x:0, y:0}, goal = null, raf = 0;
+const wrap = (v, m) => ((v + m / 2) % m + m) % m - m / 2;   // into [-m/2, m/2)
+
+function sizes(){
+  const w = innerWidth, tw = w < 600 ? 92 : w < 1100 ? 124 : 146, th = Math.round(tw * 4 / 3);
+  return {tw, th, cw:tw + Math.round(tw * .45), ch:th + Math.round(tw * .5)};
+}
+// cells sorted by distance from the middle: the first glove sits in the centre, the rest in rings around it
+function layout(){
+  geo = sizes();
+  const {cw, ch} = geo, n = tiles.length, W = innerWidth, H = innerHeight;
+  const aspect = (W / cw) / (H / ch);
+  let C = Math.max(1, Math.round(Math.sqrt(n * aspect))); if (C % 2 === 0) C++;
+  let R = Math.ceil(n / C); if (R % 2 === 0) R++;
+  const cells = [];
+  for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) {
+    const x = (i - (C - 1) / 2) * cw, y = (j - (R - 1) / 2) * ch;
+    cells.push({x, y, d:Math.hypot(x, y * .9), a:(Math.atan2(x, -y) + 2 * Math.PI) % (2 * Math.PI)});
+  }
+  cells.sort((p, q) => p.d - q.d || p.a - q.a);
+  tiles.forEach((tl, k) => { tl.x = cells[k].x; tl.y = cells[k].y; });
+  // loop only when one copy of the field is bigger than the screen with room to spare
+  geo.W = C * cw; geo.H = R * ch;
+  loop = geo.W >= W + 2 * cw && geo.H >= H + 2 * ch;
+  // otherwise the camera may roam only as far as the outermost gloves; a small field stays put
+  const xs = tiles.map(tl => tl.x), ys = tiles.map(tl => tl.y);
+  const fitX = Math.max(...xs) - Math.min(...xs) + geo.tw < W - 40, fitY = Math.max(...ys) - Math.min(...ys) + geo.th < H - 160;
+  lim = {x0:fitX ? 0 : Math.min(...xs), x1:fitX ? 0 : Math.max(...xs), y0:fitY ? 0 : Math.min(...ys), y1:fitY ? 0 : Math.max(...ys)};
+  field.style.setProperty('--tw', geo.tw + 'px'); field.style.setProperty('--th', geo.th + 'px');
+}
+function build(){
+  field.innerHTML = '';
+  tiles = list.map((g, k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tile'; b.dataset.k = k;
+    const near = origin ? dist(g.d) : '';
+    b.innerHTML = `<span class="ph"><img alt="">${near ? `<span class="dist">${near}</span>` : ''}</span>`
+      + `<span class="cap"><b>${esc(nameOf(g))}</b>${esc([dateText(g.discovery_date), g.location_label].filter(Boolean).join(' · '))}</span>`;
+    b.setAttribute('aria-label', [nameOf(g), near && t('away', {d:near}), dateText(g.discovery_date), g.location_label].filter(Boolean).join(', '));
+    field.appendChild(b);
+    const img = b.querySelector('img'); img.onload = () => img.classList.add('ok');
+    return {el:b, ph:b.firstChild, img, g, x:0, y:0, src:false};
+  });
+  layout();
+  cam = {x:0, y:0}; vel = {x:0, y:0}; goal = null;
+  // tiles arrive ring by ring from the centre
+  tiles.forEach((tl, k) => tl.ph.style.transitionDelay = reduce ? '0ms' : Math.min(k * 20, 700) + 'ms');
+  draw();
+  requestAnimationFrame(() => requestAnimationFrame(() => tiles.forEach(tl => tl.el.classList.add('in'))));
+  setTimeout(() => tiles.forEach(tl => tl.ph.style.transitionDelay = ''), 1400);
+}
+function screenPos(tl){
+  let x = tl.x - cam.x, y = tl.y - cam.y;
+  if (loop) { x = wrap(x, geo.W); y = wrap(y, geo.H); }
+  return {x:x + innerWidth / 2 - geo.tw / 2, y:y + innerHeight / 2 - geo.th / 2};
+}
+function draw(){
+  const W = innerWidth, H = innerHeight;
+  for (const tl of tiles) {
+    const p = screenPos(tl);
+    tl.el.style.transform = `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,0)`;
+    if (!tl.src && p.x > -geo.cw * 2 && p.x < W + geo.cw && p.y > -geo.ch * 2 && p.y < H + geo.ch) { tl.src = true; tl.img.src = tl.g.photo; }
+  }
 }
 
+/* movement: drag with a glide, wheel and trackpad, arrows; a soft edge when it doesn't loop */
+const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+const clampX = x => loop ? x : Math.min(lim.x1, Math.max(lim.x0, x));
+const clampY = y => loop ? y : Math.min(lim.y1, Math.max(lim.y0, y));
+function tick(){
+  raf = 0; let moving = false;
+  if (!drag) {
+    if (goal) {
+      cam.x += (goal.x - cam.x) * .16; cam.y += (goal.y - cam.y) * .16;
+      if (Math.hypot(goal.x - cam.x, goal.y - cam.y) < .5) { cam.x = goal.x; cam.y = goal.y; goal = null; } else moving = true;
+    } else {
+      if (Math.abs(vel.x) + Math.abs(vel.y) > .01) { cam.x -= vel.x * 16; cam.y -= vel.y * 16; vel.x *= .94; vel.y *= .94; moving = true; }
+      const cx = clampX(cam.x), cy = clampY(cam.y);   // past the edge: spring back
+      if (Math.abs(cx - cam.x) + Math.abs(cy - cam.y) > .5) {
+        if (cx !== cam.x) vel.x *= .5; if (cy !== cam.y) vel.y *= .5;
+        cam.x += (cx - cam.x) * .2; cam.y += (cy - cam.y) * .2; moving = true;
+      } else if (!moving) { cam.x = cx; cam.y = cy; }
+    }
+  }
+  draw(); if (moving) kick();
+}
+// past the edge, movement meets resistance
+const resist = (v, d, lo, hi) => (v < lo && d < 0) || (v > hi && d > 0) ? d * .3 : d;
+function nudge(dx, dy){
+  if (!loop) { dx = resist(cam.x, dx, lim.x0, lim.x1); dy = resist(cam.y, dy, lim.y0, lim.y1); }
+  cam.x += dx; cam.y += dy;
+}
+let drag = null, dragged = false;
+field.addEventListener('pointerdown', e => {
+  if (e.button || !tiles.length) return;
+  drag = {id:e.pointerId, x:e.clientX, y:e.clientY, sx:e.clientX, sy:e.clientY, t:performance.now(), cap:false};
+  vel = {x:0, y:0}; goal = null; dragged = false;
+});
+field.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y, now = performance.now(), dt = Math.max(1, now - drag.t);
+  if (!drag.cap && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) { drag.cap = true; field.setPointerCapture(e.pointerId); field.classList.add('grabbing'); }
+  if (!drag.cap) return;
+  nudge(-dx, -dy);
+  vel.x = vel.x * .6 + (dx / dt) * .4; vel.y = vel.y * .6 + (dy / dt) * .4;
+  drag.x = e.clientX; drag.y = e.clientY; drag.t = now;
+  draw();
+});
+function release(e){
+  if (!drag || e.pointerId !== drag.id) return;
+  dragged = drag.cap;
+  if (performance.now() - drag.t > 80) vel = {x:0, y:0};   // held still before letting go: no glide
+  if (reduce) vel = {x:0, y:0};
+  drag = null; field.classList.remove('grabbing'); kick();
+}
+field.addEventListener('pointerup', release);
+field.addEventListener('pointercancel', release);
+field.addEventListener('click', e => {
+  if (dragged) { dragged = false; return; }
+  const b = e.target.closest('.tile'); if (b) open(list[+b.dataset.k]);
+});
+field.addEventListener('wheel', e => {
+  e.preventDefault(); goal = null; vel = {x:0, y:0};
+  const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+  nudge((e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * k, (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * k);
+  draw(); clearTimeout(field.settle); field.settle = setTimeout(kick, 120);   // spring back once the wheel stops
+}, {passive:false});
+field.addEventListener('scroll', () => { field.scrollTop = 0; field.scrollLeft = 0; });   // focus must not scroll it natively
+// Tab through gloves in order, nearest first: the field glides to each one
+function glideTo(tl){
+  let x = tl.x, y = tl.y;
+  if (loop) { x = cam.x + wrap(tl.x - cam.x, geo.W); y = cam.y + wrap(tl.y - cam.y, geo.H); }
+  vel = {x:0, y:0};
+  if (reduce) { cam = {x, y}; draw(); } else { goal = {x, y}; kick(); }
+}
+field.addEventListener('focusin', e => {
+  const b = e.target.closest('.tile');
+  if (b && b.matches(':focus-visible')) glideTo(tiles[+b.dataset.k]);
+});
+document.addEventListener('keydown', e => {
+  if (!$('view').hidden) {
+    if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'Escape') $('oneX').click();
+    return;
+  }
+  if (e.key === 'Escape' && !$('sheet').hidden) { sheet(false); $('filtersBtn').focus(); return; }
+  if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName) || !geo) return;
+  const d = {ArrowLeft:[-1, 0], ArrowRight:[1, 0], ArrowUp:[0, -1], ArrowDown:[0, 1]}[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const x = clampX(cam.x + d[0] * geo.cw), y = clampY(cam.y + d[1] * geo.ch);
+  if (reduce) { cam = {x, y}; draw(); } else { goal = {x, y}; kick(); }
+});
+let resizeT = 0;
+addEventListener('resize', () => {
+  clearTimeout(resizeT);
+  resizeT = setTimeout(() => {
+    if (!tiles.length) return;
+    // keep the glove nearest the centre in the centre
+    let best = tiles[0], bd = Infinity;
+    for (const tl of tiles) { const p = screenPos(tl), d = Math.hypot(p.x + geo.tw / 2 - innerWidth / 2, p.y + geo.th / 2 - innerHeight / 2); if (d < bd) { bd = d; best = tl; } }
+    layout(); cam = {x:best.x, y:best.y}; draw();
+  }, 150);
+});
+
 function render(){
-  $('grid').innerHTML = ''; $('empty').hidden = true;
-  if (failed) { $('count').textContent = ''; $('empty').textContent = t('loadFail'); $('empty').hidden = false; return; }
+  $('msg').hidden = true;
+  if (failed) { field.innerHTML = ''; tiles = []; $('count').textContent = ''; $('msg').textContent = t('loadFail'); $('msg').hidden = false; return; }
   if (!loaded) return;
   const since = WHEN[when] ? Date.now() - WHEN[when] * 864e5 : 0;
-  let list = all.filter(g => (!since || new Date(g.discovery_date + 'T23:59:59') >= since) && Object.entries(looks).every(([k, v]) => !v || g[k] === v));
+  list = all.filter(g => (!since || new Date(g.discovery_date + 'T23:59:59') >= since) && Object.entries(looks).every(([k, v]) => !v || g[k] === v));
   if (origin) list = list.map(g => ({...g, d:metres(origin, g)})).sort((a, b) => a.d - b.d);
   $('count').textContent = list.length ? `${plural(list.length)} · ${t(origin ? 'nearest' : 'newest')}` : '';
-  if (!list.length) { $('empty').textContent = t(all.length ? 'none' : 'noneAtAll'); $('empty').hidden = false; return; }
-  $('grid').innerHTML = list.map(g => `<li><button type="button" class="item" data-id="${g.id}">
-    <div class="ph"><img src="${esc(g.photo)}" alt="" loading="lazy" decoding="async">${origin ? `<span class="dist">${dist(g.d)}</span>` : ''}</div>
-    <b>${esc(nameOf(g))}</b><span>${esc([dateText(g.discovery_date), g.location_label].filter(Boolean).join(' · '))}</span></button></li>`).join('');
-  $('grid').querySelectorAll('.item').forEach(b => b.onclick = () => open(all.find(g => g.id === +b.dataset.id)));
+  if (!list.length) { field.innerHTML = ''; tiles = []; $('msg').textContent = t(all.length ? 'none' : 'noneAtAll'); $('msg').hidden = false; return; }
+  build();
 }
 
 /* ---------- where: a typed place or the visitor's position ---------- */
-function setOrigin(o, quiet){
+function setOrigin(o){
   origin = o;
   $('place').hidden = !o; $('placeName').textContent = o ? o.name || t(o.key) : '';
   $('results').innerHTML = '';
   render();
-  if (o && !quiet) $('count').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
 }
 $('clearPlace').onclick = () => { setOrigin(null); $('q').value = ''; $('q').focus(); };
 attachPlaceSearch({
@@ -303,16 +509,14 @@ $('nearMe').onclick = () => {
   if (!navigator.geolocation) { $('results').innerHTML = `<li class="note">${t('locNA')}</li>`; return; }
   $('results').innerHTML = `<li class="note">${t('finding')}</li>`;
   navigator.geolocation.getCurrentPosition(
-    ({coords}) => setOrigin({lat:coords.latitude, lng:coords.longitude, key:'here'}),
+    ({coords}) => { $('q').value = ''; setOrigin({lat:coords.latitude, lng:coords.longitude, key:'here'}); },
     err => { $('results').innerHTML = `<li class="note">${t(err.code === 1 ? 'locOff' : 'locNA')}</li>`; },
     {timeout:10000});
 };
 
-/* ---------- one glove ---------- */
-let current = null;
-function open(g, fromLink){
-  current = g;
-  $('oneImg').src = g.photo; $('oneImg').alt = nameOf(g);
+/* ---------- one glove: the photo grows out of its tile ---------- */
+let cur = -1;
+function fill(g){
   $('oneTitle').textContent = nameOf(g);
   const d = origin ? t('away', {d:dist(metres(origin, g))}) : '';
   $('oneMeta').textContent = [g.title ? t('num') + g.id : '', g.location_label, d].filter(Boolean).join(' · ');
@@ -323,24 +527,85 @@ function open(g, fromLink){
   const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
   $('oneDir').href = apple ? `https://maps.apple.com/?daddr=${g.lat},${g.lng}` : `https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lng}`;
   $('oneMap').href = `./?glove=${g.id}`;
-  if (!$('one').open) $('one').showModal();
-  if (!fromLink) history.pushState({one:g.id}, '', '#' + g.id);
+  $('oneImg').alt = nameOf(g);
+  $('pos').textContent = cur >= 0 ? t('of', {i:cur + 1, n:list.length}) : '';
+  $('prev').disabled = cur <= 0; $('next').disabled = cur < 0 || cur >= list.length - 1;
 }
-function shut(){ if ($('one').open) $('one').close(); }
-$('oneX').onclick = () => history.state?.one ? history.back() : shut();
-$('one').addEventListener('close', () => {
-  if (history.state?.one) history.back();   // Esc or tap outside: undo the step this glove added
-  else if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-  const b = current && $('grid').querySelector(`[data-id="${current.id}"]`); if (b) b.focus({preventScroll:true});
-});
-$('one').addEventListener('click', e => { if (e.target === $('one')) $('oneX').click(); });   // tap outside
-addEventListener('popstate', shut);   // phone back button closes the glove, not the page
+// from the tile to the big photo: move, scale, and uncrop, so it reads as the same object
+function flip(tl, back){
+  const img = $('oneImg');
+  img.getAnimations().forEach(a => a.cancel());
+  const T = tl.ph.getBoundingClientRect(), F = img.getBoundingClientRect();
+  if (!F.width || !T.width) return Promise.resolve();
+  const s = Math.max(T.width / F.width, T.height / F.height);
+  const ix = Math.max(0, (F.width - T.width / s) / 2), iy = Math.max(0, (F.height - T.height / s) / 2);
+  const from = {transform:`translate(${T.left + T.width / 2 - F.left - F.width / 2}px,${T.top + T.height / 2 - F.top - F.height / 2}px) scale(${s})`, clipPath:`inset(${iy}px ${ix}px)`};
+  const to = {transform:'translate(0px,0px) scale(1)', clipPath:'inset(0px 0px)'};
+  return img.animate(back ? [to, from] : [from, to], {duration:back ? 460 : 620, easing:'cubic-bezier(.2,.85,.25,1)', fill:'both'}).finished.catch(() => {});
+}
+async function open(g, fromLink){
+  if (!g) return;
+  cur = list.findIndex(x => x.id === g.id);
+  const item = cur >= 0 ? list[cur] : g, tl = tiles[cur];
+  fill(item);
+  if (!fromLink) history.pushState({one:g.id}, '', '#' + g.id);
+  const img = $('oneImg'); img.getAnimations().forEach(a => a.cancel());
+  img.src = g.photo;
+  $('view').hidden = false; $('view').scrollTop = 0;
+  document.body.classList.add('viewing'); field.classList.add('away'); sheet(false);
+  try { await img.decode(); } catch(e) {}
+  if (!reduce && tl) {
+    const p = screenPos(tl);
+    if (p.x > -geo.tw && p.x < innerWidth && p.y > -geo.th && p.y < innerHeight) await Promise.all([flip(tl, false), new Promise(r => requestAnimationFrame(() => { $('view').classList.add('shown'); r(); }))]);
+  }
+  $('view').classList.add('shown');
+  img.getAnimations().forEach(a => a.cancel());
+  $('oneX').focus({preventScroll:true});
+}
+async function close(){
+  if ($('view').hidden || close.busy) return;
+  close.busy = true;
+  const tl = tiles[cur];
+  $('view').classList.remove('shown');
+  if (tl) {   // make sure its tile is on screen to land in
+    const p = screenPos(tl);
+    if (p.x < 0 || p.x > innerWidth - geo.tw || p.y < 60 || p.y > innerHeight - geo.th) { cam = {x:tl.x, y:tl.y}; goal = null; vel = {x:0, y:0}; draw(); }
+  }
+  field.classList.remove('away'); document.body.classList.remove('viewing');
+  if (!reduce && tl && $('view').scrollTop < 40) await flip(tl, true);
+  $('view').hidden = true; $('view').classList.remove('shown');
+  $('oneImg').getAnimations().forEach(a => a.cancel());
+  if (tl) tl.el.focus({preventScroll:true});
+  close.busy = false;
+}
+function step(d){
+  const k = cur + d; if (cur < 0 || k < 0 || k >= list.length) return;
+  cur = k; const g = list[k], img = $('oneImg');
+  fill(g);
+  history.replaceState({one:g.id}, '', '#' + g.id);
+  img.animate([{opacity:.2}, {opacity:1}], {duration:reduce ? 0 : 280});
+  img.src = g.photo;
+  const tl = tiles[k]; if (tl) { cam = {x:tl.x, y:tl.y}; goal = null; draw(); }   // closing lands on this glove
+}
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('oneX').onclick = () => history.state?.one ? history.back() : close();
+addEventListener('popstate', () => close());   // phone back button returns to the field
+// swipe the big photo sideways for the next or previous glove
+{
+  let sx = null, sy = 0;
+  $('oneImg').addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+  $('oneImg').addEventListener('pointerup', e => {
+    if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+  });
+}
 
 $('lang').onclick = () => {
   L = L === 'en' ? 'ru' : 'en'; try { localStorage.setItem('gm-lang', L); } catch(e){}
-  translatePage(); renderChips(); if (origin) $('placeName').textContent = origin.name || t(origin.key); render(); if ($('one').open && current) open(current, true);
+  translatePage(); renderChips(); if (origin) $('placeName').textContent = origin.name || t(origin.key);
+  if ($('view').hidden) render(); else { fill(list[cur] || {}); }
 };
-addEventListener('scroll', () => $('bar').classList.toggle('stuck', scrollY > 4), {passive:true});
 translatePage(); renderChips(); load();
 }
 </script>
