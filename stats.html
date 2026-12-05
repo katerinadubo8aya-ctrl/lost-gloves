@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numbers · Lost gloves</title>
+<meta name="description" content="Сколько перчаток нашли, какие и где. Левые или правые, какого цвета, на чём их оставляют.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Потерянные перчатки">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://katerinadubo8aya-ctrl.github.io/lost-gloves/stats.html">
+<meta property="og:title" content="Перчатки в цифрах">
+<meta property="og:description" content="Сколько перчаток нашли, какие и где. Левые или правые, какого цвета, на чём их оставляют.">
+<meta property="og:image" content="https://katerinadubo8aya-ctrl.github.io/lost-gloves/og/map.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Потерянные перчатки">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Numbers: each section is one finding, said in the heading, then shown. Yellow marks only the leader. */
+:root{--yellow:#ffd400;--bg:#f1f1ee;--ink:#111;--muted:#77776f;--panel:#fff;--line:rgba(0,0,0,.12);--soft:rgba(0,0,0,.06);--bar:#111}
+html[data-mode=night]{--bg:#0a0a0a;--ink:#f2f2f2;--muted:#8a8a8a;--panel:#151515;--line:rgba(255,255,255,.14);--soft:rgba(255,255,255,.08);--bar:#e8e8e8}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+[hidden]{display:none!important}
+
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid transparent;transition:border-color .2s}
+.bar.stuck{border-bottom-color:var(--line)}
+.bar .wrap{max-width:1120px;display:flex;align-items:center;gap:10px;height:64px;padding:0 16px}
+.mark{font-weight:600;margin-right:auto;white-space:nowrap;color:inherit;text-decoration:none}
+.pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:1px solid var(--line);border-radius:20px;background:transparent;text-decoration:none;color:inherit;font-size:14px;font-weight:500;white-space:nowrap}
+.pill svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}
+.round{width:40px;padding:0;justify-content:center;font-size:11px;font-weight:600}
+@media(max-width:420px){.pill.txt span{display:none}.pill.txt{width:40px;padding:0;justify-content:center}}
+
+/* hero */
+.hero{padding:36px 0 8px}
+.big{margin:0;font-size:clamp(96px,26vw,200px);line-height:.9;font-weight:600;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.what{margin:12px 0 0;font-size:clamp(20px,4.4vw,26px);line-height:1.3;letter-spacing:-.01em;font-weight:500}
+.since{margin:4px 0 0;color:var(--muted)}
+.fresh{display:inline-block;margin-top:16px;padding:4px 12px;border-radius:14px;background:var(--yellow);color:#111;font-size:14px;font-weight:600}
+
+/* sections */
+section{padding:48px 0 0}
+section h2{margin:0 0 4px;font-size:clamp(22px,5vw,30px);line-height:1.15;letter-spacing:-.02em;font-weight:600}
+.base{margin:0 0 20px;font-size:13px;color:var(--muted)}
+
+/* left / right */
+.split{display:flex;height:64px;border-radius:14px;overflow:hidden;gap:3px}
+.split div{display:flex;align-items:center;padding:0 16px;background:var(--soft);font-weight:600;white-space:nowrap;min-width:0}
+.split div.top{background:var(--yellow);color:#111}
+.split div:last-child{justify-content:flex-end}
+.split small{font-weight:400;margin-left:6px;opacity:.7}
+
+/* horizontal bars */
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:grid;grid-template-columns:minmax(90px,30%) 1fr 64px;align-items:center;gap:12px;padding:6px 0}
+.rows .lab{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rows .track{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
+.rows .fill{height:100%;border-radius:6px;background:var(--bar);transform-origin:left;animation:grow .7s cubic-bezier(.2,.9,.3,1) both}
+.rows li.top .fill{background:var(--yellow)}
+.rows .val{text-align:right;font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted)}
+.rows li.top .val{color:var(--ink);font-weight:600}
+@keyframes grow{from{transform:scaleX(0)}}
+
+/* colours */
+.strip{display:flex;height:72px;border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.strip i{display:block;min-width:3px;background:var(--c)}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 16px;list-style:none;margin:16px 0 0;padding:0;font-size:14px}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend b{width:14px;height:14px;flex:none;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px var(--line)}
+.legend span{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* months */
+.months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:160px;margin:0;padding:0;list-style:none}
+.months li{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}
+.months .col{border-radius:5px 5px 2px 2px;background:var(--bar);min-height:2px;transform-origin:bottom;animation:rise .7s cubic-bezier(.2,.9,.3,1) both}
+.months .col.zero{background:var(--soft)}
+.months li.top .col{background:var(--yellow)}
+.months .n{font-size:11px;color:var(--muted);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.months li.top .n{color:var(--ink);font-weight:600}
+.mlabels{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:6px;font-size:11px;color:var(--muted);text-align:center}
+@keyframes rise{from{transform:scaleY(0)}}
+
+/* cities */
+ol.cities{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+ol.cities li{display:flex;align-items:baseline;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-size:18px}
+ol.cities i{width:20px;font-style:normal;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+ol.cities span{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px}
+ol.cities li.top span{color:#111;background:var(--yellow);padding:1px 10px;border-radius:12px;font-weight:600}
+
+.note{padding:48px 0;color:var(--muted)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:56px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 22px;border:1px solid var(--line);border-radius:24px;text-decoration:none;color:inherit;font-weight:500;white-space:nowrap}
+.btn.primary{background:var(--yellow);color:#111;border-color:transparent;font-weight:600}
+footer{margin:56px 0 40px;font-size:13px;color:var(--muted)}
+footer a{color:inherit;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="bar" id="bar"><div class="wrap">
+  <a class="mark" href="./" data-t="mark">Lost gloves</a>
+  <a class="pill txt" href="./"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span data-t="map">Map</span></a>
+  <button class="pill round" id="lang">RU</button>
+</div></header>
+
+<main class="wrap" id="main" aria-busy="true">
+  <div class="hero">
+    <p class="big" id="total">&nbsp;</p>
+    <p class="what" id="what"></p>
+    <p class="since" id="since"></p>
+    <span class="fresh" id="fresh" hidden></span>
+  </div>
+  <p class="note" id="note" hidden></p>
+
+  <section id="sHand" hidden><h2 id="hHand"></h2><p class="base" id="bHand"></p><div class="split" id="split"></div></section>
+  <section id="sColour" hidden><h2 id="hColour"></h2><p class="base" id="bColour"></p><div class="strip" id="strip" aria-hidden="true"></div><ul class="legend" id="legend"></ul></section>
+  <section id="sOn" hidden><h2 id="hOn"></h2><p class="base" id="bOn"></p><ul class="rows" id="rOn"></ul></section>
+  <section id="sKind" hidden><h2 id="hKind"></h2><p class="base" id="bKind"></p><ul class="rows" id="rKind"></ul></section>
+  <section id="sMonth" hidden><h2 id="hMonth"></h2><p class="base" id="bMonth"></p><ul class="months" id="months"></ul><div class="mlabels" id="mlabels" aria-hidden="true"></div></section>
+  <section id="sCity" hidden><h2 id="hCity"></h2><p class="base" id="bCity"></p><ol class="cities" id="cities"></ol></section>
+
+  <div class="cta">
+    <a class="btn primary" href="./" data-t="openMap">Open the map</a>
+    <a class="btn" href="archive.html" data-t="lostQ">Lost a glove?</a>
+  </div>
+  <footer><a href="about.html" data-t="about">About and privacy</a></footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const STR = {
+en:{
+  title:'Numbers · Lost gloves', mark:'Lost gloves', map:'Map', langBtn:'RU', langAria:'Русский',
+  openMap:'Open the map', lostQ:'Lost a glove?', about:'About and privacy',
+  what1:'glove found and pinned', whatN:'gloves found and pinned',
+  since:'In {c} since {d}.', city1:'1 city', cityN:'{n} cities', fresh:'+{n} this week',
+  none:'No gloves yet. The first one could be yours.', fail:'Couldn’t load the numbers. Check your connection and reload.',
+  base:'Of {n} gloves where it’s known.',
+  handL:'Left gloves go missing more.', handR:'Right gloves go missing more.', handEq:'Left and right, exactly even.',
+  left:'Left', right:'Right',
+  colourH:'The most common colour is {c}.', colourMultiH:'Most of them are multicoloured.',
+  onH:'Most wait {p}.', onOtherH:'Most wait somewhere unusual.',
+  kindH:'Most often: {k}.',
+  monthH:'Most finds in {m}.', monthBase:'By the month they were found, all years together.',
+  cityH:'Most finds: {c}.', cityBase:'Top places by number of gloves.',
+  on_fence:'Fence', on_branch:'Branch', on_railing:'Railing', on_bench:'Bench', on_ground:'Ground', on_wall:'Wall', on_transport:'Transport', on_other:'Elsewhere',
+  p_fence:'on a fence', p_branch:'on a branch', p_railing:'on a railing', p_bench:'on a bench', p_ground:'on the ground', p_wall:'on a wall', p_transport:'in transport',
+  k_knitted:'Knitted', k_leather:'Leather', k_mitten:'Mittens', k_ski:'Ski', k_work:'Work', k_kids:'Kids’', k_other:'Other',
+  kp_knitted:'knitted gloves', kp_leather:'leather gloves', kp_mitten:'mittens', kp_ski:'ski gloves', kp_work:'work gloves', kp_kids:'kids’ gloves', kp_other:'something else',
+  c_black:'Black', c_grey:'Grey', c_white:'White', c_beige:'Beige', c_brown:'Brown', c_red:'Red', c_pink:'Pink', c_orange:'Orange', c_yellow:'Yellow', c_green:'Green', c_blue:'Blue', c_purple:'Purple', c_multi:'Multicoloured',
+  tie:'A tie: {x}.',
+  monthsN:['January','February','March','April','May','June','July','August','September','October','November','December'],
+  months:['January','February','March','April','May','June','July','August','September','October','November','December']
+},
+ru:{
+  title:'Перчатки в цифрах · Потерянные перчатки', mark:'Потерянные перчатки', map:'Карта', langBtn:'EN', langAria:'English',
+  openMap:'Открыть карту', lostQ:'Потеряли перчатку?', about:'О проекте и приватности',
+  what1:'перчатку нашли и отметили', what2:'перчатки нашли и отметили', whatN:'перчаток нашли и отметили',
+  since:'В {c} с {d}.', city1:'1 городе', cityN:'{n} городах', fresh:'+{n} за неделю',
+  none:'Перчаток пока нет. Первая может быть вашей.', fail:'Не удалось загрузить цифры. Проверьте подключение и обновите страницу.',
+  base:'Из {n}, у которых это известно.',
+  handL:'Левые теряют чаще.', handR:'Правые теряют чаще.', handEq:'Левых и правых ровно поровну.',
+  left:'Левые', right:'Правые',
+  colourH:'Самый частый цвет: {c}.', colourMultiH:'Чаще всего они разноцветные.',
+  onH:'Чаще всего перчатки ждут {p}.', onOtherH:'Чаще всего перчатки ждут в необычных местах.',
+  kindH:'Чаще всего находят {k}.',
+  monthH:'Больше всего находок в {m}.', monthBase:'По месяцу находки, все годы вместе.',
+  cityH:'Больше всего находок: {c}.', cityBase:'Места с наибольшим числом перчаток.',
+  on_fence:'Забор', on_branch:'Ветка', on_railing:'Перила', on_bench:'Скамейка', on_ground:'Земля', on_wall:'Стена', on_transport:'Транспорт', on_other:'Другое',
+  p_fence:'на заборе', p_branch:'на ветке', p_railing:'на перилах', p_bench:'на скамейке', p_ground:'на земле', p_wall:'на стене', p_transport:'в транспорте',
+  k_knitted:'Вязаные', k_leather:'Кожаные', k_mitten:'Варежки', k_ski:'Лыжные', k_work:'Рабочие', k_kids:'Детские', k_other:'Другие',
+  kp_knitted:'вязаные перчатки', kp_leather:'кожаные перчатки', kp_mitten:'варежки', kp_ski:'лыжные перчатки', kp_work:'рабочие перчатки', kp_kids:'детские перчатки', kp_other:'что-то другое',
+  c_black:'Чёрный', c_grey:'Серый', c_white:'Белый', c_beige:'Бежевый', c_brown:'Коричневый', c_red:'Красный', c_pink:'Розовый', c_orange:'Оранжевый', c_yellow:'Жёлтый', c_green:'Зелёный', c_blue:'Синий', c_purple:'Фиолетовый', c_multi:'Разноцветный',
+  tie:'Поровну: {x}.',
+  monthsN:['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'],
+  months:['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре']
+}};
+let L = new URLSearchParams(location.search).get('lang');
+try { if (!STR[L]) L = localStorage.getItem('gm-lang'); } catch(e){}
+if (!STR[L]) L = (navigator.languages || [navigator.language]).some(l => /^ru\b/i.test(l)) ? 'ru' : 'en';
+const t = (k, v = {}) => String(STR[L][k] ?? STR.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+const locale = () => (navigator.languages || []).find(l => l.toLowerCase().startsWith(L)) || L;
+const form = (n, one, few, many) => {   // English uses one/many; Russian one/few/many
+  const r = new Intl.PluralRules(L).select(n);
+  return t(r === 'one' ? one : r === 'few' && few ? few : many, {n});
+};
+const pct = (n, of) => Math.round(n / of * 100) + '%';
+
+let mode = 'auto'; try { mode = localStorage.getItem('gm-mode') || 'auto'; } catch(e){}
+const hr = new Date().getHours();
+document.documentElement.dataset.mode = mode === 'auto' ? (hr >= 7 && hr < 19 ? 'day' : 'night') : mode;
+
+const COLOURS = {black:'#1b1b1b', grey:'#8d8d8d', white:'#f4f4f0', beige:'#d8c3a0', brown:'#7a4e2d', red:'#c8312b', pink:'#e88aa8',
+  orange:'#e8822a', yellow:'#f2c230', green:'#3f8a4f', blue:'#2f5fb3', purple:'#7a4fa0', multi:'conic-gradient(#c8312b,#f2c230,#3f8a4f,#2f5fb3,#7a4fa0,#c8312b)'};
+const MIN = 3;   // a section needs at least this many known answers before it says anything
+
+const SB_URL = 'https://wytflkbjwkwifldjjumy.supabase.co';
+const SB_KEY = 'sb_publishable_WcpvNzZSs1ht2z8uy6EM9g_897qLLl1';   // public by design
+const sb = window.supabase ? supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:false}}) : null;
+let all = null, failed = false;
+
+// count values of one field, biggest first; unknown and empty are left out
+function tally(field, skip = ['unknown']){
+  const m = new Map();
+  for (const g of all) { const v = g[field]; if (v && !skip.includes(v)) m.set(v, (m.get(v) || 0) + 1); }
+  return [...m].sort((a, b) => b[1] - a[1]);
+}
+const show = (id, on) => { $(id).hidden = !on; return on; };
+function rows(el, list, label){
+  const max = list[0][1], sum = list.reduce((s, x) => s + x[1], 0);
+  el.innerHTML = list.map(([k, n], i) => `<li class="${n === max ? 'top' : ''}"><span class="lab">${esc(label(k))}</span>`
+    + `<span class="track" aria-hidden="true"><span class="fill" style="display:block;width:${n / max * 100}%;animation-delay:${i * 50}ms"></span></span>`
+    + `<span class="val">${n} · ${pct(n, sum)}</span></li>`).join('');
+  return sum;
+}
+const leaders = list => list.filter(x => x[1] === list[0][1]).map(x => x[0]);
+const and = arr => new Intl.ListFormat(locale(), {type:'conjunction'}).format(arr);
+const tie = (list, label) => { const ks = leaders(list); return ks.length > 1 ? t('tie', {x:and(ks.map(label))}) : null; };
+const cityOf = g => (g.location_label || '').split(',').pop().trim();
+
+function render(){
+  const main = $('main');
+  if (failed) { $('total').hidden = true; $('note').hidden = false; $('note').textContent = t('fail'); main.removeAttribute('aria-busy'); return; }
+  if (!all) return;
+  main.removeAttribute('aria-busy');
+  const n = all.length;
+  $('total').textContent = n.toLocaleString(locale());
+  $('what').textContent = form(n, 'what1', 'what2', 'whatN');
+  $('note').hidden = n > 0; $('note').textContent = t('none');
+
+  const cities = new Set(all.map(cityOf).filter(Boolean));
+  const dates = all.map(g => g.discovery_date).filter(Boolean).sort();
+  $('since').hidden = !n || !dates.length;
+  if (dates.length) {
+    const d = new Date(dates[0] + 'T12:00:00').toLocaleDateString(locale(), {day:'numeric', month:'long', year:'numeric'}).replace(/\s?г\.$/, '');
+    $('since').textContent = t('since', {c:form(cities.size || 1, 'city1', null, 'cityN'), d});
+  }
+  const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+  const fresh = all.filter(g => (g.approved_at || '').slice(0, 10) >= weekAgo).length;
+  $('fresh').hidden = !fresh; $('fresh').textContent = t('fresh', {n:fresh});
+
+  // left or right
+  const hands = Object.fromEntries(tally('hand')), l = hands.left || 0, r = hands.right || 0;
+  if (show('sHand', l + r >= MIN)) {
+    $('hHand').textContent = t(l > r ? 'handL' : r > l ? 'handR' : 'handEq');
+    $('bHand').textContent = t('base', {n:l + r});
+    const part = (k, v) => `<div class="${v > (k === 'left' ? r : l) ? 'top' : ''}" style="flex:${Math.max(v, (l + r) * .12)}">${t(k)}<small>${pct(v, l + r)}</small></div>`;
+    $('split').innerHTML = part('left', l) + part('right', r);
+  }
+
+  // colour
+  const col = tally('colour').filter(([k]) => COLOURS[k]);
+  if (show('sColour', col.reduce((s, x) => s + x[1], 0) >= MIN)) {
+    const sum = col.reduce((s, x) => s + x[1], 0);
+    $('hColour').textContent = tie(col, k => t('c_' + k).toLowerCase()) || col[0][0] === 'multi' ? t('colourMultiH') : t('colourH', {c:t('c_' + col[0][0]).toLowerCase()});
+    $('bColour').textContent = t('base', {n:sum});
+    $('strip').innerHTML = col.map(([k, v]) => `<i style="--c:${COLOURS[k]};flex:${v}"></i>`).join('');
+    $('legend').innerHTML = col.map(([k, v]) => `<li><b style="--c:${COLOURS[k]}"></b>${t('c_' + k)}<span>${pct(v, sum)}</span></li>`).join('');
+  }
+
+  // found on
+  const on = tally('found_on');
+  if (show('sOn', on.reduce((s, x) => s + x[1], 0) >= MIN)) {
+    const sum = rows($('rOn'), on, k => t('on_' + k));
+    $('hOn').textContent = tie(on, k => t('on_' + k).toLowerCase()) || on[0][0] === 'other' ? t('onOtherH') : t('onH', {p:t('p_' + on[0][0])});
+    $('bOn').textContent = t('base', {n:sum});
+  }
+
+  // kind
+  const kind = tally('glove_type');
+  if (show('sKind', kind.reduce((s, x) => s + x[1], 0) >= MIN)) {
+    const sum = rows($('rKind'), kind, k => t('k_' + k));
+    $('hKind').textContent = tie(kind, k => t('k_' + k).toLowerCase()) || t('kindH', {k:t('kp_' + kind[0][0])});
+    $('bKind').textContent = t('base', {n:sum});
+  }
+
+  // month of the year
+  const m = Array(12).fill(0); dates.forEach(d => m[+d.slice(5, 7) - 1]++);
+  const top = Math.max(...m), lead = m.indexOf(top), leads = m.map((v, i) => v === top ? i : -1).filter(i => i >= 0);
+  if (show('sMonth', dates.length >= MIN)) {
+    $('hMonth').textContent = leads.length > 1 ? t('tie', {x:and(leads.map(i => STR[L].monthsN[i]))}) : t('monthH', {m:STR[L].months[lead]});
+    $('bMonth').textContent = t('monthBase');
+    const short = i => new Date(2026, i, 1).toLocaleDateString(locale(), {month:'short'}).replace('.', '');
+    $('months').innerHTML = m.map((v, i) => `<li class="${v === top ? 'top' : ''}" aria-label="${esc(short(i))}: ${v}"><span class="n">${v || ''}</span>`
+      + `<span class="col${v ? '' : ' zero'}" style="height:${v ? Math.max(4, v / top * 120) : 2}px;animation-delay:${i * 30}ms"></span></li>`).join('');
+    $('mlabels').innerHTML = m.map((_, i) => `<span>${esc(short(i))}</span>`).join('');
+  }
+
+  // places
+  const c = new Map(); all.forEach(g => { const k = cityOf(g); if (k) c.set(k, (c.get(k) || 0) + 1); });
+  const top5 = [...c].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (show('sCity', c.size >= 2)) {
+    $('hCity').textContent = tie(top5, k => k) || t('cityH', {c:top5[0][0]});
+    $('bCity').textContent = t('cityBase');
+    $('cities').innerHTML = top5.map(([k, v], i) => `<li class="${v === top5[0][1] ? 'top' : ''}"><i>${i + 1}</i>${esc(k)}<span>${v}</span></li>`).join('');
+  }
+}
+
+function translatePage(){
+  document.documentElement.lang = L; document.title = t('title');
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  const b = $('lang'); b.textContent = t('langBtn'); b.setAttribute('aria-label', t('langAria')); b.lang = L === 'en' ? 'ru' : 'en';
+}
+$('lang').onclick = () => { L = L === 'en' ? 'ru' : 'en'; try { localStorage.setItem('gm-lang', L); } catch(e){} translatePage(); render(); };
+addEventListener('scroll', () => $('bar').classList.toggle('stuck', scrollY > 4), {passive:true});
+
+async function load(){
+  try {
+    if (!sb) throw new Error('no client');
+    const {data, error} = await sb.from('public_gloves').select('id,discovery_date,location_label,colour,glove_type,found_on,hand,approved_at').limit(10000);
+    if (error) throw error;
+    all = data || [];
+  } catch(e) { failed = true; }
+  render();
+}
+translatePage(); load();
+}
+</script>
+</body>
+</html>

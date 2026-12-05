@@ -121,7 +121,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <p class="count" id="count" aria-live="polite"></p>
   <ul class="grid" id="grid"></ul>
   <div class="empty" id="empty" hidden></div>
-  <footer class="foot"><a href="about.html" data-t="about">About and privacy</a></footer>
+  <footer class="foot"><a href="stats.html" data-t="stats">Numbers</a> · <a href="about.html" data-t="about">About and privacy</a></footer>
 </main>
 
 <dialog id="one" aria-labelledby="oneTitle">
@@ -149,7 +149,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 /* ---------- language (shares the map's choice) ---------- */
 const STR = {
 en:{
-  title:'Lost a glove? · Lost gloves', mark:'Lost gloves', about:'About and privacy', map:'Map', langBtn:'RU', langAria:'Русский',
+  title:'Lost a glove? · Lost gloves', mark:'Lost gloves', about:'About and privacy', stats:'Gloves in numbers', map:'Map', langBtn:'RU', langAria:'Русский',
   h1:'Lost a glove?', lede:'These are gloves people found and pinned. Start with where you lost yours.',
   wherePh:'Where did you lose it?', nearMe:'Near me', clearPlace:'Clear place', here:'Near you',
   whenAria:'Found', any:'Any time', week:'Past week', month:'Past month', months3:'Past 3 months',
@@ -170,7 +170,7 @@ en:{
   directions:'Directions', showMap:'Show on map', close:'Close', m:'m', km:'km', away:'{d} away'
 },
 ru:{
-  title:'Потеряли перчатку? · Потерянные перчатки', mark:'Потерянные перчатки', about:'О проекте и приватности', map:'Карта', langBtn:'EN', langAria:'English',
+  title:'Потеряли перчатку? · Потерянные перчатки', mark:'Потерянные перчатки', about:'О проекте и приватности', stats:'Перчатки в цифрах', map:'Карта', langBtn:'EN', langAria:'English',
   h1:'Потеряли перчатку?', lede:'Здесь перчатки, которые нашли и отметили прохожие. Начните с места, где потеряли свою.',
   wherePh:'Где вы её потеряли?', nearMe:'Рядом', clearPlace:'Сбросить место', here:'Рядом с вами',
   whenAria:'Когда найдена', any:'За всё время', week:'За неделю', month:'За месяц', months3:'За 3 месяца',
