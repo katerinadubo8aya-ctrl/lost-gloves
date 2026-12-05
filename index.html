@@ -737,7 +737,9 @@ let draft = null, draftSource = 'tap', draftDragged = false, pendingPhoto = null
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 async function photoDate(file){
   try {
-    const t = window.exifr && (await exifr.parse(file, ['DateTimeOriginal']))?.DateTimeOriginal;
+    // the lite build can't pick single tags by name, so read the photo's EXIF block and choose from it
+    const x = window.exifr && await exifr.parse(file, {tiff:true, exif:true, gps:false, interop:false, ifd1:false});
+    const t = x && (x.DateTimeOriginal || x.CreateDate || x.DateTimeDigitized || x.ModifyDate);
     if (!(t instanceof Date) || isNaN(t)) return null;
     const d = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
     return d <= today() ? d : null;
