@@ -43,6 +43,9 @@ h1{margin:28px 0 6px;font-size:clamp(30px,7vw,48px);line-height:1.05;letter-spac
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chip{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:18px;background:transparent;font-size:14px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw .chip{width:36px;padding:0;border-radius:50%;background:var(--c)}
+.sw .chip[aria-pressed=true]{background:var(--c);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.info .det{margin:8px 0 0;font-size:14px}
 .place{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:36px;padding:0 6px 0 14px;border-radius:18px;background:var(--yellow);color:#111;font-size:14px;font-weight:500}
 .place span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .place button{width:28px;height:28px;border:0;border-radius:50%;background:transparent;font-size:18px;line-height:1}
@@ -99,7 +102,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <span class="place" id="place" hidden><span id="placeName"></span><button type="button" id="clearPlace" data-t-aria="clearPlace">×</button></span>
   </div>
   <div class="chips" id="when" role="group" data-t-aria="whenAria"></div>
-  <div class="chips" id="looks" role="group" data-t-aria="looksAria"></div>
+  <div id="looks"></div>
 
   <p class="count" id="count" aria-live="polite"></p>
   <ul class="grid" id="grid"></ul>
@@ -111,6 +114,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <div class="info">
     <h2 id="oneTitle"></h2>
     <div class="meta" id="oneMeta"></div>
+    <p class="det" id="oneDet" hidden></p>
     <p class="cap" id="oneCap" hidden></p>
     <p class="seen" id="oneSeen"></p>
     <div class="acts">
@@ -134,7 +138,11 @@ en:{
   h1:'Lost a glove?', lede:'These are gloves people found and pinned. Start with where you lost yours.',
   wherePh:'Where did you lose it?', nearMe:'Near me', clearPlace:'Clear place', here:'Near you',
   whenAria:'Found', any:'Any time', week:'Past week', month:'Past month', months3:'Past 3 months',
-  looksAria:'Looks like', left:'Left hand', right:'Right hand',
+  looksAria:'Looks like', left:'Left hand', right:'Right hand', f_hand:'Hand', f_glove_type:'Kind', f_colour:'Colour',
+  k_knitted:'Knitted', k_leather:'Leather', k_mitten:'Mitten', k_ski:'Ski', k_work:'Work', k_kids:'Kids’', k_other:'Other',
+  c_black:'Black', c_grey:'Grey', c_white:'White', c_beige:'Beige', c_brown:'Brown', c_red:'Red', c_pink:'Pink', c_orange:'Orange', c_yellow:'Yellow', c_green:'Green', c_blue:'Blue', c_purple:'Purple', c_multi:'Multicoloured',
+  d_fence:'on a fence', d_branch:'on a branch', d_railing:'on a railing', d_bench:'on a bench', d_ground:'on the ground', d_wall:'on a wall', d_transport:'in transport', d_other:'',
+  d_left:'left', d_right:'right', d_unknown:'',
   gloveN:'Glove #{n}', num:'#',
   count1:'{n} glove', countN:'{n} gloves', nearest:'nearest first', newest:'newest first',
   none:'No gloves match yet. Try a longer time, or come back: new ones are added every day.',
@@ -151,7 +159,11 @@ ru:{
   h1:'Потеряли перчатку?', lede:'Здесь перчатки, которые нашли и отметили прохожие. Начните с места, где потеряли свою.',
   wherePh:'Где вы её потеряли?', nearMe:'Рядом', clearPlace:'Сбросить место', here:'Рядом с вами',
   whenAria:'Когда найдена', any:'За всё время', week:'За неделю', month:'За месяц', months3:'За 3 месяца',
-  looksAria:'Как выглядит', left:'Левая', right:'Правая',
+  looksAria:'Как выглядит', left:'Левая', right:'Правая', f_hand:'Рука', f_glove_type:'Какая', f_colour:'Цвет',
+  k_knitted:'Вязаная', k_leather:'Кожаная', k_mitten:'Варежка', k_ski:'Лыжная', k_work:'Рабочая', k_kids:'Детская', k_other:'Другая',
+  c_black:'Чёрная', c_grey:'Серая', c_white:'Белая', c_beige:'Бежевая', c_brown:'Коричневая', c_red:'Красная', c_pink:'Розовая', c_orange:'Оранжевая', c_yellow:'Жёлтая', c_green:'Зелёная', c_blue:'Синяя', c_purple:'Фиолетовая', c_multi:'Разноцветная',
+  d_fence:'на заборе', d_branch:'на ветке', d_railing:'на перилах', d_bench:'на скамейке', d_ground:'на земле', d_wall:'на стене', d_transport:'в транспорте', d_other:'',
+  d_left:'левая', d_right:'правая', d_unknown:'',
   gloveN:'Перчатка №{n}', num:'№',
   count1:'{n} перчатка', count2:'{n} перчатки', countN:'{n} перчаток', nearest:'сначала ближайшие', newest:'сначала новые',
   none:'Пока ничего не подходит. Попробуйте период подлиннее или загляните позже: новые перчатки добавляют каждый день.',
@@ -192,7 +204,7 @@ const SB_KEY = 'sb_publishable_WcpvNzZSs1ht2z8uy6EM9g_897qLLl1';   // public by 
 const sb = window.supabase ? supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:false}}) : null;
 let all = [], loaded = false, failed = false;
 let origin = null;           // {lat, lng, name}: where they lost it
-let when = 'any', looks = null;
+let when = 'any', looks = {hand:null, glove_type:null, colour:null};
 const WHEN = {any:0, week:7, month:31, months3:92};
 
 function metres(a, b){
@@ -201,6 +213,14 @@ function metres(a, b){
   return 2*R*Math.asin(Math.sqrt(x));
 }
 const dist = m => m < 1000 ? `${Math.max(10, Math.round(m/10)*10)} ${t('m')}` : `${(m/1000).toLocaleString(L, {maximumFractionDigits:m < 10000 ? 1 : 0})} ${t('km')}`;
+const KINDS = ['knitted','leather','mitten','ski','work','kids','other'];
+const COLOURS = {black:'#1b1b1b', grey:'#8d8d8d', white:'#f4f4f0', beige:'#d8c3a0', brown:'#7a4e2d', red:'#c8312b', pink:'#e88aa8',
+  orange:'#e8822a', yellow:'#f2c230', green:'#3f8a4f', blue:'#2f5fb3', purple:'#7a4fa0', multi:'conic-gradient(#c8312b,#f2c230,#3f8a4f,#2f5fb3,#7a4fa0,#c8312b)'};
+function detailsText(g){   // "Red knitted · left · on a fence", same wording as the map
+  const look = [g.colour && COLOURS[g.colour] ? t('c_' + g.colour) : '', g.glove_type ? t('k_' + g.glove_type) : ''].filter(Boolean);
+  const what = look.length ? look.join(' ').toLowerCase().replace(/^./, c => c.toUpperCase()) : '';
+  return [what, g.hand && t('d_' + g.hand), g.found_on && t('d_' + g.found_on)].filter(Boolean).join(' · ');
+}
 const nameOf = g => g.title || t('gloveN', {n:g.id});
 function dateText(d, long){
   if (!d) return '';
@@ -224,11 +244,16 @@ async function load(){
 function renderChips(){
   $('when').innerHTML = Object.keys(WHEN).map(k => `<button type="button" class="chip" data-when="${k}" aria-pressed="${k === when}">${t(k)}</button>`).join('');
   $('when').querySelectorAll('button').forEach(b => b.onclick = () => { when = b.dataset.when; renderChips(); render(); });
-  // "looks like" filters appear only for details some gloves actually have
-  const hands = ['left','right'].filter(v => all.some(g => g.hand === v));
-  $('looks').innerHTML = hands.map(v => `<button type="button" class="chip" data-v="${v}" aria-pressed="${v === looks}">${t(v)}</button>`).join('');
-  $('looks').hidden = !hands.length;
-  $('looks').querySelectorAll('button').forEach(b => b.onclick = () => { looks = looks === b.dataset.v ? null : b.dataset.v; renderChips(); render(); });
+  // "looks like" filters: a row per detail, showing only values some gloves actually have
+  const rows = [['hand', ['left','right'], v => t(v)], ['glove_type', KINDS, v => t('k_' + v)], ['colour', Object.keys(COLOURS), v => t('c_' + v)]];
+  $('looks').innerHTML = rows.map(([k, values, label]) => {
+    const have = values.filter(v => all.some(g => g[k] === v));
+    if (!have.length) return '';
+    return `<div class="chips${k === 'colour' ? ' sw' : ''}" role="group" aria-label="${esc(t('f_' + k))}">` + have.map(v =>
+      `<button type="button" class="chip" data-k="${k}" data-v="${v}" aria-pressed="${looks[k] === v}"` +
+      (k === 'colour' ? ` style="--c:${COLOURS[v]}" aria-label="${esc(label(v))}" title="${esc(label(v))}"></button>` : `>${esc(label(v))}</button>`)).join('') + '</div>';
+  }).join('');
+  $('looks').querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; looks[k] = looks[k] === b.dataset.v ? null : b.dataset.v; renderChips(); render(); });
 }
 
 function render(){
@@ -236,7 +261,7 @@ function render(){
   if (failed) { $('count').textContent = ''; $('empty').textContent = t('loadFail'); $('empty').hidden = false; return; }
   if (!loaded) return;
   const since = WHEN[when] ? Date.now() - WHEN[when] * 864e5 : 0;
-  let list = all.filter(g => (!since || new Date(g.discovery_date + 'T23:59:59') >= since) && (!looks || g.hand === looks));
+  let list = all.filter(g => (!since || new Date(g.discovery_date + 'T23:59:59') >= since) && Object.entries(looks).every(([k, v]) => !v || g[k] === v));
   if (origin) list = list.map(g => ({...g, d:metres(origin, g)})).sort((a, b) => a.d - b.d);
   $('count').textContent = list.length ? `${plural(list.length)} · ${t(origin ? 'nearest' : 'newest')}` : '';
   if (!list.length) { $('empty').textContent = t(all.length ? 'none' : 'noneAtAll'); $('empty').hidden = false; return; }
@@ -276,6 +301,7 @@ function open(g, fromLink){
   $('oneTitle').textContent = nameOf(g);
   const d = origin ? t('away', {d:dist(metres(origin, g))}) : '';
   $('oneMeta').textContent = [g.title ? t('num') + g.id : '', g.location_label, d].filter(Boolean).join(' · ');
+  const det = detailsText(g); $('oneDet').hidden = !det; $('oneDet').textContent = det;
   $('oneCap').hidden = !g.caption; $('oneCap').textContent = g.caption ? (L === 'ru' ? `«${g.caption}»` : `“${g.caption}”`) : '';
   $('oneSeen').textContent = t('seen', {d:dateText(g.discovery_date, true)});
   // Apple devices open Apple Maps; everything else gets Google Maps, which hands off to the installed app

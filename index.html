@@ -163,6 +163,18 @@ body:has(.card.min) .side{bottom:112px}
 @media(max-width:600px){.snack{left:12px;right:12px;bottom:36px;transform:none;flex-direction:column;align-items:stretch;gap:8px;padding:12px 8px 8px;border-radius:26px}.snack p{text-align:center;white-space:normal;line-height:1.3}.ghost,.addBtn{flex:1;justify-content:center;padding:0 12px}@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}.side{bottom:140px}}
 body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display:none}
 .row[hidden]{display:none}
+.more .sub{margin:2px 0 6px;color:var(--muted);font-size:13px}
+.more .grp{margin-top:12px}
+.more .lbl{display:block;margin-bottom:6px;font-size:12px;color:var(--muted)}
+.more .chips{display:flex;flex-wrap:wrap;gap:6px}
+.more .chip{height:34px;padding:0 12px;border:1px solid var(--line);border-radius:17px;background:transparent;font-size:13px;cursor:pointer;white-space:nowrap}
+.more .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.more .sw .chip{width:34px;padding:0;border-radius:50%;background:var(--c);border-color:var(--line)}
+.more .sw .chip[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.more #moreCap{margin:14px 0 12px}
+.det{margin:6px 0 0;font-size:13px}
+.det[hidden],.moreLink[hidden]{display:none}
+.moreLink{display:block;margin-top:6px;font-size:13px}
 .choices{display:flex;flex-direction:column;gap:8px}.choices .btn{flex:none}  /* lift zoom buttons above the slim bar */
 .card .ll{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .card input{width:100%;height:44px;margin:12px 0;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;font-size:16px}
@@ -251,9 +263,21 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   <h2 id="viewTitle"></h2>
   <div class="ll" id="viewLL"></div>
   <p class="cap" id="viewCap" hidden></p>
+  <p class="det" id="viewDet" hidden></p>
+  <button type="button" class="link moreLink" id="viewMore" hidden></button>
   <p class="yours" id="viewYours" hidden><span data-t="yours"></span> <a id="viewNearby" data-t="seeNearby"></a></p>
   <div class="row"><button class="btn" id="viewEdit" hidden data-t="edit"></button><button class="btn" id="viewClose" data-t="close"></button></div>
   <p class="keyRow" id="viewKey" hidden><button type="button" class="link" id="viewKeyBtn" data-t="saveKey"></button><span data-t="keyHint"></span></p>
+</div>
+<div class="card more" id="more" hidden role="dialog" aria-labelledby="moreTitle">
+  <h2 id="moreTitle" data-t="moreTitle"></h2>
+  <p class="sub" data-t="moreSub"></p>
+  <div class="grp" role="group" aria-labelledby="gFound"><span class="lbl" id="gFound" data-t="gFound"></span><div class="chips" id="cFound"></div></div>
+  <div class="grp" role="group" aria-labelledby="gHand"><span class="lbl" id="gHand" data-t="gHand"></span><div class="chips" id="cHand"></div></div>
+  <div class="grp" role="group" aria-labelledby="gType"><span class="lbl" id="gType" data-t="gType"></span><div class="chips" id="cType"></div></div>
+  <div class="grp" role="group" aria-labelledby="gColour"><span class="lbl" id="gColour" data-t="gColour"></span><div class="chips sw" id="cColour"></div></div>
+  <input id="moreCap" maxlength="140" data-t-ph="capPh" data-t-aria="capPh">
+  <div class="row"><button class="btn" id="moreSkip" data-t="skip"></button><button class="btn primary" id="moreSave" data-t="saveDetails"></button></div>
 </div>
 <div class="toast" id="toast" hidden></div>
 <div class="toast" id="offline" hidden style="top:120px;max-width:calc(100% - 32px);text-align:center" data-t="offline"></div>
@@ -276,6 +300,15 @@ en:{
   find:'Find a place', search:'Search', zin:'Zoom in', zout:'Zoom out', locate:'Use my location',
   auto:'Auto', day:'Day', night:'Night', modeAria:'Map lighting: {m}{now}. Change', dayNow:' (day now)', nightNow:' (night now)',
   langBtn:'RU', langAria:'Русский', foundMob:'Found one', lostQ:'Lost one?', mapArea:'Map area',
+  moreTitle:'Sent! Tell us more?', moreSub:'All optional. It helps the owner recognise it.',
+  gFound:'Where was it?', gHand:'Which hand?', gType:'What kind?', gColour:'Colour', capPh:'A line about it (optional)',
+  skip:'Skip', saveDetails:'Save', detailsSaved:'Thanks! Details saved.', addDetails:'Add details', changeDetails:'Change details',
+  f_fence:'Fence', f_branch:'Branch', f_railing:'Railing', f_bench:'Bench', f_ground:'Ground', f_wall:'Wall', f_transport:'Transport', f_other:'Elsewhere',
+  h_left:'Left', h_right:'Right', h_unknown:'Can’t tell',
+  k_knitted:'Knitted', k_leather:'Leather', k_mitten:'Mitten', k_ski:'Ski', k_work:'Work', k_kids:'Kids’', k_other:'Other',
+  c_black:'Black', c_grey:'Grey', c_white:'White', c_beige:'Beige', c_brown:'Brown', c_red:'Red', c_pink:'Pink', c_orange:'Orange', c_yellow:'Yellow', c_green:'Green', c_blue:'Blue', c_purple:'Purple', c_multi:'Multicoloured',
+  d_fence:'on a fence', d_branch:'on a branch', d_railing:'on a railing', d_bench:'on a bench', d_ground:'on the ground', d_wall:'on a wall', d_transport:'in transport', d_other:'',
+  d_left:'left', d_right:'right', d_unknown:'',
   saveKey:'Save edit link', keyHint:'Lets you edit this glove from any browser. Keep it private.', keyTitle:'Lost gloves: edit link for glove #{n}',
   keyCopied:'Link copied. Keep it somewhere private.', keyAdded:'Done! You can edit this glove here now.', keyBad:'This edit link doesn’t work any more.',
   gloves1:'{n} glove', glovesN:'{n} gloves', clickZoom:'Click to zoom in', tapZoom:'Tap to zoom in', clickAll:'Click to see them all', tapAll:'Tap to see them all', more:'and more',
@@ -326,6 +359,15 @@ ru:{
   find:'Найти место', search:'Искать', zin:'Приблизить', zout:'Отдалить', locate:'Моё местоположение',
   auto:'Авто', day:'День', night:'Ночь', modeAria:'Освещение карты: {m}{now}. Сменить', dayNow:' (сейчас день)', nightNow:' (сейчас ночь)',
   langBtn:'EN', langAria:'English', foundMob:'Нашли', lostQ:'Потеряли?', mapArea:'Область карты',
+  moreTitle:'Отправлено! Расскажете подробнее?', moreSub:'Всё по желанию. Так хозяину будет проще её узнать.',
+  gFound:'Где она была?', gHand:'Какая рука?', gType:'Какая перчатка?', gColour:'Цвет', capPh:'Пара слов о ней (необязательно)',
+  skip:'Пропустить', saveDetails:'Сохранить', detailsSaved:'Спасибо! Подробности сохранены.', addDetails:'Добавить подробности', changeDetails:'Изменить подробности',
+  f_fence:'Забор', f_branch:'Ветка', f_railing:'Перила', f_bench:'Скамейка', f_ground:'Земля', f_wall:'Стена', f_transport:'Транспорт', f_other:'Другое',
+  h_left:'Левая', h_right:'Правая', h_unknown:'Не понять',
+  k_knitted:'Вязаная', k_leather:'Кожаная', k_mitten:'Варежка', k_ski:'Лыжная', k_work:'Рабочая', k_kids:'Детская', k_other:'Другая',
+  c_black:'Чёрная', c_grey:'Серая', c_white:'Белая', c_beige:'Бежевая', c_brown:'Коричневая', c_red:'Красная', c_pink:'Розовая', c_orange:'Оранжевая', c_yellow:'Жёлтая', c_green:'Зелёная', c_blue:'Синяя', c_purple:'Фиолетовая', c_multi:'Разноцветная',
+  d_fence:'на заборе', d_branch:'на ветке', d_railing:'на перилах', d_bench:'на скамейке', d_ground:'на земле', d_wall:'на стене', d_transport:'в транспорте', d_other:'',
+  d_left:'левая', d_right:'правая', d_unknown:'',
   saveKey:'Сохранить ссылку для правок', keyHint:'С ней перчатку можно изменить в любом браузере. Не показывайте её другим.', keyTitle:'Потерянные перчатки: ссылка для правки перчатки №{n}',
   keyCopied:'Ссылка скопирована. Сохраните её в надёжном месте.', keyAdded:'Готово! Теперь эту перчатку можно изменить здесь.', keyBad:'Эта ссылка для правки больше не работает.',
   gloves1:'{n} перчатка', gloves2:'{n} перчатки', glovesN:'{n} перчаток', clickZoom:'Нажмите, чтобы приблизить', tapZoom:'Нажмите, чтобы приблизить', clickAll:'Нажмите, чтобы посмотреть все', tapAll:'Нажмите, чтобы посмотреть все', more:'и не только',
@@ -375,7 +417,7 @@ ru:{
 const SRV_RU = {
   'Too many gloves from you in the last hour. Please try again later.':'Слишком много перчаток от вас за последний час. Попробуйте позже.',
   'The archive is very busy right now. Please try again later.':'Архив сейчас перегружен. Попробуйте позже.',
-  'Please add a photo.':'Добавьте фото.', 'That name is too long.':'Слишком длинное имя.',
+  'Please add a photo.':'Добавьте фото.', 'That colour isn’t on the list.':'Такого цвета нет в списке.', 'That name is too long.':'Слишком длинное имя.',
   'That photo can’t be used.':'Это фото нельзя использовать.', 'That place isn’t on the map.':'Этого места нет на карте.',
   'This glove can’t be changed.':'Эту перчатку нельзя изменить.',
   'This glove can’t be changed any more. It has already been reviewed.':'Эту перчатку уже нельзя изменить: она прошла проверку.',
@@ -503,7 +545,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
    Map padding = the card's height, so "centre" means centre of the visible strip above it. */
 let focusAt = null;   // [lng,lat] of the pin the open card is about
 function frame(zoom){
-  const c = !$('card').hidden ? $('card') : !$('view').hidden ? $('view') : null;
+  const c = ['card', 'view', 'more'].map($).find(x => !x.hidden) || null;
   const H = innerHeight;
   const bottom = c ? Math.min(H - 160, Math.max(0, H - c.getBoundingClientRect().top + 12)) : 0;
   const top = c ? Math.min(72, H - bottom - 80) : 0;
@@ -546,7 +588,7 @@ async function loadGloves(){
   if (error) return toast(t('loadFail'));
   approved = data.map(g => ({
     id:'g' + g.id, num:g.id, lat:+g.lat, lng:+g.lng, title:g.title || '',
-    caption:g.caption, label:g.location_label, date:g.discovery_date,
+    caption:g.caption, label:g.location_label, date:g.discovery_date, found_on:g.found_on, hand:g.hand, glove_type:g.glove_type, colour:g.colour,
     photo:`${SB_URL}/storage/v1/object/public/${g.photo_path}`
   }));
   if (imported && !mine.some(m => m.num === imported.num && m.token === imported.token)) {
@@ -802,7 +844,7 @@ $('del').onclick = async () => {
   if (data === 'proposed') { m.proposal = true; saveMine(); closeDraft(); rebuild(); return toast(t('removalAsked')); }
   mine = mine.filter(x => x !== m); saveMine(); closeDraft(); rebuild(); toast(t('deleted'));
 };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('card').classList.contains('min')) return setMin(false); closeDraft(); closeView(); ['ask','where'].forEach(id => $(id).hidden = true); pendingPhoto = null; $('results').innerHTML = ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('card').classList.contains('min')) return setMin(false); if (!$('more').hidden) return $('moreSkip').click(); closeDraft(); closeView(); ['ask','where'].forEach(id => $(id).hidden = true); pendingPhoto = null; $('results').innerHTML = ''; } });
 async function placeLabel(lat, lng){
   // street + neighbourhood + city, never a house number
   try {
@@ -861,7 +903,7 @@ $('save').onclick = async () => {
     if (error) throw error;
     const p = {id:'m' + data.id, num:data.id, token:data.token, sent:Date.now(), status:'pending', pending:true, lat, lng, title, label, date, photo:await thumb(draftPhoto).catch(() => null)};
     mine.push(p); saveMine(); rebuild();
-    closeDraft(); openView(p); toast(t('sentThanks'));
+    closeDraft(); openMore(p, true);
   } catch(err) {
     if (err && err.fake) { closeDraft(); toast(t('thanks')); }
     else {
@@ -952,6 +994,8 @@ function openView(p){
   $('viewBadge').textContent = t(p.pending ? 'waiting' : 'changesWaiting');
   $('viewBadge').hidden = !(p.pending || k?.proposal);
   $('viewEdit').hidden = !k; $('viewKey').hidden = !k;
+  const det = detailsText(p); $('viewDet').hidden = !det; $('viewDet').textContent = det;
+  $('viewMore').hidden = !(k && k.status === 'pending'); $('viewMore').textContent = t(det || p.caption ? 'changeDetails' : 'addDetails');
   $('viewTitle').textContent = nameOf(p);
   $('viewLL').textContent = [p.num && p.title ? t('num') + p.num : '', p.label, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
   $('viewYours').hidden = !!(p.pending || k); $('viewNearby').href = nearHref(p.lat, p.lng);
@@ -967,8 +1011,55 @@ $('viewEdit').onclick = () => { const p = pins.find(x => x.id === selected), k =
 
 $('cardName').addEventListener('keydown', e => { if (e.key === 'Enter') $('save').click(); });
 
+/* ---------- Tell us more: optional details after sending ---------- */
+const FOUND = ['fence','branch','railing','bench','ground','wall','transport','other'];
+const HANDS = ['left','right','unknown'];
+const KINDS = ['knitted','leather','mitten','ski','work','kids','other'];
+const COLOURS = {black:'#1b1b1b', grey:'#8d8d8d', white:'#f4f4f0', beige:'#d8c3a0', brown:'#7a4e2d', red:'#c8312b', pink:'#e88aa8',
+  orange:'#e8822a', yellow:'#f2c230', green:'#3f8a4f', blue:'#2f5fb3', purple:'#7a4fa0', multi:'conic-gradient(#c8312b,#f2c230,#3f8a4f,#2f5fb3,#7a4fa0,#c8312b)'};
+// "Red knitted mitten · left · on a fence"
+function detailsText(p){
+  const look = [p.colour && COLOURS[p.colour] ? t('c_' + p.colour) : '', p.glove_type ? t('k_' + p.glove_type) : ''].filter(Boolean);
+  const what = look.length ? look.join(' ').toLowerCase().replace(/^./, c => c.toUpperCase()) : '';
+  return [what, p.hand && t('d_' + p.hand), p.found_on && t('d_' + p.found_on)].filter(Boolean).join(' · ');
+}
+let moreFor = null, moreFresh = false, picked = {};
+function chips(box, key, values, label){
+  $(box).innerHTML = values.map(v => `<button type="button" class="chip" data-v="${v}" aria-pressed="${picked[key] === v}"` +
+    (key === 'colour' ? ` style="--c:${COLOURS[v]}" aria-label="${esc(t(label + v))}" title="${esc(t(label + v))}">` : `>${esc(t(label + v))}`) + '</button>').join('');
+  $(box).querySelectorAll('.chip').forEach(b => b.onclick = () => {   // one choice per row; tap again to clear
+    picked[key] = picked[key] === b.dataset.v ? null : b.dataset.v;
+    $(box).querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === picked[key]));
+  });
+}
+function openMore(p, justSent){
+  moreFor = p; moreFresh = justSent; picked = {found_on:p.found_on || null, hand:p.hand || null, glove_type:p.glove_type || null, colour:p.colour || null};
+  closeView(); selected = p.id; renderPins();
+  $('moreTitle').textContent = t(justSent ? 'moreTitle' : 'changeDetails');
+  chips('cFound', 'found_on', FOUND, 'f_'); chips('cHand', 'hand', HANDS, 'h_'); chips('cType', 'glove_type', KINDS, 'k_'); chips('cColour', 'colour', Object.keys(COLOURS), 'c_');
+  $('moreCap').value = p.caption || '';
+  $('more').hidden = false; $('more').scrollTop = 0;
+  focusAt = [p.lng, p.lat]; frame();
+  $('more').querySelector('.chip').focus({preventScroll:true});
+}
+function closeMore(){ $('more').hidden = true; const p = moreFor; moreFor = null; selected = null; if (p) openView(p); }
+$('moreSkip').onclick = () => { const fresh = moreFresh; closeMore(); if (fresh) toast(t('sentThanks')); };
+$('moreSave').onclick = async () => {
+  const p = moreFor, k = p && keyOf(p); if (!k) return closeMore();
+  const caption = $('moreCap').value.trim();
+  $('moreSave').disabled = true;
+  const {error} = await sb.rpc('add_glove_details', {p_id:k.num, p_token:k.token, p_found_on:picked.found_on, p_hand:picked.hand,
+    p_glove_type:picked.glove_type, p_colour:picked.colour, p_caption:caption});
+  $('moreSave').disabled = false;
+  if (error) return toast(error.code === 'P0001' ? srv(error.message) : t('saveFail'));
+  Object.assign(k, picked, {caption}); if (p !== k) Object.assign(p, picked, {caption});
+  saveMine(); closeMore(); toast(t('detailsSaved'));
+};
+$('moreCap').addEventListener('keydown', e => { if (e.key === 'Enter') $('moreSave').click(); });
+$('viewMore').onclick = () => { const p = pins.find(x => x.id === selected); if (p) openMore(p, false); };
+
 const cardRO = new ResizeObserver(reframe);
-cardRO.observe($('card')); cardRO.observe($('view'));
+cardRO.observe($('card')); cardRO.observe($('view')); cardRO.observe($('more'));
 addEventListener('resize', reframe);
 
 /* ---------- my location ---------- */

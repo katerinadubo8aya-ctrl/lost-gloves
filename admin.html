@@ -32,7 +32,7 @@ header h1{font-size:20px;margin:0 auto 0 0}
 .meta{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .meta a{color:inherit}
 label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
-label.f input,label.f textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;font-size:15px}
+label.f input,label.f textarea,label.f select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;font-size:15px}
 label.f textarea{resize:vertical;min-height:54px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
@@ -131,6 +131,14 @@ async function counts(){
     sb.from('gloves').select('id', {count:'exact', head:true}).eq('status', 'approved').not('proposed', 'is', null)]);
   $('nPending').textContent = a.count || ''; $('nChanges').textContent = b.count || '';
 }
+// the sender's details, as chosen on the map
+const CHOICES = {
+  colour:['black','grey','white','beige','brown','red','pink','orange','yellow','green','blue','purple','multi'],
+  found_on:['fence','branch','railing','bench','ground','wall','transport','other'],
+  hand:['left','right','unknown'], glove_type:['knitted','leather','mitten','ski','work','kids','other']};
+const pick = (k, label, v) => `<label class="f">${label}<select data-k="${k}"><option value="">(none)</option>${
+  CHOICES[k].map(o => `<option value="${o}"${o === v ? ' selected' : ''}>${o}</option>`).join('')}${
+  v && !CHOICES[k].includes(v) ? `<option value="${esc(v)}" selected>${esc(v)}</option>` : ''}</select></label>`;
 const FIELDS = [['title','Name'],['discovery_date','Found on'],['location_label','Place'],['position','Pin']];
 async function renderChanges(){
   const urls = await Promise.all(rows.map(async r => [await photoUrl(r.photo_path), r.proposed.photo_path ? await photoUrl(r.proposed.photo_path) : null]));
@@ -178,8 +186,10 @@ async function load(){
           : `<label class="f">${l}<input data-k="${k}" maxlength="${max}" value="${esc(r[k])}"></label>`).join('')}
         <div class="two">
           <label class="f">Found on<input type="date" data-k="discovery_date" value="${esc(r.discovery_date)}"></label>
-          <label class="f">Colour<input data-k="colour" maxlength="30" value="${esc(r.colour)}"></label>
+          ${pick('colour', 'Colour', r.colour)}
         </div>
+        <div class="two">${pick('found_on', 'Found on', r.found_on)}${pick('hand', 'Hand', r.hand)}</div>
+        <div class="two">${pick('glove_type', 'Kind', r.glove_type)}<span></span></div>
         <div class="acts">${
           tab === 'pending' ? '<button class="btn yes" data-a="approve">Approve</button><button class="btn no" data-a="reject">Reject</button><button class="btn" data-a="save">Save</button>'
           : tab === 'approved' ? '<button class="btn" data-a="save">Save</button><button class="btn" data-a="unpublish">Unpublish</button>'
