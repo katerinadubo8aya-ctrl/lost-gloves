@@ -330,24 +330,34 @@ grant execute on function public.my_gloves(bigint[], text[]) to anon, authentica
 grant execute on function public.edit_my_glove(bigint, text, text, date, double precision, double precision, text, text) to anon, authenticated;
 grant execute on function public.withdraw_my_glove(bigint, text) to anon, authenticated;
 
--- ===== 006: Telegram alerts for the moderator =====
+-- ===== 006: moderator alerts (Telegram and/or email) =====
 
 create extension if not exists pg_net;   -- lets the database make web requests
 
 -- Sends one plain-text message. Never fails a submission: problems become a warning in the logs.
 create or replace function public.notify_moderator(msg text)
 returns void language plpgsql security definer set search_path = public as $$
-declare tok text; chat text;
+declare
+  s jsonb := (select coalesce(jsonb_object_agg(name, decrypted_secret), '{}') from vault.decrypted_secrets
+              where name in ('tg_bot_token', 'tg_chat_id', 'resend_api_key', 'moderator_email'));
 begin
-  select decrypted_secret into tok from vault.decrypted_secrets where name = 'tg_bot_token';
-  select decrypted_secret into chat from vault.decrypted_secrets where name = 'tg_chat_id';
-  if tok is null or chat is null then return; end if;
-  perform net.http_post(
-    url := 'https://api.telegram.org/bot' || tok || '/sendMessage',
-    body := jsonb_build_object('chat_id', chat, 'text', left(msg, 1000), 'disable_web_page_preview', true),
-    headers := '{"Content-Type": "application/json"}'::jsonb);
+  -- Telegram, if its bot token and chat id are saved
+  if s ? 'tg_bot_token' and s ? 'tg_chat_id' then
+    perform net.http_post(
+      url := 'https://api.telegram.org/bot' || (s->>'tg_bot_token') || '/sendMessage',
+      body := jsonb_build_object('chat_id', s->>'tg_chat_id', 'text', left(msg, 1000), 'disable_web_page_preview', true),
+      headers := '{"Content-Type": "application/json"}'::jsonb);
+  end if;
+  -- Email through Resend, if its key and the moderator's address are saved; the first line is the subject
+  if s ? 'resend_api_key' and s ? 'moderator_email' then
+    perform net.http_post(
+      url := 'https://api.resend.com/emails',
+      body := jsonb_build_object('from', 'Lost gloves <onboarding@resend.dev>', 'to', s->>'moderator_email',
+                                 'subject', split_part(msg, E'\n', 1), 'text', left(msg, 2000)),
+      headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || (s->>'resend_api_key')));
+  end if;
 exception when others then
-  raise warning 'notify_moderator: %', sqlerrm;
+  raise warning 'notify_moderator: %', sqlerrm;   -- never block a submission
 end $$;
 revoke execute on function public.notify_moderator(text) from public, anon, authenticated;
 
