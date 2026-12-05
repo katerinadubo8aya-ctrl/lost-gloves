@@ -13,7 +13,8 @@
 @media (prefers-color-scheme:dark){:root{--bg:#0a0a0a;--card:#161616;--ink:#f2f2f2;--muted:#8a8a8a;--line:rgba(255,255,255,.14);--red:#ff7a6e;--green:#6fcf97}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
+:root{color-scheme:light dark}   /* native date pickers and dropdown menus follow day/night */
 :focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
 .wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:20px}
@@ -32,7 +33,12 @@ header h1{font-size:20px;margin:0 auto 0 0}
 .meta{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .meta a{color:inherit}
 label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
-label.f input,label.f textarea,label.f select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;font-size:15px}
+label.f input,label.f textarea,label.f select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font-size:15px}
+label.f input,label.f select{height:42px}
+label.f select{appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238a8a8a' stroke-width='1.6' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E") no-repeat right 10px center}
+label.f select:has(option[value='']:checked){color:var(--muted)}   /* still to fill: quieter, so the filled ones stand out */
+label.f select option{color:var(--ink);background:var(--card)}
+label.f select:hover,label.f input:hover{border-color:color-mix(in srgb,var(--ink) 35%,transparent)}
 label.f textarea{resize:vertical;min-height:54px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
@@ -140,7 +146,7 @@ const CHOICES = {
 const pick = (k, label, v) => `<label class="f">${label}<select data-k="${k}"><option value="">(none)</option>${
   CHOICES[k].map(o => `<option value="${o}"${o === v ? ' selected' : ''}>${o}</option>`).join('')}${
   v && !CHOICES[k].includes(v) ? `<option value="${esc(v)}" selected>${esc(v)}</option>` : ''}</select></label>`;
-const FIELDS = [['title','Name'],['discovery_date','Found on'],['location_label','Place'],['position','Pin']];
+const FIELDS = [['title','Name'],['discovery_date','Date found'],['location_label','Place'],['position','Pin']];
 async function renderChanges(){
   const urls = await Promise.all(rows.map(async r => [await photoUrl(r.photo_path), r.proposed.photo_path ? await photoUrl(r.proposed.photo_path) : null]));
   $('list').innerHTML = '<div class="grid">' + rows.map((r, i) => {
@@ -186,11 +192,11 @@ async function load(){
           ? `<label class="f">${l}<textarea data-k="${k}" maxlength="${max}">${esc(r[k])}</textarea></label>`
           : `<label class="f">${l}<input data-k="${k}" maxlength="${max}" value="${esc(r[k])}"></label>`).join('')}
         <div class="two">
-          <label class="f">Found on<input type="date" data-k="discovery_date" value="${esc(r.discovery_date)}"></label>
+          <label class="f">Date found<input type="date" data-k="discovery_date" value="${esc(r.discovery_date)}"></label>
           ${pick('colour', 'Colour', r.colour)}
         </div>
-        <div class="two">${pick('found_on', 'Found on', r.found_on)}${pick('hand', 'Hand', r.hand)}</div>
-        <div class="two">${pick('glove_type', 'Kind', r.glove_type)}<span></span></div>
+        <div class="two">${pick('glove_type', 'Kind', r.glove_type)}${pick('hand', 'Hand', r.hand)}</div>
+        <div class="two">${pick('found_on', 'Where it was', r.found_on)}<span></span></div>
         <div class="acts">${
           tab === 'pending' ? '<button class="btn yes" data-a="approve">Approve</button><button class="btn no" data-a="reject">Reject</button><button class="btn" data-a="save">Save</button>'
           : tab === 'approved' ? '<button class="btn" data-a="save">Save</button><button class="btn" data-a="unpublish">Unpublish</button>'
