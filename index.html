@@ -44,7 +44,7 @@ button,input{font:inherit;color:inherit}
 /* chrome */
 .top{position:fixed;top:16px;left:16px;right:16px;display:flex;gap:10px;align-items:flex-start;z-index:5;pointer-events:none}
 .top>*{pointer-events:auto}
-.mark{font-weight:600;letter-spacing:.02em;padding:11px 0;margin-right:auto;white-space:nowrap}
+.mark{color:inherit;text-decoration:none;font-weight:600;letter-spacing:.02em;padding:11px 0;margin-right:auto;white-space:nowrap}
 .search{position:relative;width:min(360px,100%)}
 .search input{width:100%;height:44px;padding:0 44px 0 14px;border:1px solid var(--line);border-radius:22px;background:var(--panel);backdrop-filter:blur(10px);font-size:16px}
 .search input::placeholder{color:var(--muted)}
@@ -60,6 +60,7 @@ body:has(.results:not(:empty)) .coords{visibility:hidden}
 
 .side{transition:bottom .25s;position:fixed;right:16px;bottom:44px;display:flex;flex-direction:column;gap:8px;z-index:5}
 .ctl{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--panel);backdrop-filter:blur(10px);cursor:pointer;display:grid;place-items:center;font-size:20px;line-height:1}
+a.ctl{color:inherit;text-decoration:none}
 .ctl svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6}
 .mode{font-size:11px;font-weight:600;width:44px}
 
@@ -203,7 +204,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 <div id="map" role="application" data-t-aria="mapAria"></div>
 
 <div class="top">
-  <div class="mark" data-t="mark">Lost gloves</div>
+  <a class="mark" href="about.html" data-t="mark">Lost gloves</a>
   <form class="search" id="searchForm" role="search">
     <input id="q" type="search" data-t-ph="find" data-t-aria="find" autocomplete="off">
     <button data-t-aria="search"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button>
@@ -217,6 +218,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   <button class="ctl" id="locate" data-t-aria="locate"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
   <button class="ctl mode" id="mode">Auto</button>
   <button class="ctl mode" id="lang">RU</button>
+  <a class="ctl" id="about" href="about.html" data-t-aria="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></a>
 </div>
 
 <div class="coords" id="coords"></div>
@@ -309,7 +311,7 @@ const fmt = n => n.toFixed(6);
 /* ---------- language: English / Russian («вы») ---------- */
 const STR = {
 en:{
-  title:'Lost gloves', mark:'Lost gloves', mapAria:'Map. Click or press Enter to place a pin at the centre.',
+  title:'Lost gloves', mark:'Lost gloves', about:'About', mapAria:'Map. Click or press Enter to place a pin at the centre.',
   find:'Find a place', search:'Search', zin:'Zoom in', zout:'Zoom out', locate:'Use my location',
   auto:'Auto', day:'Day', night:'Night', modeAria:'Map lighting: {m}{now}. Change', dayNow:' (day now)', nightNow:' (night now)',
   langBtn:'RU', langAria:'Русский', foundMob:'Found one', lostQ:'Lost one?', mapArea:'Map area',
@@ -368,7 +370,7 @@ en:{
   searchNA:'Search is unavailable right now. You can still click the map.', today:'Today', yesterday:'Yesterday'
 },
 ru:{
-  title:'Потерянные перчатки', mark:'Потерянные перчатки', mapAria:'Карта. Нажмите на карту или Enter, чтобы поставить метку в центре.',
+  title:'Потерянные перчатки', mark:'Потерянные перчатки', about:'О проекте', mapAria:'Карта. Нажмите на карту или Enter, чтобы поставить метку в центре.',
   find:'Найти место', search:'Искать', zin:'Приблизить', zout:'Отдалить', locate:'Моё местоположение',
   auto:'Авто', day:'День', night:'Ночь', modeAria:'Освещение карты: {m}{now}. Сменить', dayNow:' (сейчас день)', nightNow:' (сейчас ночь)',
   langBtn:'EN', langAria:'English', foundMob:'Нашли', lostQ:'Потеряли?', mapArea:'Область карты',

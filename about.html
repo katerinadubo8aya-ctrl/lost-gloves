@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About · Lost gloves</title>
+<meta name="description" content="Карта одиноких перчаток, найденных на улицах. Как это работает и что мы храним.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Потерянные перчатки">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://katerinadubo8aya-ctrl.github.io/lost-gloves/about.html">
+<meta property="og:title" content="О проекте · Потерянные перчатки">
+<meta property="og:description" content="Карта одиноких перчаток, найденных на улицах. Как это работает и что мы храним.">
+<meta property="og:image" content="https://katerinadubo8aya-ctrl.github.io/lost-gloves/og/map.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Потерянные перчатки">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* About: a quiet reading page. Long copy lives in two <article>s, one per language. */
+:root{--yellow:#ffd400;--bg:#f1f1ee;--ink:#111;--muted:#77776f;--panel:#fff;--line:rgba(0,0,0,.12);--soft:rgba(0,0,0,.05)}
+html[data-mode=night]{--bg:#0a0a0a;--ink:#f2f2f2;--muted:#8a8a8a;--panel:#151515;--line:rgba(255,255,255,.14);--soft:rgba(255,255,255,.06)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.wrap{max-width:680px;margin:0 auto;padding:0 20px}
+
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid transparent;transition:border-color .2s}
+.bar.stuck{border-bottom-color:var(--line)}
+.bar .wrap{max-width:1120px;display:flex;align-items:center;gap:10px;height:64px;padding:0 16px}
+.mark{font-weight:600;margin-right:auto;white-space:nowrap;color:inherit;text-decoration:none}
+.pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:1px solid var(--line);border-radius:20px;background:transparent;text-decoration:none;color:inherit;font-size:14px;font-weight:500;white-space:nowrap}
+.pill svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}
+.round{width:40px;padding:0;justify-content:center;font-size:11px;font-weight:600}
+@media(max-width:420px){.pill.txt span{display:none}.pill.txt{width:40px;padding:0;justify-content:center}}
+
+h1{margin:40px 0 12px;font-size:clamp(34px,8vw,56px);line-height:1.04;letter-spacing:-.025em;font-weight:600}
+.lede{margin:0 0 8px;font-size:clamp(18px,3.6vw,21px);line-height:1.45}
+h2{margin:56px 0 16px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+p{margin:0 0 14px}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+
+/* steps */
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:0 0 22px 52px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:-2px;width:32px;height:32px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600}
+ol.steps li b{display:block;font-weight:600}
+ol.steps li span{color:var(--muted)}
+
+/* privacy facts: what / how, two columns on wide screens */
+dl{margin:0;border-top:1px solid var(--line)}
+dl div{padding:16px 0;border-bottom:1px solid var(--line)}
+dt{font-weight:600;margin-bottom:2px}
+dd{margin:0;color:var(--muted)}
+@media(min-width:640px){dl div{display:grid;grid-template-columns:200px 1fr;gap:24px}dt{margin:0}}
+
+.quote{margin:0;padding:22px 24px;border-radius:16px;background:var(--panel);font-size:19px;line-height:1.45;letter-spacing:-.01em}
+.quote small{display:block;margin-top:8px;font-size:14px;color:var(--muted);letter-spacing:0}
+
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:56px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 22px;border:1px solid var(--line);border-radius:24px;text-decoration:none;font-weight:500;white-space:nowrap}
+.btn.primary{background:var(--yellow);color:#111;border-color:transparent;font-weight:600}
+footer{margin:64px 0 40px;font-size:13px;color:var(--muted)}
+footer p{margin:0 0 6px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar" id="bar"><div class="wrap">
+  <a class="mark" href="./" data-t="mark">Lost gloves</a>
+  <a class="pill txt" href="./"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span data-t="map">Map</span></a>
+  <button class="pill round" id="lang">RU</button>
+</div></header>
+
+<main class="wrap">
+
+<article lang="ru" id="ru" hidden>
+  <h1>У каждой перчатки есть пара.</h1>
+  <p class="lede">Это карта одиноких перчаток, которые нашли на улицах. Прохожие фотографируют находку и отмечают место. Тот, кто потерял, ищет свою по месту и дате.</p>
+
+  <h2>Как это работает</h2>
+  <ol class="steps">
+    <li><b>Нашли перчатку</b><span>Сфотографируйте её как есть, на заборе, ветке или скамейке. Саму перчатку лучше оставить на месте, повыше и на виду.</span></li>
+    <li><b>Отметьте место</b><span>Метка ставится там, где вы стоите, или там, где вы нажали на карте. Дату находки мы возьмём из фото.</span></li>
+    <li><b>Мы проверим</b><span>Каждую находку смотрит модератор. До проверки её видите только вы.</span></li>
+    <li><b>Хозяин найдёт</b><span>В архиве перчатки можно отфильтровать по месту, дате, руке, виду и цвету и проложить к ним маршрут.</span></li>
+  </ol>
+
+  <h2>Фотографии</h2>
+  <p class="quote">Мы не ретушируем, не кадрируем и не украшаем снимки. Перчатки остаются такими, какими их нашли.<small>Пожалуйста, не снимайте людей, лица и номера машин. Такие фото мы не публикуем.</small></p>
+
+  <h2>Что мы храним</h2>
+  <dl>
+    <div><dt>Аккаунт</dt><dd>Его нет. Ни регистрации, ни почты, ни телефона.</dd></div>
+    <div><dt>Фото</dt><dd>Ваш браузер уменьшает снимок до 1200 пикселей перед отправкой. При этом из файла исчезают скрытые данные камеры, включая координаты съёмки. Дату съёмки мы читаем только чтобы подставить дату находки.</dd></div>
+    <div><dt>Место</dt><dd>На сайте показываем с точностью около 20 метров.</dd></div>
+    <div><dt>Адрес в сети</dt><dd>Храним только в необратимо зашифрованном виде, чтобы ограничить спам, и стираем через 7 дней.</dd></div>
+    <div><dt>Приватная ссылка</dt><dd>Ссылка для изменения находки хранится только у вас. У нас лежит её зашифрованный отпечаток, по которому её нельзя восстановить.</dd></div>
+    <div><dt>Ваш браузер</dt><dd>Запоминает язык, дневной или ночной режим и ваши отправки. Рекламы, счётчиков и отслеживания нет.</dd></div>
+    <div><dt>Другие сервисы</dt><dd>Карта: OpenFreeMap. Поиск мест: Photon и Nominatim. Данные и фото: Supabase. Шрифт: Google Fonts. Они видят обычные технические данные запроса, как любой сайт.</dd></div>
+    <div><dt>Удаление</dt><dd>Непроверенную находку можно удалить сразу из её карточки. Для опубликованной откройте приватную ссылку и попросите удалить, модератор уберёт её.</dd></div>
+  </dl>
+
+  <div class="cta">
+    <a class="btn primary" href="./">Открыть карту</a>
+    <a class="btn" href="archive.html">Потеряли перчатку?</a>
+  </div>
+
+  <footer>
+    <p>Картографические данные © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">участники OpenStreetMap</a>.</p>
+  </footer>
+</article>
+
+<article lang="en" id="en" hidden>
+  <h1>Every glove has a pair.</h1>
+  <p class="lede">This is a map of single gloves found in the street. Passers-by photograph what they find and mark the spot. Whoever lost one looks for it by place and date.</p>
+
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><b>Find a glove</b><span>Photograph it as it is, on a fence, a branch or a bench. Best to leave the glove where it was, higher up and in sight.</span></li>
+    <li><b>Mark the spot</b><span>The pin goes where you stand, or where you tap on the map. We take the date from the photo.</span></li>
+    <li><b>We check it</b><span>A moderator looks at every find. Until then, only you can see it.</span></li>
+    <li><b>The owner finds it</b><span>In the archive, gloves can be filtered by place, date, hand, kind and colour, with directions to each.</span></li>
+  </ol>
+
+  <h2>Photos</h2>
+  <p class="quote">We don’t retouch, crop or prettify the photos. The gloves stay exactly as they were found.<small>Please don’t photograph people, faces or number plates. We don’t publish those.</small></p>
+
+  <h2>What we keep</h2>
+  <dl>
+    <div><dt>Account</dt><dd>There isn’t one. No sign-up, no email, no phone number.</dd></div>
+    <div><dt>Photo</dt><dd>Your browser shrinks it to 1200 pixels before sending. That also strips the camera’s hidden data, including where it was taken. We read the date it was taken only to fill in the date found.</dd></div>
+    <div><dt>Place</dt><dd>Shown on the site to within about 20 metres.</dd></div>
+    <div><dt>Network address</dt><dd>Kept only as a one-way scrambled code, to stop spam, and erased after 7 days.</dd></div>
+    <div><dt>Private link</dt><dd>The link for editing your find stays with you. We keep only a scrambled fingerprint of it, which can’t be turned back into the link.</dd></div>
+    <div><dt>Your browser</dt><dd>Remembers your language, day or night mode and your own finds. No ads, no analytics, no tracking.</dd></div>
+    <div><dt>Other services</dt><dd>Map: OpenFreeMap. Place search: Photon and Nominatim. Data and photos: Supabase. Font: Google Fonts. They see the usual technical details of a request, like any website.</dd></div>
+    <div><dt>Removal</dt><dd>A find that isn’t checked yet can be deleted straight from its card. For a published one, open your private link and ask to remove it; the moderator will take it down.</dd></div>
+  </dl>
+
+  <div class="cta">
+    <a class="btn primary" href="./">Open the map</a>
+    <a class="btn" href="archive.html">Lost a glove?</a>
+  </div>
+
+  <footer>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+  </footer>
+</article>
+
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const STR = {
+  en:{title:'About · Lost gloves', mark:'Lost gloves', map:'Map', langBtn:'RU', langAria:'Русский'},
+  ru:{title:'О проекте · Потерянные перчатки', mark:'Потерянные перчатки', map:'Карта', langBtn:'EN', langAria:'English'}
+};
+let L = new URLSearchParams(location.search).get('lang');
+try { if (!STR[L]) L = localStorage.getItem('gm-lang'); } catch(e){}
+if (!STR[L]) L = (navigator.languages || [navigator.language]).some(l => /^ru\b/i.test(l)) ? 'ru' : 'en';
+function apply(){
+  document.documentElement.lang = L; document.title = STR[L].title;
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = STR[L][el.dataset.t]);
+  $('ru').hidden = L !== 'ru'; $('en').hidden = L !== 'en';
+  const b = $('lang'); b.textContent = STR[L].langBtn; b.setAttribute('aria-label', STR[L].langAria); b.lang = L === 'en' ? 'ru' : 'en';
+}
+$('lang').onclick = () => { L = L === 'en' ? 'ru' : 'en'; try { localStorage.setItem('gm-lang', L); } catch(e){} apply(); };
+let mode = 'auto'; try { mode = localStorage.getItem('gm-mode') || 'auto'; } catch(e){}
+const h = new Date().getHours();
+document.documentElement.dataset.mode = mode === 'auto' ? (h >= 7 && h < 19 ? 'day' : 'night') : mode;
+addEventListener('scroll', () => $('bar').classList.toggle('stuck', scrollY > 4), {passive:true});
+apply();
+}
+</script>
+</body>
+</html>
