@@ -46,6 +46,13 @@ button{-webkit-tap-highlight-color:transparent;cursor:pointer}
 .tile .cap b{display:block;color:var(--ink);font-weight:600}
 @media(hover:hover){.tile:hover .cap,.tile:focus-visible .cap{opacity:1}}
 .tile:focus-visible{outline:none}.tile:focus-visible .ph{outline:2px solid var(--yellow);outline-offset:3px}
+/* speech bubbles: one glove at a time says something */
+.tile.talking{z-index:3}
+.say{position:absolute;left:calc(var(--tw) - 30px);top:-26px;width:max-content;max-width:150px;padding:8px 12px;border-radius:18px;background:var(--yellow);color:#111;font-size:13px;font-weight:600;line-height:1.2;letter-spacing:-.005em;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.14);transform-origin:14px 100%;animation:say-in .5s cubic-bezier(.3,1.6,.5,1) both}
+.say::after{content:'';position:absolute;left:10px;bottom:-7px;border:8px solid transparent;border-bottom:0;border-top-color:var(--yellow);transform:skewX(-25deg)}
+.say.bye{animation:say-out .25s ease-in both}
+@keyframes say-in{from{opacity:0;transform:scale(.3) translateY(8px)}}
+@keyframes say-out{to{opacity:0;transform:scale(.85) translateY(-4px)}}
 .msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 40px));text-align:center;color:var(--muted)}
 
 /* the glass bar */
@@ -482,6 +489,45 @@ addEventListener('resize', () => {
   }, 150);
 });
 
+/* ---------- the gloves talk: one bubble at a time, on a glove in view, with an uneven pause between ---------- */
+const SAY = {
+  en:['I’m here!', 'Anyone?', 'Waiting for my hand.', 'Not cold. Mostly.', 'Take me home?', 'I’m not lost. I’m exploring.', 'Pair, where are you?', 'I miss the pocket.',
+      'Nice view from here.', 'This is my street now.', 'Wave at me.', 'Don’t stare.', 'Recognise me?', 'Just chillin’.', 'Pick me!', 'Still waiting.'],
+  ru:['Я тут!', 'Кто-нибудь?', 'Жду свою руку.', 'Мне не холодно. Почти.', 'Заберёте меня?', 'Я не потерялась. Я гуляю.', 'Пара, ау!', 'Скучаю по карману.',
+      'Тут неплохой вид.', 'Это теперь моя улица.', 'Помашите мне.', 'Не смотрите так.', 'Узнаёте меня?', 'Просто отдыхаю.', 'Выберите меня!', 'Всё ещё жду.']
+};
+const SAY_ABOUT = {   // sometimes a line that fits the glove
+  en:{fence:'Hanging in there.', branch:'I live in a tree now.', ground:'A little help?', bench:'Have a seat.', railing:'Holding on.', transport:'Missed my stop.',
+      left:'Looking for my right.', right:'Where’s my left?', mitten:'Fingers? Never heard of them.', kids:'Mum’s going to be cross.', leather:'Still looking sharp.', ski:'Wrong slope.'},
+  ru:{fence:'Вишу, держусь.', branch:'Теперь живу на дереве.', ground:'Поднимите меня?', bench:'Присаживайтесь.', railing:'Держусь за перила.', transport:'Проехала свою остановку.',
+      left:'Ищу правую.', right:'Где моя левая?', mitten:'Пальцы? Не слышала.', kids:'Мама будет ругаться.', leather:'Всё ещё при параде.', ski:'Не тот склон.'}
+};
+let talkT = 0, talker = null, deck = [];
+function lineFor(g){
+  const fit = [g.found_on, g.hand, g.glove_type].map(k => SAY_ABOUT[L][k]).filter(Boolean);
+  if (fit.length && Math.random() < .5) return fit[Math.floor(Math.random() * fit.length)];
+  if (!deck.length) deck = SAY[L].slice().sort(() => Math.random() - .5);
+  return deck.pop();
+}
+function talkLater(ms){ clearTimeout(talkT); talkT = setTimeout(talk, ms); }
+function talk(){
+  if (!tiles.length || drag || document.hidden || !$('view').hidden || !$('sheet').hidden) return talkLater(2000);
+  const W = innerWidth, H = innerHeight;
+  const seen = tiles.filter(tl => { const p = screenPos(tl); return tl !== talker && p.x > 16 && p.x < W - geo.tw - 110 && p.y > 140 && p.y < H - geo.th - 16; });
+  if (!seen.length) return talkLater(2000);
+  const tl = seen[Math.floor(Math.random() * seen.length)];
+  talker = tl;
+  const b = document.createElement('span');
+  b.className = 'say'; b.setAttribute('aria-hidden', 'true'); b.textContent = lineFor(tl.g);
+  tl.el.classList.add('talking'); tl.el.appendChild(b);
+  setTimeout(() => {
+    b.classList.add('bye');
+    setTimeout(() => { b.remove(); tl.el.classList.remove('talking'); }, 260);
+    talkLater(3000 + Math.random() * 6000);   // a different pause every time
+  }, 2600 + Math.min(1400, b.textContent.length * 40));   // longer lines stay a little longer
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) talkLater(2500); });
+
 function render(){
   $('msg').hidden = true;
   if (failed) { field.innerHTML = ''; tiles = []; $('count').textContent = ''; $('msg').textContent = t('loadFail'); $('msg').hidden = false; return; }
@@ -603,11 +649,12 @@ addEventListener('popstate', () => close());   // phone back button returns to t
 }
 
 $('lang').onclick = () => {
-  L = L === 'en' ? 'ru' : 'en'; try { localStorage.setItem('gm-lang', L); } catch(e){}
+  deck = []; L = L === 'en' ? 'ru' : 'en'; try { localStorage.setItem('gm-lang', L); } catch(e){}
   translatePage(); renderChips(); if (origin) $('placeName').textContent = origin.name || t(origin.key);
   if ($('view').hidden) render(); else { fill(list[cur] || {}); }
 };
 translatePage(); renderChips(); load();
+talkLater(2500 + Math.random() * 1500);
 }
 </script>
 </body>
