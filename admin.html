@@ -75,6 +75,7 @@ label.f textarea{resize:vertical;min-height:54px}
       <button class="tab" data-s="approved" aria-pressed="false">Approved</button>
       <button class="tab" data-s="rejected" aria-pressed="false">Rejected</button>
     </div>
+    <button class="btn" id="thumbs" title="Small copies of approved photos for the archive tiles and map previews">Make small copies</button>
     <button class="btn" id="csv">Export CSV</button>
     <button class="btn" id="geojson">Export GeoJSON</button>
     <button class="link" id="signout">Sign out</button>
@@ -206,6 +207,36 @@ function edits(card){
   if (!o.discovery_date) delete o.discovery_date;
   return o;
 }
+/* ---------- small copies: same picture at a lighter size, for archive tiles and map previews ----------
+   Saved next to the photo as gloves/t/<file>. The site falls back to the full photo when one is missing. */
+async function makeThumb(f){
+  try {
+    const r = await fetch(`${SB_URL}/storage/v1/object/public/gloves/${f}?v=${Date.now()}`); if (!r.ok) return false;
+    const img = await createImageBitmap(await r.blob());
+    const k = Math.min(1, 400 / Math.min(img.width, img.height));   // shortest side 400 px; nothing cropped
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .8));
+    const {error} = await sb.storage.from('gloves').upload('t/' + f, blob, {contentType:'image/jpeg', upsert:true, cacheControl:'31536000'});
+    return !error;
+  } catch(e) { return false; }
+}
+const dropThumb = f => sb.storage.from('gloves').remove(['t/' + f]).catch(() => {});
+$('thumbs').onclick = async () => {
+  const b = $('thumbs'); b.disabled = true;
+  const {data, error} = await sb.from('gloves').select('photo_path').eq('status', 'approved').like('photo_path', 'gloves/%').limit(5000);
+  if (error) { b.disabled = false; return toast('Couldn’t list photos: ' + error.message); }
+  const have = new Set();
+  for (let off = 0; ; off += 1000) {   // copies already made
+    const {data:l} = await sb.storage.from('gloves').list('t', {limit:1000, offset:off});
+    (l || []).forEach(o => have.add(o.name)); if (!l || l.length < 1000) break;
+  }
+  const todo = data.map(r => file(r.photo_path)).filter(f => !have.has(f));
+  let done = 0, failed = 0;
+  for (const f of todo) { (await makeThumb(f)) ? done++ : failed++; b.textContent = `Making ${done + failed} / ${todo.length}…`; }
+  b.textContent = 'Make small copies'; b.disabled = false;
+  toast(todo.length ? `Small copies made: ${done}` + (failed ? `, failed: ${failed}` : '') : 'All photos already have small copies');
+};
 async function act(a, card){
   const id = +card.dataset.id, r = rows.find(x => x.id === id), f = file(r.photo_path);
   let error;
@@ -213,7 +244,7 @@ async function act(a, card){
   if (a === 'acceptChange') {
     const p = r.proposed;
     if (p.remove) {
-      await sb.storage.from(bucket(r.photo_path)).remove([f]);
+      await sb.storage.from(bucket(r.photo_path)).remove([f]); dropThumb(f);
       ({error} = await sb.from('gloves').delete().eq('id', id));
     } else {
       let path = r.photo_path;
@@ -222,7 +253,8 @@ async function act(a, card){
         ({error} = await sb.storage.from('submissions').copy(nf, nf, {destinationBucket:'gloves'}));
         if (error && !/exist/i.test(error.message)) return toast('Couldn’t publish the new photo: ' + error.message);
         await sb.storage.from('submissions').remove([nf]);
-        await sb.storage.from(bucket(r.photo_path)).remove([f]);
+        await sb.storage.from(bucket(r.photo_path)).remove([f]); dropThumb(f);
+        await makeThumb(nf);
         path = 'gloves/' + nf;
       }
       ({error} = await sb.from('gloves').update({title:p.title, discovery_date:p.discovery_date, lat:p.lat, lng:p.lng,
@@ -239,7 +271,7 @@ async function act(a, card){
       if (error && !/exist/i.test(error.message)) return toast('Couldn’t publish the photo: ' + error.message);
     }
     ({error} = await sb.from('gloves').update({...edits(card), status:'approved', approved_at:new Date().toISOString(), photo_path:'gloves/' + f}).eq('id', id));
-    if (!error) await sb.storage.from('submissions').remove([f]);
+    if (!error) { await sb.storage.from('submissions').remove([f]); await makeThumb(f); }
   }
   if (a === 'reject') ({error} = await sb.from('gloves').update({...edits(card), status:'rejected'}).eq('id', id));
   if (a === 'restore') ({error} = await sb.from('gloves').update({status:'pending'}).eq('id', id));
@@ -248,13 +280,13 @@ async function act(a, card){
     if (bucket(r.photo_path) === 'gloves') {
       ({error} = await sb.storage.from('gloves').copy(f, f, {destinationBucket:'submissions'}));
       if (error && !/exist/i.test(error.message)) return toast('Couldn’t unpublish the photo: ' + error.message);
-      await sb.storage.from('gloves').remove([f]);
+      await sb.storage.from('gloves').remove([f]); dropThumb(f);
     }
     ({error} = await sb.from('gloves').update({status:'pending', approved_at:null, photo_path:'submissions/' + f}).eq('id', id));
   }
   if (a === 'delete') {
     if (!card.dataset.sure) { card.dataset.sure = 1; card.querySelector('[data-a=delete]').textContent = 'Click again to delete'; return; }
-    await sb.storage.from(bucket(r.photo_path)).remove([f]);
+    await sb.storage.from(bucket(r.photo_path)).remove([f]); if (bucket(r.photo_path) === 'gloves') dropThumb(f);
     ({error} = await sb.from('gloves').delete().eq('id', id));
   }
   if (error) return toast('Something went wrong: ' + error.message);

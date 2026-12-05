@@ -276,7 +276,8 @@ async function load(){
   if (!sb) { failed = true; return render(); }
   const {data, error} = await sb.from('public_gloves').select('*').order('discovery_date', {ascending:false}).order('id', {ascending:false}).limit(5000);
   if (error) { failed = true; return render(); }
-  all = data.map(g => ({...g, lat:+g.lat, lng:+g.lng, photo:`${SB_URL}/storage/v1/object/public/${g.photo_path}`}));
+  all = data.map(g => ({...g, lat:+g.lat, lng:+g.lng, photo:`${SB_URL}/storage/v1/object/public/${g.photo_path}`,
+    small:`${SB_URL}/storage/v1/object/public/${g.photo_path.replace(/^gloves\//, 'gloves/t/')}`}));   // light copy for tiles
   loaded = true;
   const near = (new URLSearchParams(location.search).get('near') || '').split(',').map(Number);   // from the map's "Look nearby"
   if (near.length === 2 && near.every(isFinite) && Math.abs(near[0]) <= 90 && Math.abs(near[1]) <= 180) setOrigin({lat:near[0], lng:near[1], key:'mapArea'}, true);
@@ -378,7 +379,7 @@ function draw(){
   for (const tl of tiles) {
     const p = screenPos(tl);
     tl.el.style.transform = `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,0)`;
-    if (!tl.src && p.x > -geo.cw * 2 && p.x < W + geo.cw && p.y > -geo.ch * 2 && p.y < H + geo.ch) { tl.src = true; tl.img.src = tl.g.photo; }
+    if (!tl.src && p.x > -geo.cw * 2 && p.x < W + geo.cw && p.y > -geo.ch * 2 && p.y < H + geo.ch) { tl.src = true; tl.img.onerror = () => { tl.img.onerror = null; tl.img.src = tl.g.photo; }; tl.img.src = tl.g.small; }
   }
 }
 

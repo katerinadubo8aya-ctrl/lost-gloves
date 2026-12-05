@@ -612,7 +612,8 @@ async function loadGloves(){
   approved = data.map(g => ({
     id:'g' + g.id, num:g.id, lat:+g.lat, lng:+g.lng, title:g.title || '',
     caption:g.caption, label:g.location_label, date:g.discovery_date, found_on:g.found_on, hand:g.hand, glove_type:g.glove_type, colour:g.colour,
-    photo:`${SB_URL}/storage/v1/object/public/${g.photo_path}`
+    photo:`${SB_URL}/storage/v1/object/public/${g.photo_path}`,
+    small:`${SB_URL}/storage/v1/object/public/${g.photo_path.replace(/^gloves\//, 'gloves/t/')}`   // light copy for previews; falls back to the photo
   }));
   showTally();
   if (imported && !mine.some(m => m.num === imported.num && m.token === imported.token)) {
@@ -657,12 +658,13 @@ let markers = [], selected = null;
 /* preview on hover (mouse) or keyboard focus; touch goes straight to the full card on tap */
 const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const peek = new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:14, className:'peek', maxWidth:'none'});
+const smallImg = p => p.small ? `<img src="${esc(p.small)}" alt="" onerror="this.onerror=null;this.src='${esc(p.photo)}'">` : `<img src="${esc(p.photo)}" alt="">`;
 let peekId = null;
 function showPeek(p){
   if (p.id === selected) return;   // its full card is already open
   peekId = p.id;
   peek.setLngLat([p.lng, p.lat]).setHTML(
-    (p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<div class="none">${t('noPhotoYet')}</div>`) +
+    (p.photo ? smallImg(p) : `<div class="none">${t('noPhotoYet')}</div>`) +
     `<b>${esc(nameOf(p))}</b><span>${t(p.pending ? 'waiting' : canHover ? 'clickOpen' : 'tapOpen')}</span>`
   ).addTo(map);
   const el = peek.getElement();
@@ -705,7 +707,7 @@ function showCluster(c){
   const cities = [...new Set(c.members.map(cityOf).filter(Boolean))];
   const where = cities.slice(0, 2).join(', ') + (cities.length > 2 ? ' ' + t('more') : '');
   peek.setLngLat([c.lng, c.lat]).setHTML(
-    (pics.length ? `<div class="mosaic n${pics.length}">${pics.map(p => `<img src="${esc(p.photo)}" alt="">`).join('')}</div>` : '') +
+    (pics.length ? `<div class="mosaic n${pics.length}">${pics.map(smallImg).join('')}</div>` : '') +
     `<b>${plural(c.members.length)}</b>` + (where ? `<span>${esc(where)}</span>` : '') +
     `<span>${t((c.tight ? 'All' : 'Zoom').replace(/^/, canHover ? 'click' : 'tap'))}</span>`
   ).addTo(map);
