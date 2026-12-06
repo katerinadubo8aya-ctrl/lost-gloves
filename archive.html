@@ -51,6 +51,7 @@ button{-webkit-tap-highlight-color:transparent;cursor:pointer}
 .tile.talking{z-index:3}
 .say{position:absolute;left:calc((var(--B) + var(--w)) / 2 - 26px);top:calc((var(--B) - var(--h)) / 2 - 34px);width:max-content;max-width:140px;padding:5px 12px 7px;color:#111;font:700 19px/1 Caveat,'Comic Sans MS','Marker Felt',cursive;text-align:center;pointer-events:none;rotate:var(--r,0deg);transform-origin:20% 110%;animation:say-in .5s cubic-bezier(.3,1.6,.5,1) both;filter:drop-shadow(0 5px 10px rgba(0,0,0,.14))}
 .say span{position:relative}
+@media(max-width:600px){.say{font-size:23px;max-width:170px;padding:6px 14px 8px;left:calc(var(--B) / 2 - 20px);top:calc((var(--B) - var(--h)) / 2 - 44px)}.say.flip{left:auto;right:calc(var(--B) / 2 - 20px);transform-origin:80% 110%}}   /* phones: bigger words, opening towards the middle of the screen */
 .say svg{position:absolute;overflow:visible}
 .say.bye{animation:say-out .25s ease-in both}
 @keyframes say-in{from{opacity:0;transform:scale(.3) translateY(8px)}}
@@ -371,7 +372,7 @@ let cam = {x:0, y:0}, vel = {x:0, y:0}, goal = null, raf = 0;
 const wrap = (v, m) => ((v + m / 2) % m + m) % m - m / 2;   // into [-m/2, m/2)
 
 function sizes(){
-  const w = innerWidth, tw = w < 600 ? 92 : w < 1100 ? 124 : 146, th = Math.round(tw * 4 / 3), B = Math.round(th * 1.08);
+  const w = innerWidth, tw = w < 600 ? 120 : w < 1100 ? 124 : 146, th = Math.round(tw * 4 / 3), B = Math.round(th * 1.08);
   return {tw, th, B, cw:B + Math.round(tw * .3), ch:B + Math.round(tw * .3)};
 }
 // a photo's size in its cell: the same area as a 3:4 tile, never bigger than the cell
@@ -561,7 +562,7 @@ function lineFor(g){
   return deck.pop();
 }
 // a hand-drawn bubble: a wobbly outline around the words, never the same twice, with a curved tail toward the glove
-function bubble(w, h){
+function bubble(w, h, flip){
   const m = 18, n = 11, cx = w / 2 + m, cy = h / 2 + m, rx = w / 2 + 9, ry = h / 2 + 8, e = .82, j = () => 1 + (Math.random() - .5) * .14;
   const p = [];
   for (let i = 0; i < n; i++) {
@@ -575,7 +576,8 @@ function bubble(w, h){
     d += `C${f(b[0] + (c[0] - a[0]) / 6)},${f(b[1] + (c[1] - a[1]) / 6)} ${f(c[0] - (q[0] - b[0]) / 6)},${f(c[1] - (q[1] - b[1]) / 6)} ${f(c[0])},${f(c[1])}`;
   }
   const x = m + w * .22, y = m + h - 2, k = 4 + Math.random() * 6;
-  const tail = `M${f(x - 9)},${f(y)} Q${f(x - 6)},${f(y + 10)} ${f(x - 12 - k)},${f(y + 16 + k / 2)} Q${f(x + 4)},${f(y + 14)} ${f(x + 11)},${f(y + 1)}Z`;
+  const X = flip ? v => 2 * m + w - v : v => v;   // a bubble opening left has its tail mirrored
+  const tail = `M${f(X(x - 9))},${f(y)} Q${f(X(x - 6))},${f(y + 10)} ${f(X(x - 12 - k))},${f(y + 16 + k / 2)} Q${f(X(x + 4))},${f(y + 14)} ${f(X(x + 11))},${f(y + 1)}Z`;
   // outlines first, fills on top: the tail joins the bubble without a seam
   return `<svg width="${w + 2 * m}" height="${h + 2 * m + 20}" style="left:${-m}px;top:${-m}px" aria-hidden="true">`
     + `<g fill="none" stroke="#111" stroke-width="3.6" stroke-linejoin="round"><path d="${tail}"/><path d="${d}"/></g>`
@@ -585,16 +587,18 @@ function talkLater(ms){ clearTimeout(talkT); talkT = setTimeout(talk, ms); }
 function talk(){
   if (!tiles.length || drag || document.hidden || !$('view').hidden || !$('sheet').hidden) return talkLater(2000);
   const W = innerWidth, H = innerHeight;
-  const seen = tiles.filter(tl => { const p = screenPos(tl); return tl !== talker && p.x > 16 && p.x < W - geo.B - 110 && p.y > 140 && p.y < H - geo.B - 16; });
+  const seen = tiles.filter(tl => { const p = screenPos(tl); return tl !== talker && p.x > 8 && p.x < W - geo.B - (W < 600 ? 8 : 110) && p.y > 140 && p.y < H - geo.B - 16; });
   if (!seen.length) return talkLater(2000);
   const tl = seen[Math.floor(Math.random() * seen.length)];
   talker = tl;
   const b = document.createElement('span');
   b.className = 'say'; b.setAttribute('aria-hidden', 'true');
   const words = lineFor(tl.g); b.innerHTML = `<span>${esc(words)}</span>`; b.dataset.words = words;
+  const flip = W < 600 && screenPos(tl).x + geo.B / 2 > W / 2;   // phones: a photo on the right speaks to the left
+  if (flip) b.classList.add('flip');
   b.style.setProperty('--r', (Math.random() * 8 - 4).toFixed(1) + 'deg');
   tl.el.classList.add('talking'); tl.el.appendChild(b);
-  b.insertAdjacentHTML('afterbegin', bubble(b.offsetWidth, b.offsetHeight));
+  b.insertAdjacentHTML('afterbegin', bubble(b.offsetWidth, b.offsetHeight, flip));
   setTimeout(() => {
     b.classList.add('bye');
     setTimeout(() => { b.remove(); tl.el.classList.remove('talking'); }, 260);
