@@ -59,6 +59,24 @@ label.f textarea{resize:vertical;min-height:54px}
 .login h1{margin:0;font-size:20px}
 .login input{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;font-size:16px}
 .err{color:var(--red);font-size:13px;min-height:1em}
+/* photo framing: rotate and crop a copy; the original stays */
+.framed{display:inline-block;margin-left:6px;padding:0 7px;border-radius:9px;background:var(--yellow);color:#111;font-size:11px;font-weight:600}
+dialog.fr{width:min(760px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink)}
+dialog.fr::backdrop{background:rgba(0,0,0,.55)}
+.fr .in{display:flex;flex-direction:column;gap:12px;padding:16px}
+.fr h2{margin:0;font-size:17px}
+.fr .hint{margin:0;font-size:13px;color:var(--muted)}
+.fr .stage{position:relative;align-self:center;touch-action:none;user-select:none;-webkit-user-select:none;background:var(--line)}
+.fr canvas{display:block}
+.fr .clip{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.fr .shade{position:absolute;box-shadow:0 0 0 9999px rgba(0,0,0,.5)}
+.fr .box{position:absolute;outline:2px solid var(--yellow);cursor:move}
+.fr .box:focus-visible{outline:3px solid var(--yellow)}
+.fr .h{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--yellow);border:2px solid #111}
+.fr .h[data-h=nw]{left:0;top:0;cursor:nwse-resize}.fr .h[data-h=ne]{left:100%;top:0;cursor:nesw-resize}
+.fr .h[data-h=sw]{left:0;top:100%;cursor:nesw-resize}.fr .h[data-h=se]{left:100%;top:100%;cursor:nwse-resize}
+.fr .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fr .row .sp{flex:1}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:9px 16px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:14px}
 .toast[hidden],[hidden]{display:none!important}
 </style>
@@ -88,6 +106,22 @@ label.f textarea{resize:vertical;min-height:54px}
   </header>
   <div id="list" aria-live="polite"></div>
 </div>
+<dialog class="fr" id="framer" aria-labelledby="frTitle">
+  <div class="in">
+    <h2 id="frTitle">Frame photo</h2>
+    <p class="hint">Turn the photo the right way up and drag the corners to crop. The site shows the photo in exactly this shape. Your original is kept.</p>
+    <div class="stage" id="frStage"><canvas id="frCanvas"></canvas><div class="clip"><div class="shade" id="frShade"></div></div>
+      <div class="box" id="frBox" tabindex="0" aria-label="Crop frame. Arrow keys move it; with Shift, they resize it."><span class="h" data-h="nw"></span><span class="h" data-h="ne"></span><span class="h" data-h="sw"></span><span class="h" data-h="se"></span></div></div>
+    <div class="row">
+      <button class="btn" id="frLeft" aria-label="Rotate left">⟲ Left</button>
+      <button class="btn" id="frRight" aria-label="Rotate right">⟳ Right</button>
+      <button class="btn" id="frAll">Whole photo</button>
+      <span class="sp"></span>
+      <button class="link" id="frOrig">Back to original</button>
+    </div>
+    <div class="row"><span class="sp"></span><button class="btn" id="frCancel">Cancel</button><button class="btn yes" id="frSave">Save</button></div>
+  </div>
+</dialog>
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
@@ -127,6 +161,10 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
 });
 const file = path => path.split('/').slice(1).join('/');
 const bucket = path => path.split('/')[0];
+// a framed copy sits next to its original: <name>.f-r<deg>-c<x>-<y>-<w>-<h>.jpg (crop in thousandths of the turned photo)
+const FR = /\.f-r(\d+)-c(\d+)-(\d+)-(\d+)-(\d+)(?=\.jpg$)/i;
+const orig = f => f.replace(FR, '');
+const both = f => orig(f) === f ? [f] : [f, orig(f)];   // the files that travel together
 async function photoUrl(path){
   if (bucket(path) === 'gloves') return `${SB_URL}/storage/v1/object/public/${path}`;
   const {data} = await sb.storage.from(bucket(path)).createSignedUrl(file(path), 3600);
@@ -186,7 +224,7 @@ async function load(){
     <article class="item" data-id="${esc(r.id)}">
       <img src="${esc(urls[i])}" alt="Photo of glove #${esc(r.id)}" loading="lazy">
       <div class="body">
-        <div class="meta">#${esc(r.id)} · sent ${esc(new Date(r.created_at).toLocaleString())}<br>
+        <div class="meta">#${esc(r.id)} · sent ${esc(new Date(r.created_at).toLocaleString())}${FR.test(r.photo_path) ? '<span class="framed">framed</span>' : ''}<br>
           <a href="https://www.openstreetmap.org/?mlat=${esc(r.lat)}&mlon=${esc(r.lng)}#map=18/${esc(r.lat)}/${esc(r.lng)}" target="_blank" rel="noopener">${esc((+r.lat).toFixed(5))}, ${esc((+r.lng).toFixed(5))} ↗</a></div>
         ${EDIT.map(([k, l, max]) => k === 'caption'
           ? `<label class="f">${l}<textarea data-k="${k}" maxlength="${max}">${esc(r[k])}</textarea></label>`
@@ -198,8 +236,8 @@ async function load(){
         <div class="two">${pick('glove_type', 'Kind', r.glove_type)}${pick('hand', 'Hand', r.hand)}</div>
         <div class="two">${pick('found_on', 'Where it was', r.found_on)}<span></span></div>
         <div class="acts">${
-          tab === 'pending' ? '<button class="btn yes" data-a="approve">Approve</button><button class="btn no" data-a="reject">Reject</button><button class="btn" data-a="save">Save</button>'
-          : tab === 'approved' ? '<button class="btn" data-a="save">Save</button><button class="btn" data-a="unpublish">Unpublish</button>'
+          tab === 'pending' ? '<button class="btn yes" data-a="approve">Approve</button><button class="btn no" data-a="reject">Reject</button><button class="btn" data-a="save">Save</button><button class="btn" data-a="frame">Frame photo</button>'
+          : tab === 'approved' ? '<button class="btn" data-a="save">Save</button><button class="btn" data-a="frame">Frame photo</button><button class="btn" data-a="unpublish">Unpublish</button>'
           : '<button class="btn" data-a="restore">Back to pending</button><button class="btn no" data-a="delete">Delete forever</button>'
         }</div>
       </div>
@@ -246,11 +284,12 @@ $('thumbs').onclick = async () => {
 async function act(a, card){
   const id = +card.dataset.id, r = rows.find(x => x.id === id), f = file(r.photo_path);
   let error;
+  if (a === 'frame') return frame(r);
   if (a === 'save') ({error} = await sb.from('gloves').update(edits(card)).eq('id', id));
   if (a === 'acceptChange') {
     const p = r.proposed;
     if (p.remove) {
-      await sb.storage.from(bucket(r.photo_path)).remove([f]); dropThumb(f);
+      await sb.storage.from(bucket(r.photo_path)).remove(both(f)); both(f).forEach(dropThumb);
       ({error} = await sb.from('gloves').delete().eq('id', id));
     } else {
       let path = r.photo_path;
@@ -259,7 +298,7 @@ async function act(a, card){
         ({error} = await sb.storage.from('submissions').copy(nf, nf, {destinationBucket:'gloves'}));
         if (error && !/exist/i.test(error.message)) return toast('Couldn’t publish the new photo: ' + error.message);
         await sb.storage.from('submissions').remove([nf]);
-        await sb.storage.from(bucket(r.photo_path)).remove([f]); dropThumb(f);
+        await sb.storage.from(bucket(r.photo_path)).remove(both(f)); both(f).forEach(dropThumb);
         await makeThumb(nf);
         path = 'gloves/' + nf;
       }
@@ -272,27 +311,29 @@ async function act(a, card){
     ({error} = await sb.from('gloves').update({proposed:null, proposed_at:null}).eq('id', id));
   }
   if (a === 'approve') {
-    if (bucket(r.photo_path) === 'submissions') {
-      ({error} = await sb.storage.from('submissions').copy(f, f, {destinationBucket:'gloves'}));
+    if (bucket(r.photo_path) === 'submissions') for (const x of both(f)) {
+      ({error} = await sb.storage.from('submissions').copy(x, x, {destinationBucket:'gloves'}));
       if (error && !/exist/i.test(error.message)) return toast('Couldn’t publish the photo: ' + error.message);
     }
     ({error} = await sb.from('gloves').update({...edits(card), status:'approved', approved_at:new Date().toISOString(), photo_path:'gloves/' + f}).eq('id', id));
-    if (!error) { await sb.storage.from('submissions').remove([f]); await makeThumb(f); }
+    if (!error) { await sb.storage.from('submissions').remove(both(f)); await makeThumb(f); }
   }
   if (a === 'reject') ({error} = await sb.from('gloves').update({...edits(card), status:'rejected'}).eq('id', id));
   if (a === 'restore') ({error} = await sb.from('gloves').update({status:'pending'}).eq('id', id));
   if (a === 'unpublish') {
     // photo goes back to the private bucket so it is no longer public
     if (bucket(r.photo_path) === 'gloves') {
-      ({error} = await sb.storage.from('gloves').copy(f, f, {destinationBucket:'submissions'}));
-      if (error && !/exist/i.test(error.message)) return toast('Couldn’t unpublish the photo: ' + error.message);
-      await sb.storage.from('gloves').remove([f]); dropThumb(f);
+      for (const x of both(f)) {
+        ({error} = await sb.storage.from('gloves').copy(x, x, {destinationBucket:'submissions'}));
+        if (error && !/exist/i.test(error.message)) return toast('Couldn’t unpublish the photo: ' + error.message);
+      }
+      await sb.storage.from('gloves').remove(both(f)); both(f).forEach(dropThumb);
     }
     ({error} = await sb.from('gloves').update({status:'pending', approved_at:null, photo_path:'submissions/' + f}).eq('id', id));
   }
   if (a === 'delete') {
     if (!card.dataset.sure) { card.dataset.sure = 1; card.querySelector('[data-a=delete]').textContent = 'Click again to delete'; return; }
-    await sb.storage.from(bucket(r.photo_path)).remove([f]); if (bucket(r.photo_path) === 'gloves') dropThumb(f);
+    await sb.storage.from(bucket(r.photo_path)).remove(both(f)); if (bucket(r.photo_path) === 'gloves') both(f).forEach(dropThumb);
     ({error} = await sb.from('gloves').delete().eq('id', id));
   }
   if (error) return toast('Something went wrong: ' + error.message);
@@ -304,6 +345,127 @@ $('list').addEventListener('click', async e => {
   const card = b.closest('.item'); card.querySelectorAll('button').forEach(x => x.disabled = true);
   try { await act(b.dataset.a, card); } finally { card.querySelectorAll('button').forEach(x => x.disabled = false); }
 });
+
+/* ---------- framing: turn and crop a copy of the photo; the original is never changed ----------
+   The copy is saved next to the original as <name>.f-r<deg>-c<x>-<y>-<w>-<h>.jpg, so the framing can be reopened or undone. */
+const F = {r:null, img:null, rot:0, c:null, scale:1};
+async function frame(r){
+  F.r = r;
+  const f = file(r.photo_path), m = f.match(FR);
+  F.rot = m ? +m[1] % 360 : 0;
+  F.c = m ? {x:m[2] / 1000, y:m[3] / 1000, w:m[4] / 1000, h:m[5] / 1000} : {x:0, y:0, w:1, h:1};
+  $('frOrig').hidden = !m;
+  $('frSave').disabled = true;
+  $('framer').showModal();
+  try {
+    const url = await photoUrl(bucket(r.photo_path) + '/' + orig(f));
+    const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'v=' + Date.now()); if (!res.ok) throw new Error(res.status);
+    F.img = await createImageBitmap(await res.blob());
+  } catch(e) { $('framer').close(); return toast('Couldn’t open the original photo'); }
+  $('frSave').disabled = false;
+  paint();
+}
+const turned = () => F.rot % 180 ? [F.img.height, F.img.width] : [F.img.width, F.img.height];
+function drawTurned(ctx, W, H){   // the original, turned by F.rot, filling a W×H canvas
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(F.rot * Math.PI / 180);
+  const [w, h] = F.rot % 180 ? [H, W] : [W, H];
+  ctx.drawImage(F.img, -w / 2, -h / 2, w, h); ctx.restore();
+}
+function paint(){
+  const [tw, th] = turned(), maxW = Math.min(700, innerWidth - 60), maxH = Math.max(220, innerHeight - 300);
+  F.scale = Math.min(maxW / tw, maxH / th);
+  const cv = $('frCanvas'), W = Math.round(tw * F.scale), H = Math.round(th * F.scale), d = devicePixelRatio || 1;
+  cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const ctx = cv.getContext('2d'); ctx.scale(d, d); drawTurned(ctx, W, H);
+  place();
+}
+function place(){
+  const W = parseFloat($('frCanvas').style.width), H = parseFloat($('frCanvas').style.height);
+  for (const b of [$('frBox').style, $('frShade').style]) { b.left = F.c.x * W + 'px'; b.top = F.c.y * H + 'px'; b.width = F.c.w * W + 'px'; b.height = F.c.h * H + 'px'; }
+}
+const MIN = .08, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+function fit(c){   // keep the frame inside the photo and not too small
+  c.w = cl(c.w, MIN, 1); c.h = cl(c.h, MIN, 1); c.x = cl(c.x, 0, 1 - c.w); c.y = cl(c.y, 0, 1 - c.h); return c;
+}
+function turn(dir){   // the frame turns with the photo
+  const c = F.c;
+  F.c = dir > 0 ? {x:1 - c.y - c.h, y:c.x, w:c.h, h:c.w} : {x:c.y, y:1 - c.x - c.w, w:c.h, h:c.w};
+  F.rot = (F.rot + (dir > 0 ? 90 : 270)) % 360; paint();
+}
+$('frLeft').onclick = () => turn(-1);
+$('frRight').onclick = () => turn(1);
+$('frAll').onclick = () => { F.c = {x:0, y:0, w:1, h:1}; place(); };
+$('frCancel').onclick = () => $('framer').close();
+// drag inside the frame to move it, drag a corner to resize
+let drag = null;
+$('frStage').addEventListener('pointerdown', e => {
+  const h = e.target.closest('.h'), inBox = e.target.closest('.box'); if (!h && !inBox) return;
+  e.preventDefault(); $('frStage').setPointerCapture(e.pointerId);
+  drag = {h:h ? h.dataset.h : null, x:e.clientX, y:e.clientY, c:{...F.c}};
+});
+$('frStage').addEventListener('pointermove', e => {
+  if (!drag) return;
+  const W = parseFloat($('frCanvas').style.width), H = parseFloat($('frCanvas').style.height);
+  const dx = (e.clientX - drag.x) / W, dy = (e.clientY - drag.y) / H, o = drag.c;
+  if (!drag.h) F.c = fit({x:o.x + dx, y:o.y + dy, w:o.w, h:o.h});
+  else {
+    let x0 = o.x, y0 = o.y, x1 = o.x + o.w, y1 = o.y + o.h;
+    if (drag.h.includes('w')) x0 = cl(x0 + dx, 0, x1 - MIN); else x1 = cl(x1 + dx, x0 + MIN, 1);
+    if (drag.h.includes('n')) y0 = cl(y0 + dy, 0, y1 - MIN); else y1 = cl(y1 + dy, y0 + MIN, 1);
+    F.c = {x:x0, y:y0, w:x1 - x0, h:y1 - y0};
+  }
+  place();
+});
+const endDrag = () => drag = null;
+$('frStage').addEventListener('pointerup', endDrag); $('frStage').addEventListener('pointercancel', endDrag);
+$('frBox').addEventListener('keydown', e => {
+  const k = {ArrowLeft:[-1, 0], ArrowRight:[1, 0], ArrowUp:[0, -1], ArrowDown:[0, 1]}[e.key]; if (!k) return;
+  e.preventDefault(); const st = .01, c = {...F.c};
+  if (e.shiftKey) { c.w += k[0] * st; c.h += k[1] * st; } else { c.x += k[0] * st; c.y += k[1] * st; }
+  F.c = fit(c); place();
+});
+addEventListener('resize', () => { if ($('framer').open && F.img) paint(); });
+
+async function setPhoto(r, path, drop){   // point the glove at another file, then tidy up the old framed copy
+  const {error} = await sb.from('gloves').update({photo_path:path}).eq('id', r.id);
+  if (error) return toast('Couldn’t save: ' + error.message), false;
+  if (bucket(path) === 'gloves') await makeThumb(file(path));
+  if (drop && drop !== file(path)) { await sb.storage.from(bucket(r.photo_path)).remove([drop]); dropThumb(drop); }
+  return true;
+}
+$('frSave').onclick = async () => {
+  const r = F.r, f = file(r.photo_path), b = bucket(r.photo_path), o = orig(f);
+  const k = v => Math.round(v * 1000), whole = F.rot === 0 && k(F.c.x) === 0 && k(F.c.y) === 0 && k(F.c.w) === 1000 && k(F.c.h) === 1000;
+  $('frSave').disabled = true; $('frSave').textContent = 'Saving…';
+  try {
+    if (whole) {   // nothing changed from the original: just show the original
+      if (o !== f && await setPhoto(r, b + '/' + o, f)) toast('Showing the original photo');
+      return;
+    }
+    const [tw, th] = turned(), full = document.createElement('canvas');
+    full.width = tw; full.height = th; drawTurned(full.getContext('2d'), tw, th);
+    const sx = Math.round(F.c.x * tw), sy = Math.round(F.c.y * th), sw = Math.round(F.c.w * tw), sh = Math.round(F.c.h * th);
+    const out = document.createElement('canvas'); out.width = sw; out.height = sh;
+    out.getContext('2d').drawImage(full, sx, sy, sw, sh, 0, 0, sw, sh);
+    const blob = await new Promise(ok => out.toBlob(ok, 'image/jpeg', .9));
+    const nf = o.replace(/\.jpg$/i, `.f-r${F.rot}-c${k(F.c.x)}-${k(F.c.y)}-${k(F.c.w)}-${k(F.c.h)}.jpg`);
+    if (nf !== f) {
+      const {error} = await sb.storage.from(b).upload(nf, blob, {contentType:'image/jpeg', upsert:true, cacheControl:'31536000'});
+      if (error) return toast('Couldn’t save the framed photo: ' + error.message);
+      if (!await setPhoto(r, b + '/' + nf, o !== f ? f : null)) return;
+    }
+    toast(b === 'gloves' ? 'Framed: the site shows the new framing' : 'Framed');
+  } finally {
+    $('frSave').textContent = 'Save'; $('frSave').disabled = false;
+    if ($('framer').open) $('framer').close();
+    load();
+  }
+};
+$('frOrig').onclick = async () => {
+  const r = F.r, f = file(r.photo_path);
+  if (await setPhoto(r, bucket(r.photo_path) + '/' + orig(f), f)) toast('Back to the original photo');
+  $('framer').close(); load();
+};
 
 /* ---------- export (everything, exact positions: this is your own copy) ---------- */
 const COLS = ['id','status','discovery_date','lat','lng','location_label','title','caption','colour','material','glove_type','found_on','hand','contributor_name','photo_path','created_at','approved_at'];
