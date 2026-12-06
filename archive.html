@@ -96,6 +96,13 @@ button{-webkit-tap-highlight-color:transparent;cursor:pointer}
 .sheet{position:fixed;z-index:11;left:50%;top:64px;transform:translateX(-50%);width:min(520px,calc(100% - 20px));max-height:calc(100dvh - 80px);overflow:auto;padding:16px;border-radius:20px}
 .sheet h2{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+/* active filters as small chips under the bar; × removes one */
+.on{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.on button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 6px 0 12px;border-radius:15px;font-size:13px;font-weight:500;color:var(--ink)}
+.on button i{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px var(--line)}
+.on button svg{width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:1.8}
+.on button:hover svg{stroke:var(--ink)}
+body:has(#sheet:not([hidden])) .on{display:none}
 .chip{height:34px;padding:0 13px;border:1px solid var(--line);border-radius:17px;background:var(--panel);font-size:13px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sw .chip{width:34px;padding:0;border-radius:50%;background:var(--c)}
@@ -155,6 +162,7 @@ button{-webkit-tap-highlight-color:transparent;cursor:pointer}
     <button type="button" class="ib" id="filtersBtn" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="mark-t" data-t="filters">Filters</span><span class="n" id="nOn" hidden></span></button>
   </div>
   <span class="sr" id="count" aria-live="polite"></span>
+  <div class="on" id="onRow" role="group" data-t-aria="filtersOn" hidden></div>
 </div>
 
 <div class="sheet glass" id="sheet" hidden role="dialog" data-t-aria="filters">
@@ -201,7 +209,7 @@ const STR = {
 en:{
   title:'Lost a glove? · Lost glove', mark:'Lost glove', about:'About', auto:'Auto', day:'Day', night:'Night', modeAria:'Lighting: {m}{now}. Change', dayNow:' (day now)', nightNow:' (night now)', stats:'Gloves in numbers', map:'Map', langBtn:'RU', langAria:'Русский',
   h1:'Lost a glove?', lede:'These are gloves people found and pinned. Start with where you lost yours.',
-  wherePh:'Where did you lose it?', nearMe:'Near me', clearPlace:'Clear place', here:'Near you',
+  wherePh:'Where did you lose it?', nearMe:'Near me', clearPlace:'Clear place', filtersOn:'Filters on', rmFilter:'Remove filter: {f}', here:'Near you',
   whenAria:'Found', any:'Any time', week:'Past week', month:'Past month', months3:'Past 3 months',
   looksAria:'Looks like', left:'Left hand', right:'Right hand', f_hand:'Hand', f_glove_type:'Kind', f_colour:'Colour',
   k_knitted:'Knitted', k_leather:'Leather', k_mitten:'Mitten', k_ski:'Ski', k_work:'Work', k_kids:'Kids’', k_other:'Other',
@@ -223,7 +231,7 @@ en:{
 ru:{
   title:'Потеряли перчатку? · Потерянная перчатка', mark:'Потерянная перчатка', about:'О проекте', auto:'Авто', day:'День', night:'Ночь', modeAria:'Освещение: {m}{now}. Сменить', dayNow:' (сейчас день)', nightNow:' (сейчас ночь)', stats:'Перчатки в цифрах', map:'Карта', langBtn:'EN', langAria:'English',
   h1:'Потеряли перчатку?', lede:'Здесь перчатки, которые нашли и отметили прохожие. Начните с места, где потеряли свою.',
-  wherePh:'Где вы её потеряли?', nearMe:'Рядом', clearPlace:'Сбросить место', here:'Рядом с вами',
+  wherePh:'Где вы её потеряли?', nearMe:'Рядом', clearPlace:'Сбросить место', filtersOn:'Включённые фильтры', rmFilter:'Убрать фильтр: {f}', here:'Рядом с вами',
   whenAria:'Когда найдена', any:'За всё время', week:'За неделю', month:'За месяц', months3:'За 3 месяца',
   looksAria:'Как выглядит', left:'Левая', right:'Правая', f_hand:'Рука', f_glove_type:'Какая', f_colour:'Цвет',
   k_knitted:'Вязаная', k_leather:'Кожаная', k_mitten:'Варежка', k_ski:'Лыжная', k_work:'Рабочая', k_kids:'Детская', k_other:'Другая',
@@ -335,6 +343,12 @@ function renderChips(){
   $('looks').querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; looks[k] = looks[k] === b.dataset.v ? null : b.dataset.v; renderChips(); render(); });
   const n = (when !== 'any') + Object.values(looks).filter(Boolean).length;
   $('nOn').hidden = !n; $('nOn').textContent = n;
+  // the same filters as chips under the bar
+  const on = [...(when !== 'any' ? [['when', t(when)]] : []),
+    ...rows.filter(([k]) => looks[k]).map(([k, , label]) => [k, label(looks[k]), k === 'colour' ? COLOURS[looks[k]] : null])];
+  $('onRow').hidden = !on.length;
+  $('onRow').innerHTML = on.map(([k, l, c]) => `<button type="button" class="glass" data-off="${k}" aria-label="${esc(t('rmFilter', {f:l}))}">${c ? `<i style="--c:${c}"></i>` : ''}${esc(l)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`).join('');
+  $('onRow').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.off === 'when') when = 'any'; else looks[b.dataset.off] = null; renderChips(); render(); });
 }
 function sheet(on){
   $('sheet').hidden = !on; $('filtersBtn').setAttribute('aria-expanded', on);
