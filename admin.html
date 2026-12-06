@@ -185,25 +185,29 @@ const pick = (k, label, v) => `<label class="f">${label}<select data-k="${k}"><o
   CHOICES[k].map(o => `<option value="${o}"${o === v ? ' selected' : ''}>${o}</option>`).join('')}${
   v && !CHOICES[k].includes(v) ? `<option value="${esc(v)}" selected>${esc(v)}</option>` : ''}</select></label>`;
 const FIELDS = [['title','Name'],['discovery_date','Date found'],['location_label','Place'],['position','Pin']];
+const DETAILS = [['found_on','Where it was'],['hand','Hand'],['glove_type','Kind'],['colour','Colour'],['caption','Caption']];
 async function renderChanges(){
   const urls = await Promise.all(rows.map(async r => [await photoUrl(r.photo_path), r.proposed.photo_path ? await photoUrl(r.proposed.photo_path) : null]));
   $('list').innerHTML = '<div class="grid">' + rows.map((r, i) => {
     const p = r.proposed, [now, next] = urls[i];
     const pos = g => `${(+g.lat).toFixed(5)}, ${(+g.lng).toFixed(5)}`;
     const moved = !p.remove && (Math.abs(p.lat - r.lat) > 1e-6 || Math.abs(p.lng - r.lng) > 1e-6);
-    const rowsHtml = p.remove ? '' : FIELDS.map(([k, l]) => {
+    const rowsHtml = p.remove ? '' : FIELDS.filter(([k]) => k === 'position' ? 'lat' in p : k in p).map(([k, l]) => {
       const a = k === 'position' ? pos(r) : r[k] ?? '', b = k === 'position' ? pos(p) : p[k] ?? '';
       if (String(a) === String(b)) return '';
       const link = k === 'position' ? ` <a href="https://www.openstreetmap.org/?mlat=${esc(p.lat)}&mlon=${esc(p.lng)}#map=18/${esc(p.lat)}/${esc(p.lng)}" target="_blank" rel="noopener">view ↗</a>` : '';
       return `<tr><th>${l}</th><td><del>${esc(a) || '(empty)'}</del><br><ins>${esc(b) || '(empty)'}</ins>${link}</td></tr>`;
     }).join('');
+    // suggested details: where it was, hand, kind, colour, caption
+    const detHtml = p.remove || !p.details ? '' : DETAILS.map(([k, l]) => String(r[k] ?? '') === String(p.details[k] ?? '') ? ''
+      : `<tr><th>${l}</th><td><del>${esc(r[k]) || '(empty)'}</del><br><ins>${esc(p.details[k]) || '(empty)'}</ins></td></tr>`).join('');
     return `<article class="item" data-id="${esc(r.id)}">
       ${next ? `<div class="pair"><figure><img src="${esc(now)}" alt="Current photo"><figcaption>Now</figcaption></figure><figure><img src="${esc(next)}" alt="Suggested photo"><figcaption>Suggested</figcaption></figure></div>`
              : `<img src="${esc(now)}" alt="Photo of glove #${esc(r.id)}" loading="lazy">`}
       <div class="body">
         <div class="meta">#${esc(r.id)} · ${esc(r.title || 'untitled')} · suggested ${esc(new Date(r.proposed_at).toLocaleString())}</div>
         ${p.remove ? '<div class="removal">The sender asks to remove this glove.</div>'
-          : rowsHtml || next ? `<table class="diff">${rowsHtml}${next ? '<tr><th>Photo</th><td><ins>new photo</ins></td></tr>' : ''}</table>` : '<div class="meta">No visible differences.</div>'}
+          : rowsHtml || detHtml || next ? `<table class="diff">${rowsHtml}${detHtml}${next ? '<tr><th>Photo</th><td><ins>new photo</ins></td></tr>' : ''}</table>` : '<div class="meta">No visible differences.</div>'}
         <div class="acts"><button class="btn yes" data-a="acceptChange">${p.remove ? 'Remove glove' : 'Approve change'}</button><button class="btn no" data-a="rejectChange">${p.remove ? 'Keep glove' : 'Reject change'}</button></div>
       </div></article>`;
   }).join('') + '</div>';
@@ -302,8 +306,11 @@ async function act(a, card){
         await makeThumb(nf);
         path = 'gloves/' + nf;
       }
-      ({error} = await sb.from('gloves').update({title:p.title, discovery_date:p.discovery_date, lat:p.lat, lng:p.lng,
-        location_label:p.location_label, photo_path:path, proposed:null, proposed_at:null}).eq('id', id));
+      // only what was suggested: a suggestion can be just new details, or just new fields
+      const upd = {photo_path:path, proposed:null, proposed_at:null};
+      for (const k of ['title','discovery_date','lat','lng','location_label']) if (k in p) upd[k] = p[k];
+      if (p.details) for (const [k] of DETAILS) upd[k] = p.details[k] ?? null;
+      ({error} = await sb.from('gloves').update(upd).eq('id', id));
     }
   }
   if (a === 'rejectChange') {

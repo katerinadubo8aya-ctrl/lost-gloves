@@ -189,6 +189,13 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 .more .sw .chip{width:34px;padding:0;border-radius:50%;background:var(--c);border-color:var(--line)}
 .more .sw .chip[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
 .more #moreCap{margin:14px 0 12px}
+.edet{margin-top:2px}
+.edet summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;font-size:14px;list-style:none}
+.edet summary::-webkit-details-marker{display:none}
+.edet summary::after{content:"";width:7px;height:7px;margin-left:auto;border:solid var(--muted);border-width:0 1.6px 1.6px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.edet[open] summary::after{transform:rotate(-135deg)}
+.edet .grp:first-of-type{margin-top:4px}
+.edet #eCap{margin:12px 0 0}
 .det{margin:6px 0 0;font-size:13px}
 .det[hidden],.moreLink[hidden]{display:none}
 .moreLink{display:block;margin-top:6px;font-size:13px}
@@ -251,6 +258,14 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   <div class="note" id="geoNote" hidden aria-live="polite"></div>
   <label class="dateRow"><span data-t="foundOn"></span><span class="dateBox"><span id="dateShown" aria-hidden="true"></span><input type="date" id="cardDate" required></span></label>
   <input id="cardName" maxlength="80" data-t-ph="namePh" data-t-aria="nameAria">
+  <details class="more edet" id="eDet" hidden>
+    <summary data-t="detSummary"></summary>
+    <div class="grp" role="group" aria-labelledby="egFound"><span class="lbl" id="egFound" data-t="gFound"></span><div class="chips" id="eFound"></div></div>
+    <div class="grp" role="group" aria-labelledby="egHand"><span class="lbl" id="egHand" data-t="gHand"></span><div class="chips" id="eHand"></div></div>
+    <div class="grp" role="group" aria-labelledby="egType"><span class="lbl" id="egType" data-t="gType"></span><div class="chips" id="eType"></div></div>
+    <div class="grp" role="group" aria-labelledby="egColour"><span class="lbl" id="egColour" data-t="gColour"></span><div class="chips sw" id="eColour"></div></div>
+    <input id="eCap" maxlength="140" data-t-ph="capPh" data-t-aria="capPh">
+  </details>
   <button type="button" class="danger" id="del" hidden>Delete this glove</button>
   <div class="trap" aria-hidden="true"><label>Website <input id="website" tabindex="-1" autocomplete="off"></label></div>
   <div class="row">
@@ -320,7 +335,7 @@ en:{
   langBtn:'RU', langAria:'Русский', foundMob:'Found one', lostQ:'Lost one?', mapArea:'Map area',
   moreTitle:'Sent! Tell us more?', moreSub:'All optional. It helps the owner recognise it.',
   gFound:'Where was it?', gHand:'Which hand?', gType:'What kind?', gColour:'Colour', capPh:'A line about it (optional)',
-  skip:'Skip', saveDetails:'Save', detailsSaved:'Thanks! Details saved.', addDetails:'Add details', changeDetails:'Change details',
+  skip:'Skip', saveDetails:'Save', detailsSaved:'Thanks! Details saved.', addDetails:'Add details', changeDetails:'Change details', detSummary:'Details: where, which hand, kind, colour', detailsProposed:'Thanks! The details appear after a quick review.',
   f_fence:'Fence', f_branch:'Branch', f_railing:'Railing', f_bench:'Bench', f_ground:'Ground', f_wall:'Wall', f_transport:'Transport', f_other:'Elsewhere',
   h_left:'Left', h_right:'Right', h_unknown:'Can’t tell',
   k_knitted:'Knitted', k_leather:'Leather', k_mitten:'Mitten', k_ski:'Ski', k_work:'Work', k_kids:'Kids’', k_other:'Other',
@@ -379,7 +394,7 @@ ru:{
   langBtn:'EN', langAria:'English', foundMob:'Нашли', lostQ:'Потеряли?', mapArea:'Область карты',
   moreTitle:'Отправлено! Расскажете подробнее?', moreSub:'Всё по желанию. Так хозяину будет проще её узнать.',
   gFound:'Где она была?', gHand:'Какая рука?', gType:'Какая перчатка?', gColour:'Цвет', capPh:'Пара слов о ней (необязательно)',
-  skip:'Пропустить', saveDetails:'Сохранить', detailsSaved:'Спасибо! Подробности сохранены.', addDetails:'Добавить подробности', changeDetails:'Изменить подробности',
+  skip:'Пропустить', saveDetails:'Сохранить', detailsSaved:'Спасибо! Подробности сохранены.', addDetails:'Добавить подробности', changeDetails:'Изменить подробности', detSummary:'Подробности: где, какая рука, вид, цвет', detailsProposed:'Спасибо! Подробности появятся после быстрой проверки.',
   f_fence:'Забор', f_branch:'Ветка', f_railing:'Перила', f_bench:'Скамейка', f_ground:'Земля', f_wall:'Стена', f_transport:'Транспорт', f_other:'Другое',
   h_left:'Левая', h_right:'Правая', h_unknown:'Не понять',
   k_knitted:'Вязаная', k_leather:'Кожаная', k_mitten:'Варежка', k_ski:'Лыжная', k_work:'Рабочая', k_kids:'Детская', k_other:'Другая',
@@ -822,6 +837,7 @@ const delText = () => t(suggesting ? 'askRemove' : 'del');
 function setEditUI(on){
   if (!on) suggesting = false;
   $('del').hidden = !on; $('del').classList.remove('sure');
+  $('eDet').hidden = !on; if (!on) $('eDet').open = false;
   cardText();
 }
 function cardText(){   // the draft card's words depend on what it's doing: new, editing, or suggesting
@@ -841,7 +857,15 @@ function openEdit(k, shown){
   if (photo) setPhoto(photo);
   photoChanged = false;
   if (suggesting) note(esc(t('suggestNote')));
+  // details: the same choices as after sending, filled in with what's saved
+  const d = shown || k;
+  picked = {found_on:d.found_on || k.found_on || null, hand:d.hand || k.hand || null, glove_type:d.glove_type || k.glove_type || null, colour:d.colour || k.colour || null};
+  chips('eFound', 'found_on', FOUND, 'f_'); chips('eHand', 'hand', HANDS, 'h_'); chips('eType', 'glove_type', KINDS, 'k_'); chips('eColour', 'colour', Object.keys(COLOURS), 'c_');
+  $('eCap').value = d.caption || k.caption || '';
+  detStart = detNow();
 }
+let detStart = '';
+const detNow = () => JSON.stringify([picked.found_on, picked.hand, picked.glove_type, picked.colour, $('eCap').value.trim()]);
 const mineOf = id => mine.find(m => m.id === id);
 function setDate(v){ $('cardDate').value = v; showDate(); }
 function showDate(){
@@ -925,6 +949,13 @@ $('save').onclick = async () => {
       const {data:result, error} = await sb.rpc('edit_my_glove', {p_id:editing.num, p_token:editing.token, p_title:title, p_discovery_date:date,
         p_lat:+lat.toFixed(6), p_lng:+lng.toFixed(6), p_photo_path:path, p_location_label:label});
       if (error) throw error;
+      if (detNow() !== detStart) {   // details changed too
+        const caption = $('eCap').value.trim();
+        const {error:e2} = await sb.rpc('add_glove_details', {p_id:editing.num, p_token:editing.token, p_found_on:picked.found_on, p_hand:picked.hand,
+          p_glove_type:picked.glove_type, p_colour:picked.colour, p_caption:caption});
+        if (e2) throw e2;
+        if (result !== 'proposed') Object.assign(editing, picked, {caption});
+      }
       if (result === 'proposed') {   // approved glove: the public version stays until reviewed
         editing.proposal = true; saveMine(); closeDraft(); rebuild();
         const shown = approved.find(a => a.num === editing.num); if (shown) openView(shown);
@@ -1033,7 +1064,7 @@ function openView(p){
   $('viewBadge').hidden = !(p.pending || k?.proposal);
   $('viewEdit').hidden = !k; $('viewKey').hidden = !k;
   const det = detailsText(p); $('viewDet').hidden = !det; $('viewDet').textContent = det;
-  $('viewMore').hidden = !(k && k.status === 'pending'); $('viewMore').textContent = t(det || p.caption ? 'changeDetails' : 'addDetails');
+  $('viewMore').hidden = !k; $('viewMore').textContent = t(det || p.caption ? 'changeDetails' : 'addDetails');
   $('viewTitle').textContent = nameOf(p);
   $('viewLL').textContent = [p.num && p.title ? t('num') + p.num : '', p.label, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
   $('viewYours').hidden = !!(p.pending || k); $('viewNearby').href = nearHref(p.lat, p.lng);
@@ -1090,6 +1121,7 @@ $('moreSave').onclick = async () => {
     p_glove_type:picked.glove_type, p_colour:picked.colour, p_caption:caption});
   $('moreSave').disabled = false;
   if (error) return toast(error.code === 'P0001' ? srv(error.message) : t('saveFail'));
+  if (k.status === 'approved') { k.proposal = true; saveMine(); closeMore(); return toast(t('detailsProposed')); }   // shown once reviewed
   Object.assign(k, picked, {caption}); if (p !== k) Object.assign(p, picked, {caption});
   saveMine(); closeMore(); toast(t('detailsSaved'));
 };
