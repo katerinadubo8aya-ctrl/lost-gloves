@@ -51,7 +51,7 @@ button{-webkit-tap-highlight-color:transparent;cursor:pointer}
 .tile.talking{z-index:3}
 .say{position:absolute;left:calc((var(--B) + var(--w)) / 2 - 26px);top:calc((var(--B) - var(--h)) / 2 - 34px);width:max-content;max-width:140px;padding:5px 12px 7px;color:#111;font:700 19px/1 Caveat,'Comic Sans MS','Marker Felt',cursive;text-align:center;pointer-events:none;rotate:var(--r,0deg);transform-origin:20% 110%;animation:say-in .5s cubic-bezier(.3,1.6,.5,1) both;filter:drop-shadow(0 5px 10px rgba(0,0,0,.14))}
 .say span{position:relative}
-@media(max-width:600px){.say{font-size:23px;max-width:170px;padding:6px 14px 8px;left:calc(var(--B) / 2 - 20px);top:calc((var(--B) - var(--h)) / 2 - 44px)}.say.flip{left:auto;right:calc(var(--B) / 2 - 20px);transform-origin:80% 110%}}   /* phones: bigger words, opening towards the middle of the screen */
+@media(max-width:600px){.say{font-size:26px;max-width:190px;padding:6px 14px 8px;left:calc(var(--B) / 2 - 20px);top:calc((var(--B) - var(--h)) / 2 - 44px)}.say.flip{left:auto;right:calc(var(--B) / 2 - 20px);transform-origin:80% 110%}}   /* phones: bigger words, opening towards the middle of the screen */
 .say svg{position:absolute;overflow:visible}
 .say.bye{animation:say-out .25s ease-in both}
 @keyframes say-in{from{opacity:0;transform:scale(.3) translateY(8px)}}
@@ -372,8 +372,9 @@ let cam = {x:0, y:0}, vel = {x:0, y:0}, goal = null, raf = 0;
 const wrap = (v, m) => ((v + m / 2) % m + m) % m - m / 2;   // into [-m/2, m/2)
 
 function sizes(){
-  const w = innerWidth, tw = w < 600 ? 120 : w < 1100 ? 124 : 146, th = Math.round(tw * 4 / 3), B = Math.round(th * 1.08);
-  return {tw, th, B, cw:B + Math.round(tw * .3), ch:B + Math.round(tw * .3)};
+  const w = innerWidth, phone = w < 600, tw = phone ? Math.round(Math.min(190, w * .44)) : w < 1100 ? 124 : 146, th = Math.round(tw * 4 / 3), B = Math.round(th * 1.08);
+  const gap = Math.round(tw * (phone ? .16 : .3));   // phones: about one photo across, with the neighbours peeking in
+  return {tw, th, B, cw:B + gap, ch:B + gap};
 }
 // a photo's size in its cell: the same area as a 3:4 tile, never bigger than the cell
 function shape(tl){
