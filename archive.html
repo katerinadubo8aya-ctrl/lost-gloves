@@ -98,8 +98,10 @@ button{-webkit-tap-highlight-color:transparent;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 /* active filters as small chips under the bar; × removes one */
 .on{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-.on button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 6px 0 12px;border-radius:15px;font-size:13px;font-weight:500;color:var(--ink)}
-.on button i{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px var(--line)}
+.on button{display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 12px 0 18px;border-radius:25px;font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap}
+/* wide screens: on the same line as the search bar, to its right */
+@media(min-width:1180px){.on{position:absolute;left:calc(100% + 8px);top:0;width:calc((100vw - 640px) / 2 - 24px);justify-content:flex-start}}
+.on button i{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px var(--line)}
 .on button svg{width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:1.8}
 .on button:hover svg{stroke:var(--ink)}
 body:has(#sheet:not([hidden])) .on{display:none}
