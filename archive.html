@@ -72,6 +72,8 @@ button{-webkit-tap-highlight-color:transparent;cursor:pointer}
 .where input{width:100%;height:40px;padding:0 40px 0 14px;border:0;border-radius:20px;background:var(--panel);font-size:16px}
 .where input::placeholder{color:var(--muted)}
 .where .loc{position:absolute;right:2px;top:2px;width:36px;height:36px;min-width:0;padding:0}
+.where .clr{position:absolute;right:38px;top:2px;width:36px;height:36px;min-width:0;padding:0;color:var(--muted)}
+.where:has(.clr:not([hidden])) input{padding-right:76px;font-weight:500}
 .results{position:absolute;left:-4px;right:-4px;top:48px;z-index:4;list-style:none;margin:0;padding:6px;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.14);max-height:50vh;overflow:auto}
 .results:empty{display:none}
 .results button{display:block;width:100%;padding:10px;border:0;border-radius:8px;background:none;text-align:left}
@@ -79,11 +81,6 @@ button{-webkit-tap-highlight-color:transparent;cursor:pointer}
 .results .note{padding:10px;color:var(--muted)}
 .results b{display:block;font-weight:500}
 .results button span{display:block;margin-top:1px;font-size:12px;color:var(--muted)}
-.status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;padding:4px 6px 4px 12px;border-radius:16px;font-size:12px;color:var(--muted)}
-.status:empty{display:none}
-.place{display:inline-flex;align-items:center;gap:2px;max-width:220px;height:24px;padding:0 2px 0 10px;border-radius:12px;background:var(--yellow);color:#111;font-weight:500}
-.place span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.place button{width:22px;height:22px;border:0;border-radius:50%;background:transparent;font-size:15px;line-height:1}
 @media(max-width:520px){.mark-t{display:none}.top{top:8px}}
 
 /* name top-left and the round buttons bottom-right, as on the map */
@@ -151,12 +148,13 @@ button{-webkit-tap-highlight-color:transparent;cursor:pointer}
     <a class="ib" href="./" data-t-aria="map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span class="mark-t" data-t="map">Map</span></a>
     <form class="where" id="whereForm" role="search">
       <input id="q" type="search" autocomplete="off" data-t-ph="wherePh" data-t-aria="wherePh">
+      <button type="button" class="ib clr" id="clearPlace" data-t-aria="clearPlace" hidden><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
       <button type="button" class="ib loc" id="nearMe" data-t-aria="nearMe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
       <ul class="results" id="results" aria-live="polite"></ul>
     </form>
     <button type="button" class="ib" id="filtersBtn" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="mark-t" data-t="filters">Filters</span><span class="n" id="nOn" hidden></span></button>
   </div>
-  <div class="status glass" id="status"><span id="count" aria-live="polite"></span><span class="place" id="place" hidden><span id="placeName"></span><button type="button" id="clearPlace" data-t-aria="clearPlace">×</button></span></div>
+  <span class="sr" id="count" aria-live="polite"></span>
 </div>
 
 <div class="sheet glass" id="sheet" hidden role="dialog" data-t-aria="filters">
@@ -604,7 +602,7 @@ function render(){
 /* ---------- where: a typed place or the visitor's position ---------- */
 function setOrigin(o){
   origin = o;
-  $('place').hidden = !o; $('placeName').textContent = o ? o.name || t(o.key) : '';
+  $('clearPlace').hidden = !o; if (o) $('q').value = o.name || t(o.key);   // the chosen place lives in the search field
   $('results').innerHTML = '';
   render();
 }
@@ -711,7 +709,7 @@ addEventListener('popstate', () => close());   // phone back button returns to t
 
 $('lang').onclick = () => {
   deck = []; L = L === 'en' ? 'ru' : 'en'; try { localStorage.setItem('gm-lang', L); } catch(e){}
-  translatePage(); applyMode(); renderChips(); if (origin) $('placeName').textContent = origin.name || t(origin.key);
+  translatePage(); applyMode(); renderChips(); if (origin) $('q').value = origin.name || t(origin.key);
   if ($('view').hidden) render(); else { fill(list[cur] || {}); }
 };
 translatePage(); renderChips(); load();
