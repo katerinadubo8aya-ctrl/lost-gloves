@@ -9,10 +9,11 @@
   const NS = 'http://www.w3.org/2000/svg';
 
   const css = `
-.mark{display:inline-flex;align-items:center;gap:2px}
-.lg{display:block;flex:none;width:50px;height:44px;margin:-8px 0;overflow:visible;pointer-events:none}
+.mark{display:inline-flex;align-items:center;gap:4px}
+.mark span{white-space:normal;width:min-content;line-height:1.1}
+.lg{display:block;flex:none;width:60px;height:53px;margin:-10px 0;position:relative;top:-3px;overflow:visible;pointer-events:none}
 .lg .o,.lg .s{fill:#1d1a14}.lg .y{fill:var(--yellow,#ffd400)}.lg .m{fill:currentColor}
-@media(max-width:600px){.lg{width:44px;height:39px}}`;
+@media(max-width:600px){.lg{width:50px;height:44px;top:-5px}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   /* ---------- drawing ---------- */
