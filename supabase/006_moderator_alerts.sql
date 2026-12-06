@@ -26,7 +26,7 @@ begin
   if s ? 'resend_api_key' and s ? 'moderator_email' then
     perform net.http_post(
       url := 'https://api.resend.com/emails',
-      body := jsonb_build_object('from', 'Lost gloves <onboarding@resend.dev>', 'to', s->>'moderator_email',
+      body := jsonb_build_object('from', 'Lost glove <onboarding@resend.dev>', 'to', s->>'moderator_email',
                                  'subject', split_part(msg, E'\n', 1), 'text', left(msg, 2000)),
       headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || (s->>'resend_api_key')));
   end if;
@@ -46,7 +46,7 @@ begin
   select count(*) filter (where status = 'pending'),
          count(*) filter (where status = 'approved' and proposed is not null)
     into n_new, n_chg from public.gloves;
-  perform public.notify_moderator(format(E'Lost gloves: something to review\n%s\n\n%s',
+  perform public.notify_moderator(format(E'Lost glove: something to review\n%s\n\n%s',
     concat_ws(' · ',
       case when n_new = 1 then '1 new glove' when n_new > 1 then n_new || ' new gloves' end,
       case when n_chg = 1 then '1 change' when n_chg > 1 then n_chg || ' changes' end),
@@ -60,4 +60,4 @@ create trigger gloves_notify after insert or update of proposed on public.gloves
   for each row execute function public.gloves_notify();
 
 -- To check it works, run on its own:
---   select public.notify_moderator('Test from Lost gloves');
+--   select public.notify_moderator('Test from Lost glove');

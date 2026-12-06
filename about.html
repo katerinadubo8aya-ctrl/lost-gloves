@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>About · Lost gloves</title>
+<title>About · Lost glove</title>
 <meta name="description" content="Карта одиноких перчаток, найденных на улицах. Как это работает.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Потерянные перчатки">
+<meta property="og:site_name" content="Потерянная перчатка">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:url" content="https://katerinadubo8aya-ctrl.github.io/lost-gloves/about.html">
-<meta property="og:title" content="О проекте · Потерянные перчатки">
+<meta property="og:title" content="О проекте · Потерянная перчатка">
 <meta property="og:description" content="Карта одиноких перчаток, найденных на улицах. Как это работает.">
 <meta property="og:image" content="https://katerinadubo8aya-ctrl.github.io/lost-gloves/og/map.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Потерянные перчатки">
+<meta property="og:image:alt" content="Потерянная перчатка">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -73,7 +73,7 @@ footer p{margin:0 0 6px}
 </head>
 <body>
 <header class="bar" id="bar"><div class="wrap">
-  <a class="mark" href="./"><span data-t="mark">Lost gloves</span></a>
+  <a class="mark" href="./"><span data-t="mark">Lost glove</span></a>
   <a class="pill txt" href="./"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span data-t="map">Map</span></a>
   <button class="pill round" id="lang">RU</button>
 </div></header>
@@ -164,8 +164,8 @@ footer p{margin:0 0 6px}
 {
 const $ = id => document.getElementById(id);
 const STR = {
-  en:{title:'About · Lost gloves', mark:'Lost gloves', map:'Map', langBtn:'RU', langAria:'Русский'},
-  ru:{title:'О проекте · Потерянные перчатки', mark:'Потерянные перчатки', map:'Карта', langBtn:'EN', langAria:'English'}
+  en:{title:'About · Lost glove', mark:'Lost glove', map:'Map', langBtn:'RU', langAria:'Русский'},
+  ru:{title:'О проекте · Потерянная перчатка', mark:'Потерянная перчатка', map:'Карта', langBtn:'EN', langAria:'English'}
 };
 let L = new URLSearchParams(location.search).get('lang');
 try { if (!STR[L]) L = localStorage.getItem('gm-lang'); } catch(e){}

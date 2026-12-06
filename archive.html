@@ -6,7 +6,7 @@
 <title>Lost a glove?</title>
 <meta name="description" content="Перчатки, которые нашли прохожие. Найдите свою по месту и дате.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Потерянные перчатки">
+<meta property="og:site_name" content="Потерянная перчатка">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:url" content="https://katerinadubo8aya-ctrl.github.io/lost-gloves/archive.html">
@@ -138,7 +138,7 @@ button{-webkit-tap-highlight-color:transparent;cursor:pointer}
 <main class="field" id="field" aria-labelledby="count"></main>
 <p class="msg" id="msg" hidden></p>
 
-<a class="mark" href="./"><span data-t="mark">Lost gloves</span></a>
+<a class="mark" href="./"><span data-t="mark">Lost glove</span></a>
 <div class="side">
   <button type="button" class="ctl lang" id="lang">RU</button>
   <a class="ctl" href="about.html" data-t-aria="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></a>
@@ -199,7 +199,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 /* ---------- language (shares the map's choice) ---------- */
 const STR = {
 en:{
-  title:'Lost a glove? · Lost gloves', mark:'Lost gloves', about:'About', stats:'Gloves in numbers', map:'Map', langBtn:'RU', langAria:'Русский',
+  title:'Lost a glove? · Lost glove', mark:'Lost glove', about:'About', stats:'Gloves in numbers', map:'Map', langBtn:'RU', langAria:'Русский',
   h1:'Lost a glove?', lede:'These are gloves people found and pinned. Start with where you lost yours.',
   wherePh:'Where did you lose it?', nearMe:'Near me', clearPlace:'Clear place', here:'Near you',
   whenAria:'Found', any:'Any time', week:'Past week', month:'Past month', months3:'Past 3 months',
@@ -221,7 +221,7 @@ en:{
   directions:'Directions', showMap:'Show on map', close:'Close', m:'m', km:'km', away:'{d} away'
 },
 ru:{
-  title:'Потеряли перчатку? · Потерянные перчатки', mark:'Потерянные перчатки', about:'О проекте', stats:'Перчатки в цифрах', map:'Карта', langBtn:'EN', langAria:'English',
+  title:'Потеряли перчатку? · Потерянная перчатка', mark:'Потерянная перчатка', about:'О проекте', stats:'Перчатки в цифрах', map:'Карта', langBtn:'EN', langAria:'English',
   h1:'Потеряли перчатку?', lede:'Здесь перчатки, которые нашли и отметили прохожие. Начните с места, где потеряли свою.',
   wherePh:'Где вы её потеряли?', nearMe:'Рядом', clearPlace:'Сбросить место', here:'Рядом с вами',
   whenAria:'Когда найдена', any:'За всё время', week:'За неделю', month:'За месяц', months3:'За 3 месяца',
