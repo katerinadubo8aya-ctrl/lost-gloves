@@ -205,11 +205,11 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 #card.editing:not([hidden]):not(.min){display:flex;flex-direction:column}
 #card.editing > *{flex:none}
 #card.editing .cardHead{order:0}
-#card.editing .drop.has{height:clamp(96px,calc(100dvh - 615px),340px)!important}   /* as big as fits with the details heading still in view */#card.editing #cardName{order:1;margin-top:12px}#card.editing .drop{order:2}#card.editing .photoActs{order:3}
+#card.editing .drop.has{height:clamp(96px,calc(100dvh - 555px),340px)!important}   /* as big as fits with the details heading still in view */#card.editing .drop{order:2}#card.editing .photoActs{order:3}
 #card.editing .note{order:4}#card.editing .dateRow{order:5}#card.editing .edet{order:6}#card.editing .trap{order:7}
 /* editing rhythm (8px steps): 4 ties a control to its photo, 12 inside a group, 16 between groups; a hairline sets the optional details apart */
 #card.editing #cardName{margin:16px 0 0}
-#card.editing .drop{margin-top:12px}
+#card.editing .drop{margin-top:16px}
 #card.editing .photoActs{margin-top:4px}
 #card.editing .photoActs .link{padding:4px 0}
 #card.editing .note{margin-top:12px}
@@ -217,7 +217,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 #card.editing .edet{margin-top:16px;border-top:1px solid var(--line)}
 #card.editing .edet summary{margin:0;min-height:52px}
 #card.editing .edet .grp{margin-top:16px}#card.editing .edet .grp:first-of-type{margin-top:4px}
-#card.editing .edet #eCap{margin:16px 0 4px}
+#card.editing .edet #eCap{margin:12px 0 4px}
 #card.editing .row{order:8;position:sticky;bottom:-16px;margin:8px -16px -16px;padding:8px 16px 16px;background:var(--panel)}
 .photoActs .danger[hidden]{display:none}
 .photoActs .danger{display:inline;margin:0;padding:6px 0;color:var(--muted);font-size:inherit;font-weight:400}
@@ -863,7 +863,9 @@ const delText = () => t(suggesting ? 'askRemove' : 'del');
 function setEditUI(on){
   if (!on) suggesting = false;
   $('del').hidden = !on; $('del').classList.remove('sure');
-  $('eDet').hidden = !on; $('eDet').open = false; $('photoRemove').hidden = on; $('card').classList.toggle('editing', on);   // a published glove always has a photo: remove the glove, not the photo
+  $('eDet').hidden = !on; $('eDet').open = false;
+  // editing: the name joins the other optional words, just above the short description
+  if (on) $('eDet').insertBefore($('cardName'), $('eCap')); else $('card').querySelector('.dateRow').after($('cardName')); $('photoRemove').hidden = on; $('card').classList.toggle('editing', on);   // a published glove always has a photo: remove the glove, not the photo
   cardText();
 }
 function cardText(){   // the draft card's words depend on what it's doing: new, editing, or suggesting
