@@ -149,10 +149,13 @@ html[data-mode=night] .danger{color:#ff7a6e}
 button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .note{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--line);font-size:13px;line-height:1.4}
 .note[hidden]{display:none}
+.card .note{position:relative;padding-left:36px;background:rgba(0,0,0,.05)}
+html[data-mode=night] .card .note{background:rgba(255,255,255,.07)}
+.card .note::before{content:"";position:absolute;left:12px;top:11px;width:16px;height:16px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.2'/%3E%3Cpath d='M12 11v5.5'/%3E%3Ccircle cx='12' cy='7.6' r='.6' fill='black'/%3E%3C/svg%3E")}   /* sits on the first line of text */
 .note .link{color:var(--ink);padding:0;margin-left:4px}
 .ask p{margin:4px 0 14px;color:var(--muted);font-size:13px}
 .ask .row{flex-direction:column}.ask .btn{flex:none}
-.card h2{margin:0 0 2px;font-size:16px;font-weight:600}
+.card h2{margin:0 0 2px;font-size:16px;font-weight:600;line-height:1.2}
 .cardHead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .cardHead>div{flex:1;min-width:0}.cardHead .ll{white-space:nowrap}
 .dateRow span{white-space:nowrap}
@@ -190,12 +193,17 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 .more .sw .chip[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
 .more #moreCap{margin:14px 0 12px}
 .edet{margin-top:2px}
-.edet h3{margin:18px 0 0;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
+.edet summary{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;cursor:pointer;list-style:none;font-size:15px;font-weight:600}
+.edet summary::-webkit-details-marker{display:none}
+.edet summary{text-decoration:underline dashed;text-decoration-thickness:1px;text-underline-offset:4px}
+.edet summary::after{content:"";flex:none;width:7px;height:7px;margin:-3px 0 0 auto;border:solid var(--ink);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);transition:transform .2s}
+.edet[open] summary::after{transform:translateY(4px) rotate(-135deg)}
 .edet .grp:first-of-type{margin-top:12px}
 /* editing: name first, then photo, date, details; the buttons stay in reach while the details scroll */
 #card.editing:not([hidden]):not(.min){display:flex;flex-direction:column}
 #card.editing > *{flex:none}
-#card.editing .cardHead{order:0}#card.editing #cardName{order:1;margin-top:12px}#card.editing .drop{order:2}#card.editing .photoActs{order:3}
+#card.editing .cardHead{order:0}#card.editing #cardLL{display:none}
+#card.editing .drop.has{height:clamp(96px,calc(100dvh - 590px),340px)!important}   /* as big as fits with the details heading still in view */#card.editing #cardName{order:1;margin-top:12px}#card.editing .drop{order:2}#card.editing .photoActs{order:3}
 #card.editing .note{order:4}#card.editing .dateRow{order:5}#card.editing .edet{order:6}#card.editing .trap{order:7}
 #card.editing .row{order:8;position:sticky;bottom:-16px;margin:12px -16px -16px;padding:10px 16px 16px;background:var(--panel)}
 .photoActs .danger[hidden]{display:none}
@@ -265,14 +273,14 @@ html[data-mode=night] .photoActs .danger.sure{color:#ff7a6e}
   <div class="note" id="geoNote" hidden aria-live="polite"></div>
   <label class="dateRow"><span data-t="foundOn"></span><span class="dateBox"><span id="dateShown" aria-hidden="true"></span><input type="date" id="cardDate" required></span></label>
   <input id="cardName" maxlength="80" data-t-ph="namePh" data-t-aria="nameAria">
-  <div class="more edet" id="eDet" hidden>
-    <h3 data-t="detHead"></h3>
+  <details class="more edet" id="eDet" hidden>
+    <summary data-t="detHead"></summary>
     <div class="grp" role="group" aria-labelledby="egFound"><span class="lbl" id="egFound" data-t="gFound"></span><div class="chips" id="eFound"></div></div>
     <div class="grp" role="group" aria-labelledby="egHand"><span class="lbl" id="egHand" data-t="gHand"></span><div class="chips" id="eHand"></div></div>
     <div class="grp" role="group" aria-labelledby="egType"><span class="lbl" id="egType" data-t="gType"></span><div class="chips" id="eType"></div></div>
     <div class="grp" role="group" aria-labelledby="egColour"><span class="lbl" id="egColour" data-t="gColour"></span><div class="chips sw" id="eColour"></div></div>
     <input id="eCap" maxlength="140" data-t-ph="capPh" data-t-aria="capPh">
-  </div>
+  </details>
   <div class="trap" aria-hidden="true"><label>Website <input id="website" tabindex="-1" autocomplete="off"></label></div>
   <div class="row">
     <button class="btn" id="cancel" data-t="cancel"></button>
@@ -842,7 +850,7 @@ const delText = () => t(suggesting ? 'askRemove' : 'del');
 function setEditUI(on){
   if (!on) suggesting = false;
   $('del').hidden = !on; $('del').classList.remove('sure');
-  $('eDet').hidden = !on; $('photoRemove').hidden = on; $('card').classList.toggle('editing', on);   // a published glove always has a photo: remove the glove, not the photo
+  $('eDet').hidden = !on; $('eDet').open = false; $('photoRemove').hidden = on; $('card').classList.toggle('editing', on);   // a published glove always has a photo: remove the glove, not the photo
   cardText();
 }
 function cardText(){   // the draft card's words depend on what it's doing: new, editing, or suggesting
@@ -869,6 +877,8 @@ function openEdit(k, shown){
   $('eCap').value = d.caption || k.caption || '';
   detStart = detNow();
 }
+// opening the details brings them up into view
+$('eDet').addEventListener('toggle', e => { if (e.target.open) e.target.scrollIntoView({block:'start', behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); });
 let detStart = '';
 const detNow = () => JSON.stringify([picked.found_on, picked.hand, picked.glove_type, picked.colour, $('eCap').value.trim()]);
 const mineOf = id => mine.find(m => m.id === id);
