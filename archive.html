@@ -43,7 +43,7 @@ button{-webkit-tap-highlight-color:transparent;cursor:pointer}
 .tile img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;user-select:none;pointer-events:none;opacity:0;transition:opacity .4s}
 .tile img.ok{opacity:1}
 .tile .dist{position:absolute;left:6px;bottom:6px;padding:1px 7px;border-radius:9px;background:var(--yellow);color:#111;font-size:11px;font-weight:600}
-.tile .cap{position:absolute;left:calc((var(--B) - var(--w)) / 2);top:calc((var(--B) + var(--h)) / 2 + 8px);width:max(var(--w),180px);font-size:12px;line-height:1.35;color:var(--muted);opacity:0;transition:opacity .25s;pointer-events:none}
+.tile .cap{position:absolute;left:calc((var(--B) - var(--w)) / 2);top:calc((var(--B) + var(--h)) / 2 + 8px);width:max(var(--w),180px);font-size:13px;line-height:1.35;color:var(--muted);opacity:0;transition:opacity .25s;pointer-events:none}
 .tile .cap b{display:block;color:var(--ink);font-weight:600}
 @media(hover:hover){.tile:hover .cap,.tile:focus-visible .cap{opacity:1}}
 .tile:focus-visible{outline:none}.tile:focus-visible .ph{outline:2px solid var(--yellow);outline-offset:3px}
@@ -63,7 +63,7 @@ button{-webkit-tap-highlight-color:transparent;cursor:pointer}
 .top{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:10;width:min(640px,calc(100% - 20px));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
 .top>*{pointer-events:auto}
 .bar{display:flex;align-items:center;gap:4px;width:100%;padding:4px;border-radius:24px}
-.ib{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;min-width:40px;padding:0 10px;border:0;border-radius:20px;background:transparent;color:inherit;text-decoration:none;font-size:13px;font-weight:500;white-space:nowrap}
+.ib{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;min-width:40px;padding:0 10px;border:0;border-radius:20px;background:transparent;color:inherit;text-decoration:none;font-size:15px;font-weight:500;white-space:nowrap}
 .ib:hover{background:var(--soft)}
 .ib svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6}
 .ib.on{background:var(--ink);color:var(--bg)}
@@ -81,7 +81,7 @@ button{-webkit-tap-highlight-color:transparent;cursor:pointer}
 .results button:hover,.results button:focus-visible{background:var(--soft)}
 .results .note{padding:10px;color:var(--muted)}
 .results b{display:block;font-weight:500}
-.results button span{display:block;margin-top:1px;font-size:12px;color:var(--muted)}
+.results button span{display:block;margin-top:1px;font-size:13px;color:var(--muted)}
 @media(max-width:520px){.mark-t{display:none}.top{top:8px}}
 
 /* name top-left and the round buttons bottom-right, as on the map */
@@ -95,25 +95,25 @@ button{-webkit-tap-highlight-color:transparent;cursor:pointer}
 
 /* filters sheet */
 .sheet{position:fixed;z-index:11;left:50%;top:64px;transform:translateX(-50%);width:min(520px,calc(100% - 20px));max-height:calc(100dvh - 80px);overflow:auto;padding:16px;border-radius:20px}
-.sheet h2{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.sheet h2{margin:0 0 4px;font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 /* active filters as small chips under the bar; × removes one */
 .on{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-.on button{display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 12px 0 18px;border-radius:25px;font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap}
+.on button{display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 12px 0 18px;border-radius:25px;font-size:15px;font-weight:500;color:var(--ink);white-space:nowrap}
 /* wide screens: on the same line as the search bar, to its right */
 @media(min-width:1180px){.on{position:absolute;left:calc(100% + 8px);top:0;width:calc((100vw - 640px) / 2 - 24px);justify-content:flex-start}}
 .on button i{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px var(--line)}
 .on button svg{width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:1.8}
 .on button:hover svg{stroke:var(--ink)}
 body:has(#sheet:not([hidden])) .on{display:none}
-.chip{height:34px;padding:0 13px;border:1px solid var(--line);border-radius:17px;background:var(--panel);font-size:13px;white-space:nowrap}
+.chip{height:34px;padding:0 13px;border:1px solid var(--line);border-radius:17px;background:var(--panel);font-size:15px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sw .chip{width:34px;padding:0;border-radius:50%;background:var(--c)}
 .sw .chip[aria-pressed=true]{background:var(--c);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
 .sheet .row{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
 .btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 18px;border:1px solid var(--line);border-radius:22px;background:transparent;text-decoration:none;color:inherit;font-weight:500;white-space:nowrap}
 .btn.primary{background:var(--yellow);color:#111;border-color:transparent;font-weight:600}
-.links{margin:16px 0 0;font-size:12px;color:var(--muted)}.links a{color:inherit;text-underline-offset:3px}
+.links{margin:16px 0 0;font-size:13px;color:var(--muted)}.links a{color:inherit;text-underline-offset:3px}
 
 /* one glove */
 .view{position:fixed;inset:0;z-index:20;overflow:auto;overscroll-behavior:contain}
@@ -128,9 +128,9 @@ body:has(#sheet:not([hidden])) .on{display:none}
   .big{max-width:calc(100vw - 480px);max-height:calc(100dvh - 140px)}
   .info{width:320px}
 }
-.info h2{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.info h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
 .info .meta{margin-top:2px;color:var(--muted);font-size:13px}
-.info .det{margin:10px 0 0;font-size:14px}
+.info .det{margin:10px 0 0;font-size:15px}
 .info .cap{margin:10px 0 0}
 .info .seen{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:13px;color:var(--muted)}
 .info .acts{display:flex;gap:8px;margin-top:16px}
