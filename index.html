@@ -136,6 +136,7 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .badge[hidden]{display:none}
 .dateRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px;color:var(--muted)}
 /* the phone draws date fields in its own region's language, so the site draws the text and keeps the native picker on top, invisible */
+.dateBox svg{flex:none;width:18px;height:18px;margin-right:8px;stroke:var(--muted);fill:none;stroke-width:1.6;stroke-linecap:round}
 .dateBox{position:relative;display:flex;align-items:center;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:15px;cursor:pointer}
 .dateBox:focus-within{outline:2px solid var(--yellow);outline-offset:2px}
 .card .dateBox input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none}
@@ -282,7 +283,7 @@ html[data-mode=night] .photoActs .danger.sure{color:#ff7a6e}
   </label>
   <div class="photoActs" id="photoActs" hidden><button type="button" class="link" id="photoChange" data-t="change"></button><button type="button" class="link" id="photoRemove" data-t="remove"></button><button type="button" class="link danger" id="del" hidden></button></div>
   <div class="note" id="geoNote" hidden aria-live="polite"></div>
-  <label class="dateRow"><span data-t="foundOn"></span><span class="dateBox"><span id="dateShown" aria-hidden="true"></span><input type="date" id="cardDate" required></span></label>
+  <label class="dateRow"><span data-t="foundOn"></span><span class="dateBox"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span id="dateShown" aria-hidden="true"></span><input type="date" id="cardDate" required></span></label>
   <input id="cardName" maxlength="80" data-t-ph="namePh" data-t-aria="nameAria">
   <details class="more edet" id="eDet" hidden>
     <summary data-t="detHead"></summary>
@@ -384,7 +385,7 @@ en:{
   addPhoto:'Add a photo', addPhotoSub:'Tap to take or choose one', photoAlt:'Selected photo', preparing:'Preparing photo…',
   change:'Change photo', remove:'Remove', foundOn:'Found on', namePh:'Give it a name (optional)', nameAria:'Glove name',
   del:'Remove glove', askRemove:'Remove glove', delSure:'Tap again to remove', askSure:'Tap again to ask',
-  cancel:'Cancel', send:'Send', sendChanges:'Send changes', save:'Save', saving:'Saving…', sending:'Sending…',
+  cancel:'Cancel', send:'Send', sendChanges:'Update', save:'Save', saving:'Saving…', sending:'Sending…',
   askTitle:'Are you where you found the glove?', askP:'We’ll only use your location to place the pin.',
   askYes:'Yes, use my location', askNo:'No, I’ll find it on the map',
   whereTitle:'Where did you find it?', whereP:'This photo doesn’t say where it was taken.',
@@ -443,7 +444,7 @@ ru:{
   addPhoto:'Добавьте фото', addPhotoSub:'Нажмите, чтобы снять или выбрать', photoAlt:'Выбранное фото', preparing:'Готовим фото…',
   change:'Заменить фото', remove:'Убрать', foundOn:'Дата находки', namePh:'Придумайте имя (необязательно)', nameAria:'Имя перчатки',
   del:'Убрать находку', askRemove:'Убрать находку', delSure:'Нажмите ещё раз', askSure:'Нажмите ещё раз',
-  cancel:'Отмена', send:'Отправить', sendChanges:'Предложить', save:'Сохранить', saving:'Сохраняем…', sending:'Отправляем…',
+  cancel:'Отмена', send:'Отправить', sendChanges:'Обновить', save:'Сохранить', saving:'Сохраняем…', sending:'Отправляем…',
   askTitle:'Вы сейчас там, где нашли перчатку?', askP:'Ваше местоположение нужно только для метки.',
   askYes:'Да, определить местоположение', askNo:'Нет, найду на карте',
   whereTitle:'Где вы её нашли?', whereP:'В этом фото нет данных о месте съёмки.',
