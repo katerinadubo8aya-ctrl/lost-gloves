@@ -157,7 +157,8 @@ html[data-mode=night] .card .note{background:rgba(255,255,255,.07)}
 .ask p{margin:4px 0 14px;color:var(--muted);font-size:13px}
 .ask .row{flex-direction:column}.ask .btn{flex:none}
 .card h2{margin:0 0 2px;font-size:16px;font-weight:600;line-height:1.2}
-.cardHead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cardHead{display:flex;flex-direction:column;align-items:flex-start;gap:10px}   /* title, then the pin button under it */
+#cardLL{display:none}
 .cardHead>div{flex:1;min-width:0}.cardHead .ll{white-space:nowrap}
 .dateRow span{white-space:nowrap}
 .adjust{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;background:transparent;cursor:pointer;font-size:13px;font-weight:500}
@@ -203,8 +204,8 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 /* editing: name first, then photo, date, details; the buttons stay in reach while the details scroll */
 #card.editing:not([hidden]):not(.min){display:flex;flex-direction:column}
 #card.editing > *{flex:none}
-#card.editing .cardHead{order:0}#card.editing #cardLL{display:none}
-#card.editing .drop.has{height:clamp(96px,calc(100dvh - 590px),340px)!important}   /* as big as fits with the details heading still in view */#card.editing #cardName{order:1;margin-top:12px}#card.editing .drop{order:2}#card.editing .photoActs{order:3}
+#card.editing .cardHead{order:0}
+#card.editing .drop.has{height:clamp(96px,calc(100dvh - 615px),340px)!important}   /* as big as fits with the details heading still in view */#card.editing #cardName{order:1;margin-top:12px}#card.editing .drop{order:2}#card.editing .photoActs{order:3}
 #card.editing .note{order:4}#card.editing .dateRow{order:5}#card.editing .edet{order:6}#card.editing .trap{order:7}
 /* editing rhythm (8px steps): 4 ties a control to its photo, 12 inside a group, 16 between groups; a hairline sets the optional details apart */
 #card.editing #cardName{margin:16px 0 0}
