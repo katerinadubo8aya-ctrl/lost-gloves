@@ -324,7 +324,6 @@ html[data-mode=night] .photoActs .danger.sure{color:#ff7a6e}
   <div class="ll" id="viewLL"></div>
   <p class="cap" id="viewCap" hidden></p>
   <p class="det" id="viewDet" hidden></p>
-  <button type="button" class="link moreLink" id="viewMore" hidden></button>
   <p class="yours" id="viewYours" hidden><span data-t="yours"></span> <a id="viewNearby" data-t="seeNearby"></a></p>
   <div class="row"><button class="btn" id="viewEdit" hidden data-t="edit"></button><button class="btn" id="viewClose" data-t="close"></button></div>
   <p class="keyRow" id="viewKey" hidden><button type="button" class="link" id="viewKeyBtn" data-t="saveKey"></button><span data-t="keyHint"></span></p>
@@ -1094,7 +1093,6 @@ function openView(p){
   $('viewBadge').hidden = !(p.pending || k?.proposal);
   $('viewEdit').hidden = !k; $('viewKey').hidden = !k;
   const det = detailsText(p); $('viewDet').hidden = !det; $('viewDet').textContent = det;
-  $('viewMore').hidden = !k; $('viewMore').textContent = t(det || p.caption ? 'changeDetails' : 'addDetails');
   $('viewTitle').textContent = nameOf(p);
   $('viewLL').textContent = [p.num && p.title ? t('num') + p.num : '', p.label, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
   $('viewYours').hidden = !!(p.pending || k); $('viewNearby').href = nearHref(p.lat, p.lng);
@@ -1156,7 +1154,6 @@ $('moreSave').onclick = async () => {
   saveMine(); closeMore(); toast(t('detailsSaved'));
 };
 $('moreCap').addEventListener('keydown', e => { if (e.key === 'Enter') $('moreSave').click(); });
-$('viewMore').onclick = () => { const p = pins.find(x => x.id === selected); if (p) openMore(p, false); };
 
 const cardRO = new ResizeObserver(reframe);
 cardRO.observe($('card')); cardRO.observe($('view')); cardRO.observe($('more'));
