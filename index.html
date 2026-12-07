@@ -190,11 +190,18 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 .more .sw .chip[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
 .more #moreCap{margin:14px 0 12px}
 .edet{margin-top:2px}
-.edet summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;font-size:14px;list-style:none}
-.edet summary::-webkit-details-marker{display:none}
-.edet summary::after{content:"";width:7px;height:7px;margin-left:auto;border:solid var(--muted);border-width:0 1.6px 1.6px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
-.edet[open] summary::after{transform:rotate(-135deg)}
-.edet .grp:first-of-type{margin-top:4px}
+.edet h3{margin:18px 0 0;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
+.edet .grp:first-of-type{margin-top:12px}
+/* editing: name first, then photo, date, details; the buttons stay in reach while the details scroll */
+#card.editing:not([hidden]):not(.min){display:flex;flex-direction:column}
+#card.editing > *{flex:none}
+#card.editing .cardHead{order:0}#card.editing #cardName{order:1;margin-top:12px}#card.editing .drop{order:2}#card.editing .photoActs{order:3}
+#card.editing .note{order:4}#card.editing .dateRow{order:5}#card.editing .edet{order:6}#card.editing .trap{order:7}
+#card.editing .row{order:8;position:sticky;bottom:-16px;margin:12px -16px -16px;padding:10px 16px 16px;background:var(--panel)}
+.photoActs .danger[hidden]{display:none}
+.photoActs .danger{display:inline;margin:0;padding:6px 0;color:var(--muted);font-size:inherit;font-weight:400}
+.photoActs .danger.sure{background:none;color:#c4352b;font-weight:600;text-decoration:underline;padding:6px 0;border-radius:0}
+html[data-mode=night] .photoActs .danger.sure{color:#ff7a6e}
 .edet #eCap{margin:12px 0 0}
 .det{margin:6px 0 0;font-size:13px}
 .det[hidden],.moreLink[hidden]{display:none}
@@ -254,19 +261,18 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
     <img id="preview" data-t-alt="photoAlt">
     <span class="busy" data-t="preparing"></span>
   </label>
-  <div class="photoActs" id="photoActs" hidden><button type="button" class="link" id="photoChange" data-t="change"></button><button type="button" class="link" id="photoRemove" data-t="remove"></button></div>
+  <div class="photoActs" id="photoActs" hidden><button type="button" class="link" id="photoChange" data-t="change"></button><button type="button" class="link" id="photoRemove" data-t="remove"></button><button type="button" class="link danger" id="del" hidden></button></div>
   <div class="note" id="geoNote" hidden aria-live="polite"></div>
   <label class="dateRow"><span data-t="foundOn"></span><span class="dateBox"><span id="dateShown" aria-hidden="true"></span><input type="date" id="cardDate" required></span></label>
   <input id="cardName" maxlength="80" data-t-ph="namePh" data-t-aria="nameAria">
-  <details class="more edet" id="eDet" hidden>
-    <summary data-t="detSummary"></summary>
+  <div class="more edet" id="eDet" hidden>
+    <h3 data-t="detHead"></h3>
     <div class="grp" role="group" aria-labelledby="egFound"><span class="lbl" id="egFound" data-t="gFound"></span><div class="chips" id="eFound"></div></div>
     <div class="grp" role="group" aria-labelledby="egHand"><span class="lbl" id="egHand" data-t="gHand"></span><div class="chips" id="eHand"></div></div>
     <div class="grp" role="group" aria-labelledby="egType"><span class="lbl" id="egType" data-t="gType"></span><div class="chips" id="eType"></div></div>
     <div class="grp" role="group" aria-labelledby="egColour"><span class="lbl" id="egColour" data-t="gColour"></span><div class="chips sw" id="eColour"></div></div>
     <input id="eCap" maxlength="140" data-t-ph="capPh" data-t-aria="capPh">
-  </details>
-  <button type="button" class="danger" id="del" hidden>Delete this glove</button>
+  </div>
   <div class="trap" aria-hidden="true"><label>Website <input id="website" tabindex="-1" autocomplete="off"></label></div>
   <div class="row">
     <button class="btn" id="cancel" data-t="cancel"></button>
@@ -335,7 +341,7 @@ en:{
   langBtn:'RU', langAria:'Русский', foundMob:'Found one', lostQ:'Lost one?', mapArea:'Map area',
   moreTitle:'Sent! Tell us more?', moreSub:'All optional. It helps the owner recognise it.',
   gFound:'Where was it?', gHand:'Which hand?', gType:'What kind?', gColour:'Colour', capPh:'A line about it (optional)',
-  skip:'Skip', saveDetails:'Save', detailsSaved:'Thanks! Details saved.', addDetails:'Add details', changeDetails:'Change details', detSummary:'Details: where, which hand, kind, colour', detailsProposed:'Thanks! The details appear after a quick review.',
+  skip:'Skip', saveDetails:'Save', detailsSaved:'Thanks! Details saved.', addDetails:'Add details', changeDetails:'Change details', detHead:'Add details about the find', detailsProposed:'Thanks! The details appear after a quick review.',
   f_fence:'Fence', f_branch:'Branch', f_railing:'Railing', f_bench:'Bench', f_ground:'Ground', f_wall:'Wall', f_transport:'Transport', f_other:'Elsewhere',
   h_left:'Left', h_right:'Right', h_unknown:'Can’t tell',
   k_knitted:'Knitted', k_leather:'Leather', k_mitten:'Mitten', k_ski:'Ski', k_work:'Work', k_kids:'Kids’', k_other:'Other',
@@ -358,7 +364,7 @@ en:{
   adjust:'Adjust pin', adjustAria:'Hide this panel to adjust the pin on the map',
   addPhoto:'Add a photo', addPhotoSub:'Tap to take or choose one', photoAlt:'Selected photo', preparing:'Preparing photo…',
   change:'Change photo', remove:'Remove', foundOn:'Found on', namePh:'Give it a name (optional)', nameAria:'Glove name',
-  del:'Delete this glove', askRemove:'Ask to remove this glove', delSure:'Tap again to delete', askSure:'Tap again to ask',
+  del:'Remove glove', askRemove:'Remove glove', delSure:'Tap again to remove', askSure:'Tap again to ask',
   cancel:'Cancel', send:'Send', sendChanges:'Send changes', save:'Save', saving:'Saving…', sending:'Sending…',
   askTitle:'Are you where you found the glove?', askP:'We’ll only use your location to place the pin.',
   askYes:'Yes, use my location', askNo:'No, I’ll find it on the map',
@@ -394,7 +400,7 @@ ru:{
   langBtn:'EN', langAria:'English', foundMob:'Нашли', lostQ:'Потеряли?', mapArea:'Область карты',
   moreTitle:'Отправлено! Расскажете подробнее?', moreSub:'Всё по желанию. Так хозяину будет проще её узнать.',
   gFound:'Где она была?', gHand:'Какая рука?', gType:'Какая перчатка?', gColour:'Цвет', capPh:'Пара слов о ней (необязательно)',
-  skip:'Пропустить', saveDetails:'Сохранить', detailsSaved:'Спасибо! Подробности сохранены.', addDetails:'Добавить подробности', changeDetails:'Изменить подробности', detSummary:'Подробности: где, какая рука, вид, цвет', detailsProposed:'Спасибо! Подробности появятся после быстрой проверки.',
+  skip:'Пропустить', saveDetails:'Сохранить', detailsSaved:'Спасибо! Подробности сохранены.', addDetails:'Добавить подробности', changeDetails:'Изменить подробности', detHead:'Добавить детали находки', detailsProposed:'Спасибо! Подробности появятся после быстрой проверки.',
   f_fence:'Забор', f_branch:'Ветка', f_railing:'Перила', f_bench:'Скамейка', f_ground:'Земля', f_wall:'Стена', f_transport:'Транспорт', f_other:'Другое',
   h_left:'Левая', h_right:'Правая', h_unknown:'Не понять',
   k_knitted:'Вязаная', k_leather:'Кожаная', k_mitten:'Варежка', k_ski:'Лыжная', k_work:'Рабочая', k_kids:'Детская', k_other:'Другая',
@@ -417,7 +423,7 @@ ru:{
   adjust:'Поправить метку', adjustAria:'Скрыть панель, чтобы поправить метку на карте',
   addPhoto:'Добавьте фото', addPhotoSub:'Нажмите, чтобы снять или выбрать', photoAlt:'Выбранное фото', preparing:'Готовим фото…',
   change:'Заменить фото', remove:'Убрать', foundOn:'Дата находки', namePh:'Придумайте имя (необязательно)', nameAria:'Имя перчатки',
-  del:'Удалить перчатку', askRemove:'Попросить убрать перчатку', delSure:'Нажмите ещё раз, чтобы удалить', askSure:'Нажмите ещё раз, чтобы отправить',
+  del:'Убрать находку', askRemove:'Убрать находку', delSure:'Нажмите ещё раз', askSure:'Нажмите ещё раз',
   cancel:'Отмена', send:'Отправить', sendChanges:'Предложить', save:'Сохранить', saving:'Сохраняем…', sending:'Отправляем…',
   askTitle:'Вы сейчас там, где нашли перчатку?', askP:'Ваше местоположение нужно только для метки.',
   askYes:'Да, определить местоположение', askNo:'Нет, найду на карте',
@@ -836,7 +842,7 @@ const delText = () => t(suggesting ? 'askRemove' : 'del');
 function setEditUI(on){
   if (!on) suggesting = false;
   $('del').hidden = !on; $('del').classList.remove('sure');
-  $('eDet').hidden = !on; if (!on) $('eDet').open = false;
+  $('eDet').hidden = !on; $('photoRemove').hidden = on; $('card').classList.toggle('editing', on);   // a published glove always has a photo: remove the glove, not the photo
   cardText();
 }
 function cardText(){   // the draft card's words depend on what it's doing: new, editing, or suggesting
