@@ -129,6 +129,9 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .keyRow{margin:12px 0 0;text-align:center;font-size:12px;color:var(--muted);line-height:1.4}
 .keyRow .link{display:block;margin:0 auto 2px;padding:4px 0;color:var(--ink);font-size:13px}
 .keyRow[hidden]{display:none}
+.keyBox{display:block;margin-top:10px}.keyBox[hidden]{display:none}
+.keyBox input{width:100%;height:40px;margin:0;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-size:16px;text-overflow:ellipsis}   /* 16px: iPhone does not zoom in on it */
+.keyActs{display:flex;gap:8px;margin-top:8px}.keyActs .btn{color:var(--ink);font-size:15px}.keyActs .btn[hidden]{display:none}
 .yours{margin:12px 0 0;font-size:13px;color:var(--muted)}
 .yours a{color:var(--ink);text-underline-offset:2px;white-space:nowrap}
 .yours a::after{content:' →'}
@@ -326,7 +329,7 @@ html[data-mode=night] .photoActs .danger.sure{color:#ff7a6e}
   <p class="det" id="viewDet" hidden></p>
   <p class="yours" id="viewYours" hidden><span data-t="yours"></span> <a id="viewNearby" data-t="seeNearby"></a></p>
   <div class="row"><button class="btn" id="viewEdit" hidden data-t="edit"></button><button class="btn" id="viewClose" data-t="close"></button></div>
-  <p class="keyRow" id="viewKey" hidden><button type="button" class="link" id="viewKeyBtn" data-t="saveKey"></button><span data-t="keyHint"></span></p>
+  <p class="keyRow" id="viewKey" hidden><button type="button" class="link" id="viewKeyBtn" data-t="saveKey"></button><span data-t="keyHint"></span><span class="keyBox" id="keyBox" hidden><input id="keyUrl" readonly data-t-aria="saveKey"><span class="keyActs"><button type="button" class="btn" id="keyCopy" data-t="copyLink"></button><button type="button" class="btn" id="keyShare" data-t="shareLink"></button></span></span></p>
 </div>
 <div class="card more" id="more" hidden role="dialog" aria-labelledby="moreTitle">
   <h2 id="moreTitle" data-t="moreTitle"></h2>
@@ -368,7 +371,7 @@ en:{
   c_black:'Black', c_grey:'Grey', c_white:'White', c_beige:'Beige', c_brown:'Brown', c_red:'Red', c_pink:'Pink', c_orange:'Orange', c_yellow:'Yellow', c_green:'Green', c_blue:'Blue', c_purple:'Purple', c_multi:'Multicoloured',
   d_fence:'on a fence', d_branch:'on a branch', d_railing:'on a railing', d_bench:'on a bench', d_ground:'on the ground', d_wall:'on a wall', d_transport:'in transport', d_other:'',
   d_left:'left', d_right:'right', d_unknown:'',
-  saveKey:'Save edit link', keyHint:'Lets you edit this glove from any browser. Keep it private.', keyTitle:'Lost glove: edit link for glove #{n}',
+  saveKey:'Save edit link', copyLink:'Copy', shareLink:'Share', keySelect:'Select the link and copy it.', keyHint:'Lets you edit this glove from any browser. Keep it private.', keyTitle:'Lost glove: edit link for glove #{n}',
   keyCopied:'Link copied. Keep it somewhere private.', keyAdded:'Done! You can edit this glove here now.', keyBad:'This edit link doesn’t work any more.',
   gloves1:'{n} glove', glovesN:'{n} gloves', tallyAria:'{x}. Gloves in numbers', found:'Found:', clickZoom:'Click to zoom in', tapZoom:'Tap to zoom in', clickAll:'Click to see them all', tapAll:'Tap to see them all', more:'and more',
   heads:['Every glove has a pair somewhere.', 'Somewhere, one hand is cold.', 'Lost and found, for gloves.', 'One found. One waiting.', 'Gloves don’t get lost. They wait.',
@@ -427,7 +430,7 @@ ru:{
   c_black:'Чёрная', c_grey:'Серая', c_white:'Белая', c_beige:'Бежевая', c_brown:'Коричневая', c_red:'Красная', c_pink:'Розовая', c_orange:'Оранжевая', c_yellow:'Жёлтая', c_green:'Зелёная', c_blue:'Синяя', c_purple:'Фиолетовая', c_multi:'Разноцветная',
   d_fence:'на заборе', d_branch:'на ветке', d_railing:'на перилах', d_bench:'на скамейке', d_ground:'на земле', d_wall:'на стене', d_transport:'в транспорте', d_other:'',
   d_left:'левая', d_right:'правая', d_unknown:'',
-  saveKey:'Сохранить ссылку для правок', keyHint:'С ней перчатку можно изменить в любом браузере. Не показывайте её другим.', keyTitle:'Потерянная перчатка: ссылка для правки перчатки №{n}',
+  saveKey:'Сохранить ссылку для правок', copyLink:'Скопировать', shareLink:'Поделиться', keySelect:'Выделите ссылку и скопируйте её.', keyHint:'С ней перчатку можно изменить в любом браузере. Не показывайте её другим.', keyTitle:'Потерянная перчатка: ссылка для правки перчатки №{n}',
   keyCopied:'Ссылка скопирована. Сохраните её в надёжном месте.', keyAdded:'Готово! Теперь эту перчатку можно изменить здесь.', keyBad:'Эта ссылка для правки больше не работает.',
   tallyAria:'{x}. Перчатки в цифрах', found:'Найдено:', gloves1:'{n} перчатка', gloves2:'{n} перчатки', glovesN:'{n} перчаток', clickZoom:'Нажмите, чтобы приблизить', tapZoom:'Нажмите, чтобы приблизить', clickAll:'Нажмите, чтобы посмотреть все', tapAll:'Нажмите, чтобы посмотреть все', more:'и не только',
   heads:['У каждой перчатки есть пара.', 'Где-то мёрзнет одна рука.', 'Бюро находок для перчаток.', 'Одна нашлась. Другая ждёт.', 'Перчатки не теряются. Они ждут.',
@@ -686,12 +689,27 @@ let imported = (() => {
   if (location.hash.startsWith('#edit=')) history.replaceState(null, '', location.pathname + location.search);   // out of the address bar
   return m ? {num:+m[1], token:m[2]} : null;
 })();
-$('viewKeyBtn').onclick = async () => {
+// edit link: shown in a field with Copy and Share, so it works even where the share sheet or clipboard won't open by itself
+let keyLink = null;
+$('viewKeyBtn').onclick = () => {
   const p = pins.find(x => x.id === selected), k = p && keyOf(p); if (!k) return;
-  const url = `${location.origin}${location.pathname}#edit=${k.num}.${k.token}`, title = t('keyTitle', {n:k.num});
-  if (navigator.share && !canHover) { try { await navigator.share({title, url}); return; } catch(e) { if (e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(url); toast(t('keyCopied')); }
-  catch(e) { prompt(t('keyCopied'), url); }   // no clipboard access: show it to copy by hand
+  keyLink = {url:`${location.origin}${location.pathname}#edit=${k.num}.${k.token}`, title:t('keyTitle', {n:k.num})};
+  $('keyUrl').value = keyLink.url;
+  $('keyShare').hidden = !navigator.share;
+  $('keyBox').hidden = false;
+  $('keyBox').scrollIntoView({block:'nearest'});
+};
+$('keyUrl').addEventListener('focus', e => e.target.select());
+$('keyCopy').onclick = async () => {
+  if (!keyLink) return;
+  try { await navigator.clipboard.writeText(keyLink.url); return toast(t('keyCopied')); } catch(e) {}
+  const f = $('keyUrl'); f.focus(); f.setSelectionRange(0, f.value.length);   // older browsers: copy the selection
+  let ok = false; try { ok = document.execCommand('copy'); } catch(e) {}
+  toast(t(ok ? 'keyCopied' : 'keySelect'));
+};
+$('keyShare').onclick = async () => {
+  if (!keyLink) return;
+  try { await navigator.share({title:keyLink.title, url:keyLink.url}); } catch(e) { if (e.name !== 'AbortError') $('keyCopy').click(); }
 };
 let deepDone = false;
 let markers = [], selected = null;
@@ -1091,7 +1109,7 @@ function openView(p){
   const k = keyOf(p);
   $('viewBadge').textContent = t(p.pending ? 'waiting' : 'changesWaiting');
   $('viewBadge').hidden = !(p.pending || k?.proposal);
-  $('viewEdit').hidden = !k; $('viewKey').hidden = !k;
+  $('viewEdit').hidden = !k; $('viewKey').hidden = !k; $('keyBox').hidden = true;
   const det = detailsText(p); $('viewDet').hidden = !det; $('viewDet').textContent = det;
   $('viewTitle').textContent = nameOf(p);
   $('viewLL').textContent = [p.num && p.title ? t('num') + p.num : '', p.label, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
