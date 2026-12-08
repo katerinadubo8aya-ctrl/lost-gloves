@@ -846,14 +846,14 @@ function openCluster(c){
   hidePeek();
   if (c.tight) {
     const go = () => { spread = {ids:new Set(c.members.map(p => p.id)), lat:c.lat, lng:c.lng}; renderPins(); };
-    if (map.getZoom() >= 17) { spread = null; map.easeTo({center:[c.lng, c.lat], duration:reduce ? 0 : 400}); return go(); }
+    if (map.getZoom() >= 18) { spread = null; map.easeTo({center:[c.lng, c.lat], duration:reduce ? 0 : 400}); return go(); }
     map.once('moveend', go);
-    map.easeTo({center:[c.lng, c.lat], zoom:17, duration:reduce ? 0 : 700});
+    map.easeTo({center:[c.lng, c.lat], zoom:18, duration:reduce ? 0 : 700});
     return;
   }
   const b = new maplibregl.LngLatBounds();
   c.members.forEach(p => b.extend([p.lng, p.lat]));
-  map.fitBounds(b, {padding:{top:110, bottom:170, left:60, right:80}, maxZoom:17, duration:reduce ? 0 : 700});
+  map.fitBounds(b, {padding:{top:110, bottom:170, left:60, right:80}, maxZoom:19, duration:reduce ? 0 : 700});
 }
 // screen offsets for n dots around one spot: a ring while it fits, then a spiral, 44px apart (a full tap area each)
 function fan(n){
@@ -878,7 +878,8 @@ function renderPins(){
   }
   markers = fanMarks.concat(groups.filter(g => g.length > 1).map(g => {
     const lat = g.reduce((a, p) => a + p.lat, 0) / g.length, lng = g.reduce((a, p) => a + p.lng, 0) / g.length;
-    const tight = g.every(p => metres(p, {lat, lng}) < 60) || map.getZoom() >= 17;
+    // fan out only gloves that zooming can't split: a few metres apart, or the map already zoomed in all the way
+    const tight = g.every(p => metres(p, {lat, lng}) < 6) || map.getZoom() >= 18.9;
     const c = {id:'c' + g[0].id, members:g, lat, lng, tight};
     const el = document.createElement('button');
     el.className = 'pin cluster' + (g.length >= 10 ? ' big' : '');
