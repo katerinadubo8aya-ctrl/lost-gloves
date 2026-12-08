@@ -147,8 +147,11 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .keyBox{display:block;margin-top:10px}.keyBox[hidden]{display:none}
 .keyBox input{width:100%;height:40px;margin:0;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-size:16px;text-overflow:ellipsis}   /* 16px: iPhone does not zoom in on it */
 .keyActs{display:flex;gap:8px;margin-top:8px}.keyActs .btn{color:var(--ink)}.keyActs .btn[hidden]{display:none}
-.yours{margin:20px 0 0;text-align:center;font-size:var(--fs-small);color:var(--muted)}   /* under the buttons, centred: the question, then its link */
-.yours span{display:block}
+.yours{margin:20px 0 0;padding:12px 12px 2px;border-radius:12px;background:rgba(0,0,0,.05);text-align:center;font-size:var(--fs-small);color:var(--muted)}   /* grey box under the details, centred: pin + question, then its link */
+html[data-mode=night] .yours{background:rgba(255,255,255,.07)}
+.yours[hidden]{display:none}
+.yours .q{display:flex;align-items:center;justify-content:center;gap:6px}
+.yours svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .yours a{display:flex;align-items:center;justify-content:center;gap:4px;width:fit-content;min-height:44px;margin:0 auto;padding:0 8px;color:var(--ink);font-size:var(--fs-body);text-underline-offset:3px;white-space:nowrap}
 .yours a::after{content:'→'}
 .badge{display:inline-block;margin-bottom:8px;padding:3px 10px;border-radius:12px;background:var(--yellow);color:#111;font-size:var(--fs-micro);font-weight:600}
@@ -340,7 +343,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   <div class="ll" id="viewLL"></div>
   <p class="cap" id="viewCap" hidden></p>
   <p class="det" id="viewDet" hidden></p>
-  <p class="yours" id="viewYours" hidden><span data-t="yours"></span> <a id="viewNearby" data-t="seeNearby"></a></p>
+  <p class="yours" id="viewYours" hidden><span class="q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg><span data-t="yours"></span></span><a id="viewNearby" data-t="seeNearby"></a></p>
   <p class="keyRow" id="viewKey" hidden><button type="button" class="link" id="viewKeyBtn" data-t="saveKey"></button><span data-t="keyHint"></span><span class="keyBox" id="keyBox" hidden><input id="keyUrl" readonly data-t-aria="saveKey"><span class="keyActs"><button type="button" class="btn" id="keyCopy" data-t="copyLink"></button><button type="button" class="btn" id="keyShare" data-t="shareLink"></button></span></span></p>
   <div class="row"><button class="btn" id="viewEdit" hidden data-t="edit"></button><button class="btn" id="viewClose" data-t="close"></button></div>
 </div>
