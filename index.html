@@ -145,9 +145,10 @@ html[data-mode=night] .keyRow{background:rgba(255,255,255,.07)}
 .keyRow .q svg{width:18px;height:18px;margin-right:6px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .keyRow .link{display:flex;align-items:center;min-height:44px;margin:0 auto;padding:0 8px;color:var(--ink);font-size:var(--fs-body)}
 .keyRow[hidden]{display:none}
-.keyBox{display:block;margin:12px 0 10px}.keyRow .link[hidden]{display:none}.keyBox input,.keyActs .btn{background:var(--panel)}.keyBox[hidden]{display:none}
-.keyBox input{width:100%;height:40px;margin:0;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-size:16px;text-overflow:ellipsis}   /* 16px: iPhone does not zoom in on it */
-.keyActs{display:flex;gap:8px;margin-top:8px}.keyActs .btn{color:var(--ink)}.keyActs .btn[hidden]{display:none}
+.keyBox{display:flex;gap:8px;margin:12px 0 10px}.keyRow .link[hidden]{display:none}.keyBox[hidden]{display:none}   /* the link, with a share icon beside it; Copy and Close take the card's button row */
+.card .keyBox input{flex:1;min-width:0;height:44px;margin:0;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:16px;text-overflow:ellipsis}   /* 16px: iPhone does not zoom in on it */
+.keyShare{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer}.keyShare[hidden]{display:none}
+.keyShare svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .yours{margin:20px 0 0;padding:12px 12px 2px;border-radius:12px;background:rgba(0,0,0,.05);text-align:center;font-size:var(--fs-small);color:var(--muted)}   /* grey box under the details, centred: pin + question, then its link */
 html[data-mode=night] .yours{background:rgba(255,255,255,.07)}
 .yours[hidden]{display:none}
@@ -345,8 +346,8 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   <p class="cap" id="viewCap" hidden></p>
   <p class="det" id="viewDet" hidden></p>
   <p class="yours" id="viewYours" hidden><span class="q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg><span data-t="yours"></span></span><a id="viewNearby" data-t="seeNearby"></a></p>
-  <p class="keyRow" id="viewKey" hidden><span class="q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span data-t="keyHint"></span></span><button type="button" class="link" id="viewKeyBtn" data-t="saveKey"></button><span class="keyBox" id="keyBox" hidden><input id="keyUrl" readonly data-t-aria="saveKey"><span class="keyActs" aria-live="polite"><button type="button" class="btn primary" id="keyCopy" data-t="copyLink"></button><button type="button" class="btn" id="keyShare" data-t="shareLink"></button></span></span></p>
-  <div class="row"><button class="btn" id="viewEdit" hidden data-t="edit"></button><button class="btn" id="viewClose" data-t="close"></button></div>
+  <p class="keyRow" id="viewKey" hidden><span class="q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span data-t="keyHint"></span></span><button type="button" class="link" id="viewKeyBtn" data-t="saveKey"></button><span class="keyBox" id="keyBox" hidden><input id="keyUrl" readonly data-t-aria="saveKey"><button type="button" class="keyShare" id="keyShare" data-t-aria="shareLink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16"/></svg></button></span></p>
+  <div class="row"><button class="btn" id="viewEdit" hidden data-t="edit"></button><button type="button" class="btn primary" id="keyCopy" hidden data-t="copyLink" aria-live="polite"></button><button class="btn" id="viewClose" data-t="close"></button></div>
 </div>
 <div class="card more" id="more" hidden role="dialog" aria-labelledby="moreTitle">
   <h2 id="moreTitle" data-t="moreTitle"></h2>
@@ -718,7 +719,8 @@ $('viewKeyBtn').onclick = () => {
   $('keyCopy').classList.toggle('primary', !saved.includes(k.num));   // yellow only until the link has been saved once
   $('keyUrl').value = keyLink.url;
   $('keyShare').hidden = !navigator.share;
-  $('keyBox').hidden = false; $('viewKeyBtn').hidden = true;   // the field replaces the link: one 'save' action on screen
+  $('keyBox').hidden = false; $('viewKeyBtn').hidden = true;
+  $('viewEdit').hidden = true; $('keyCopy').hidden = false;   // while saving the link the card's row is Copy · Close   // the field replaces the link: one 'save' action on screen
   $('keyBox').scrollIntoView({block:'nearest'});
 };
 $('keyUrl').addEventListener('focus', e => e.target.select());
@@ -1138,7 +1140,7 @@ function openView(p){
   const k = keyOf(p);
   $('viewBadge').textContent = t(p.pending ? 'waiting' : 'changesWaiting');
   $('viewBadge').hidden = !(p.pending || k?.proposal);
-  $('viewEdit').hidden = !k; $('viewKey').hidden = !k; $('keyBox').hidden = true; $('viewKeyBtn').hidden = false;
+  $('viewEdit').hidden = !k; $('keyCopy').hidden = true; $('viewKey').hidden = !k; $('keyBox').hidden = true; $('viewKeyBtn').hidden = false;
   const det = detailsText(p); $('viewDet').hidden = !det; $('viewDet').textContent = det;
   $('viewTitle').textContent = nameOf(p);
   $('viewLL').textContent = [p.num && p.title ? t('num') + p.num : '', p.label, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
