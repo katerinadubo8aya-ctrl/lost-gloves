@@ -708,9 +708,14 @@ let imported = (() => {
 })();
 // edit link: shown in a field with Copy and Share, so it works even where the share sheet or clipboard won't open by itself
 let keyLink = null;
+// remember (in this browser) which gloves' edit links were already copied or shared: then Copy is no longer the main action
+let saved = []; try { saved = JSON.parse(localStorage.getItem('gm-keysaved')) || []; } catch(e){}
+const markSaved = () => { if (!keyLink || saved.includes(keyLink.num)) return; saved.push(keyLink.num);
+  try { localStorage.setItem('gm-keysaved', JSON.stringify(saved)); } catch(e){} };
 $('viewKeyBtn').onclick = () => {
   const p = pins.find(x => x.id === selected), k = p && keyOf(p); if (!k) return;
-  keyLink = {url:`${location.origin}${location.pathname}#edit=${k.num}.${k.token}`, title:t('keyTitle', {n:k.num})};
+  keyLink = {url:`${location.origin}${location.pathname}#edit=${k.num}.${k.token}`, title:t('keyTitle', {n:k.num}), num:k.num};
+  $('keyCopy').classList.toggle('primary', !saved.includes(k.num));   // yellow only until the link has been saved once
   $('keyUrl').value = keyLink.url;
   $('keyShare').hidden = !navigator.share;
   $('keyBox').hidden = false; $('viewKeyBtn').hidden = true;   // the field replaces the link: one 'save' action on screen
@@ -725,12 +730,13 @@ $('keyCopy').onclick = async () => {
     try { ok = document.execCommand('copy'); } catch(e) {}
   }
   if (!ok) return toast(t('keySelect'));
+  markSaved();
   const b = $('keyCopy'); b.textContent = t('copied'); clearTimeout(b._t);   // confirm on the button itself, where the eye is
   b._t = setTimeout(() => b.textContent = t('copyLink'), 2000);
 };
 $('keyShare').onclick = async () => {
   if (!keyLink) return;
-  try { await navigator.share({title:keyLink.title, url:keyLink.url}); } catch(e) { if (e.name !== 'AbortError') $('keyCopy').click(); }
+  try { await navigator.share({title:keyLink.title, url:keyLink.url}); markSaved(); } catch(e) { if (e.name !== 'AbortError') $('keyCopy').click(); }
 };
 let deepDone = false;
 let markers = [], selected = null;
