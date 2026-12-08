@@ -149,7 +149,8 @@ html[data-mode=night] .keyRow{background:rgba(255,255,255,.07)}
 .card .keyBox input{flex:1;min-width:0;height:44px;margin:0;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:16px;text-overflow:ellipsis}   /* 16px: iPhone does not zoom in on it */
 .keyIco{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer}.keyIco[hidden]{display:none}
 .keyIco svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.yours{margin:20px 0 0;padding:12px 12px 2px;border-radius:12px;background:rgba(0,0,0,.05);text-align:center;font-size:var(--fs-small);color:var(--muted)}   /* grey box under the details, centred: pin + question, then its link */
+.toBig{display:block;cursor:zoom-in}
+.yours{margin:20px 0 0;padding:12px 12px 2px;border-radius:12px;background:rgba(0,0,0,.05);text-align:center;font-size:var(--fs-body);color:var(--muted)}   /* grey box under the details, centred: pin + question, then its link */
 html[data-mode=night] .yours{background:rgba(255,255,255,.07)}
 .yours[hidden]{display:none}
 .yours .q{display:flex;align-items:center;justify-content:center;gap:6px}
@@ -411,7 +412,7 @@ en:{
   askYes:'Yes, use my location', askNo:'No, I’ll find it on the map',
   whereTitle:'Where did you find it?', whereP:'This photo doesn’t say where it was taken.',
   whereHere:'I’m there now', whereSearch:'Search for a street', whereTap:'Tap it on the map',
-  waiting:'Waiting for approval', changesWaiting:'Your changes are waiting for review', edit:'Edit', close:'Close',
+  waiting:'Waiting for approval', changesWaiting:'Your changes are waiting for review', edit:'Edit', close:'Close', openBig:'Open the photo big',
   offline:'The map couldn’t load here. Open this page in Chrome or Safari.',
   loadFail:'Couldn’t load the gloves. Check your connection.',
   num:'#', gloveN:'Glove #{n}', yourGlove:'Your glove', untitled:'Untitled', noPhotoYet:'No photo yet', noPhoto:'No photo',
@@ -470,7 +471,7 @@ ru:{
   askYes:'Да, определить местоположение', askNo:'Нет, найду на карте',
   whereTitle:'Где вы её нашли?', whereP:'В этом фото нет данных о месте съёмки.',
   whereHere:'Я сейчас там', whereSearch:'Найти улицу', whereTap:'Отметить на карте',
-  waiting:'Ждёт проверки', changesWaiting:'Ваши изменения ждут проверки', edit:'Изменить', close:'Закрыть',
+  waiting:'Ждёт проверки', changesWaiting:'Ваши изменения ждут проверки', edit:'Изменить', close:'Закрыть', openBig:'Открыть фото крупно',
   offline:'Карта здесь не загрузилась. Откройте страницу в Chrome или Safari.',
   loadFail:'Не удалось загрузить перчатки. Проверьте подключение.',
   num:'№', gloveN:'Перчатка №{n}', yourGlove:'Ваша перчатка', untitled:'Без имени', noPhotoYet:'Пока без фото', noPhoto:'Нет фото',
@@ -691,7 +692,8 @@ async function loadGloves(){
   if (want && !deepDone) {
     deepDone = true;
     const g = approved.find(a => a.num === want);
-    if (g) { map.jumpTo({center:[g.lng, g.lat], zoom:16}); openView(g); }
+    const at = (new URLSearchParams(location.search).get('at') || '').split(',').map(Number);   // back from the photo: the view as it was
+    if (g) { map.jumpTo(at.length === 3 && at.every(isFinite) ? {center:[at[0], at[1]], zoom:at[2]} : {center:[g.lng, g.lat], zoom:16}); openView(g); }
   }
   if (imported) {   // opened from a private edit link
     const k = mine.find(m => m.num === imported.num && m.token === imported.token);
@@ -734,6 +736,8 @@ $('keyShare').onclick = async () => {
   try { await navigator.share({title:keyLink.title, url:keyLink.url}); } catch(e) { if (e.name !== 'AbortError') $('keyCopy').click(); }
 };
 let deepDone = false;
+function dropReturn(){ const q = new URLSearchParams(location.search); if (!q.has('glove')) return; q.delete('glove'); q.delete('at');
+  history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); }
 let markers = [], selected = null;
 /* preview on hover (mouse) or keyboard focus; touch goes straight to the full card on tap */
 const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -1129,7 +1133,9 @@ function usePhotoGps(gps){
 /* ---------- viewing a saved pin ---------- */
 function openView(p){
   selected = p.id; renderPins();
-  $('viewPhoto').innerHTML = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.title || t('gloveAlt'))}">` : `<div class="nophoto">${t('noPhoto')}</div>`;
+  const img = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.title || t('gloveAlt'))}">` : `<div class="nophoto">${t('noPhoto')}</div>`;
+  // an approved glove's photo opens it big in the archive; its back button returns here
+  $('viewPhoto').innerHTML = p.photo && !p.pending && approved.some(a => a.num === p.num) ? `<a class="toBig" href="archive.html?from=map#${p.num}" aria-label="${esc(t('openBig'))}">${img}</a>` : img;
   const k = keyOf(p);
   $('viewBadge').textContent = t(p.pending ? 'waiting' : 'changesWaiting');
   $('viewBadge').hidden = !(p.pending || k?.proposal);
@@ -1144,8 +1150,15 @@ function openView(p){
   frame();
   $('viewClose').focus({preventScroll:true});
 }
-function closeView(){ if ($('view').hidden && !selected) return; $('view').hidden = true; selected = null; focusAt = null; renderPins(); if (!draft) frame(); }
+function closeView(){ if ($('view').hidden && !selected) return; $('view').hidden = true; dropReturn(); selected = null; focusAt = null; renderPins(); if (!draft) frame(); }
 $('viewClose').onclick = closeView;
+// before leaving for the archive, keep this glove and this exact view in the address, so coming back lands on the same spot
+$('viewPhoto').addEventListener('click', e => {
+  const a = e.target.closest('a.toBig'), p = a && pins.find(x => x.id === selected); if (!p) return;
+  const c = map.getCenter(), q = new URLSearchParams(location.search);
+  q.set('glove', p.num); q.set('at', [c.lng.toFixed(6), c.lat.toFixed(6), map.getZoom().toFixed(2)].join(','));
+  history.replaceState(null, '', '?' + q);
+});
 $('viewEdit').onclick = () => { const p = pins.find(x => x.id === selected), k = p && keyOf(p); if (k) openEdit(k, p); };
 
 $('cardName').addEventListener('keydown', e => { if (e.key === 'Enter') $('save').click(); });

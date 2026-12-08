@@ -229,7 +229,7 @@ en:{
   locNA:'Location isn’t available here. Type a place instead.', locOff:'Location is turned off for this site. Type a place instead.',
   finding:'Finding you…', mapArea:'Map area',
   seen:'Seen here on {d}. Gloves often get moved or picked up, so look around nearby too.',
-  filters:'Filters', reset:'Reset', done:'Done', prev:'Previous glove', next:'Next glove', of:'{i} of {n}', all:'All gloves', backAll:'Back to all gloves',
+  filters:'Filters', reset:'Reset', done:'Done', prev:'Previous glove', next:'Next glove', of:'{i} of {n}', all:'All gloves', backAll:'Back to all gloves', toMap:'Map', backMap:'Back to the map',
   directions:'Directions', showMap:'Show on map', close:'Close', m:'m', km:'km', away:'{d} away'
 },
 ru:{
@@ -251,10 +251,14 @@ ru:{
   locNA:'Местоположение здесь недоступно. Введите место.', locOff:'Для этого сайта отключено местоположение. Введите место.',
   finding:'Ищем вас…', mapArea:'Область карты',
   seen:'Её видели здесь {d}. Перчатки часто перевешивают или забирают, так что поищите и рядом.',
-  filters:'Фильтры', reset:'Сбросить', done:'Готово', prev:'Предыдущая перчатка', next:'Следующая перчатка', of:'{i} из {n}', all:'Все перчатки', backAll:'Ко всем перчаткам',
+  filters:'Фильтры', reset:'Сбросить', done:'Готово', prev:'Предыдущая перчатка', next:'Следующая перчатка', of:'{i} из {n}', all:'Все перчатки', backAll:'Ко всем перчаткам', toMap:'Карта', backMap:'Назад к карте',
   directions:'Маршрут', showMap:'На карте', close:'Закрыть', m:'м', km:'км', away:'{d} от вас'
 }};
 let L = new URLSearchParams(location.search).get('lang');
+// opened from a glove's photo on the map: the way out of the big view goes back there, to the same spot
+const fromMap = new URLSearchParams(location.search).get('from') === 'map';
+if (fromMap) { const x = document.getElementById('oneX'); x.dataset.tAria = 'backMap'; x.querySelector('span').dataset.t = 'toMap';
+  x.querySelector('svg').innerHTML = '<path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>'; }   // a folded map, not an arrow: the arrows here step between gloves
 try { if (!STR[L]) L = localStorage.getItem('gm-lang'); } catch(e){}
 if (!STR[L]) L = (navigator.languages || [navigator.language]).some(l => /^ru\b/i.test(l)) ? 'ru' : 'en';
 const t = (k, v = {}) => (STR[L][k] ?? STR.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
@@ -717,7 +721,7 @@ function step(d){
 }
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
-$('oneX').onclick = () => history.state?.one ? history.back() : close();
+$('oneX').onclick = () => fromMap ? (history.length > 1 ? history.back() : location.replace('index.html?glove=' + parseInt(location.hash.slice(1)))) : history.state?.one ? history.back() : close();
 addEventListener('popstate', () => close());   // phone back button returns to the field
 // swipe the big photo sideways for the next or previous glove
 {
