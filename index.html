@@ -137,14 +137,15 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .view img{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin-bottom:12px}
 .view .nophoto{height:90px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;margin-bottom:12px;color:var(--muted);font-size:var(--fs-small)}
 .view .row{margin-top:16px}   /* the buttons close the card */
-.view .keyRow:not([hidden]) + .row{margin-top:28px}   /* same air above the buttons as under the nearby link */
 .view .btn[hidden]{display:none}
 .view .cap{margin:6px 0 0;font-size:var(--fs-body)}
-.keyRow{margin:8px 0 0;text-align:center;font-size:var(--fs-small);color:var(--muted);line-height:1.4}
+.keyRow{margin:20px 0 0;padding:12px 12px 2px;border-radius:12px;background:rgba(0,0,0,.05);text-align:center;font-size:var(--fs-small);color:var(--muted);line-height:1.4}   /* same grey box as the nearby link: icon + hint, then the action */
+html[data-mode=night] .keyRow{background:rgba(255,255,255,.07)}
+.keyRow .q{display:block;padding:0 8px}   /* centred lines; the icon sits at the start of the first one */
+.keyRow .q svg{width:18px;height:18px;margin-right:6px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .keyRow .link{display:flex;align-items:center;min-height:44px;margin:0 auto;padding:0 8px;color:var(--ink);font-size:var(--fs-body)}
 .keyRow[hidden]{display:none}
-.keyRow [data-t=keyHint]{display:block;margin-top:7px}   /* the link text sits midway between the buttons and this hint */
-.keyBox{display:block;margin-top:10px}.keyBox[hidden]{display:none}
+.keyBox{display:block;margin:4px 0 10px}.keyBox input,.keyActs .btn{background:var(--panel)}.keyBox[hidden]{display:none}
 .keyBox input{width:100%;height:40px;margin:0;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-size:16px;text-overflow:ellipsis}   /* 16px: iPhone does not zoom in on it */
 .keyActs{display:flex;gap:8px;margin-top:8px}.keyActs .btn{color:var(--ink)}.keyActs .btn[hidden]{display:none}
 .yours{margin:20px 0 0;padding:12px 12px 2px;border-radius:12px;background:rgba(0,0,0,.05);text-align:center;font-size:var(--fs-small);color:var(--muted)}   /* grey box under the details, centred: pin + question, then its link */
@@ -344,7 +345,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   <p class="cap" id="viewCap" hidden></p>
   <p class="det" id="viewDet" hidden></p>
   <p class="yours" id="viewYours" hidden><span class="q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg><span data-t="yours"></span></span><a id="viewNearby" data-t="seeNearby"></a></p>
-  <p class="keyRow" id="viewKey" hidden><button type="button" class="link" id="viewKeyBtn" data-t="saveKey"></button><span data-t="keyHint"></span><span class="keyBox" id="keyBox" hidden><input id="keyUrl" readonly data-t-aria="saveKey"><span class="keyActs"><button type="button" class="btn" id="keyCopy" data-t="copyLink"></button><button type="button" class="btn" id="keyShare" data-t="shareLink"></button></span></span></p>
+  <p class="keyRow" id="viewKey" hidden><span class="q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span data-t="keyHint"></span></span><button type="button" class="link" id="viewKeyBtn" data-t="saveKey"></button><span class="keyBox" id="keyBox" hidden><input id="keyUrl" readonly data-t-aria="saveKey"><span class="keyActs"><button type="button" class="btn" id="keyCopy" data-t="copyLink"></button><button type="button" class="btn" id="keyShare" data-t="shareLink"></button></span></span></p>
   <div class="row"><button class="btn" id="viewEdit" hidden data-t="edit"></button><button class="btn" id="viewClose" data-t="close"></button></div>
 </div>
 <div class="card more" id="more" hidden role="dialog" aria-labelledby="moreTitle">
