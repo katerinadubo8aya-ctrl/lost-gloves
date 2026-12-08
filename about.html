@@ -59,6 +59,14 @@ ol.steps li span{color:var(--muted)}
 .acc summary::after{content:"";flex:none;width:9px;height:9px;margin-right:6px;border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;transform:translateY(-3px) rotate(45deg);transition:transform .25s}
 .acc[open] summary::after{transform:translateY(2px) rotate(-135deg)}
 .acc summary:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+/* mouse: the whole row lights up softly, the chevron nudges towards where it will open */
+@media (hover:hover) and (pointer:fine){
+  .acc summary{margin:0 -12px;padding:8px 12px;border-radius:10px;transition:background .15s}
+  .acc summary:hover{background:rgba(0,0,0,.05)}
+  html[data-mode=night] .acc summary:hover{background:rgba(255,255,255,.07)}
+  .acc:not([open]) summary:hover::after{transform:translateY(0) rotate(45deg)}
+  .acc[open] summary:hover::after{transform:translateY(-1px) rotate(-135deg)}
+}
 .acc .body{padding:0 0 20px;color:var(--muted)}
 .acc[open] .body{animation:accIn .3s ease-out}
 @keyframes accIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
