@@ -51,13 +51,18 @@ ol.steps li::before{content:counter(s);position:absolute;left:0;top:-2px;width:3
 ol.steps li b{display:block;font-weight:600}
 ol.steps li span{color:var(--muted)}
 
-/* label / text pairs, two columns on wide screens */
-dl{margin:0;border-top:1px solid var(--line)}
-dl div{padding:16px 0;border-bottom:1px solid var(--line)}
-dt{font-weight:600;margin-bottom:2px}
-dd{margin:0;color:var(--muted)}
-ol.mini{margin:4px 0 10px;padding-left:20px}ol.mini li{margin:4px 0}
-@media(min-width:640px){dl div{display:grid;grid-template-columns:200px 1fr;gap:24px}dt{margin:0}}
+/* questions that open on tap, one at a time */
+.accs{border-top:1px solid var(--line)}
+.acc{border-bottom:1px solid var(--line)}
+.acc summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;padding:8px 0;font-weight:600;cursor:pointer;list-style:none}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary::after{content:"";flex:none;width:9px;height:9px;margin-right:6px;border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;transform:translateY(-3px) rotate(45deg);transition:transform .25s}
+.acc[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+.acc summary:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.acc .body{padding:0 0 20px;color:var(--muted)}
+.acc[open] .body{animation:accIn .3s ease-out}
+@keyframes accIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+ol.mini{margin:0 0 10px;padding-left:20px}ol.mini li{margin:4px 0}
 
 .quote{margin:0;padding:22px 24px;border-radius:16px;background:var(--panel);font-size:19px;line-height:1.45;letter-spacing:-.01em}
 .quote small{display:block;margin-top:8px;font-size:14px;color:var(--muted);letter-spacing:0}
@@ -97,17 +102,17 @@ footer p > a:only-child{display:inline-flex;align-items:center;min-height:44px}
   <p class="quote">Мы не ретушируем, не кадрируем и не украшаем снимки. Перчатки остаются такими, какими их нашли.<small>Пожалуйста, не снимайте людей, лица и номера машин. Такие фото мы не публикуем.</small></p>
 
   <h2>Если нужно что-то поправить</h2>
-  <dl>
-    <div><dt>На этом устройстве</dt><dd>Сайт помнит ваши находки. Откройте свою на карте и нажмите «Изменить»: можно поправить место, дату и название, сменить фото, добавить детали или удалить находку.</dd></div>
-    <div><dt>С другого телефона или компьютера</dt><dd>
+  <div class="accs">
+    <details class="acc" name="fix-ru"><summary>На этом устройстве</summary><div class="body">Сайт помнит ваши находки. Откройте свою на карте и нажмите «Изменить»: можно поправить место, дату и название, сменить фото, добавить детали или удалить находку.</div></details>
+    <details class="acc" name="fix-ru"><summary>С другого телефона или компьютера</summary><div class="body">
       <ol class="mini">
         <li>На телефоне, с которого вы отправили перчатку, откройте её на карте.</li>
-        <li>Нажмите «Сохранить ссылку для правок» и отправьте ссылку себе, например в «Избранное» в Telegram или себе на почту.</li>
+        <li>В карточке есть ваша ссылка для правок. Скопируйте её или нажмите значок «Поделиться» и отправьте себе, например в «Избранное» в Telegram или себе на почту.</li>
         <li>Откройте эту ссылку на другом устройстве. Теперь перчатку можно менять и там.</li>
       </ol>
-      Не пересылайте ссылку другим: по ней любой сможет изменить вашу находку. Если ссылка потеряется, восстановить её нельзя.</dd></div>
-    <div><dt>После публикации</dt><dd>Изменения и удаление сначала смотрит модератор. До проверки всё меняется сразу.</dd></div>
-  </dl>
+      Не пересылайте ссылку другим: по ней любой сможет изменить вашу находку. Если ссылка потеряется, восстановить её нельзя.</div></details>
+    <details class="acc" name="fix-ru"><summary>После публикации</summary><div class="body">Изменения и удаление сначала смотрит модератор. До проверки всё меняется сразу.</div></details>
+  </div>
 
   <div class="cta">
     <a class="btn primary" href="./">Открыть карту</a>
@@ -136,17 +141,17 @@ footer p > a:only-child{display:inline-flex;align-items:center;min-height:44px}
   <p class="quote">We don’t retouch, crop or prettify the photos. The gloves stay exactly as they were found.<small>Please don’t photograph people, faces or number plates. We don’t publish those.</small></p>
 
   <h2>Changing your find</h2>
-  <dl>
-    <div><dt>On this device</dt><dd>The site remembers your finds. Open yours on the map and tap “Edit” to fix the place, date or name, change the photo, add details, or delete it.</dd></div>
-    <div><dt>From another phone or computer</dt><dd>
+  <div class="accs">
+    <details class="acc" name="fix-en"><summary>On this device</summary><div class="body">The site remembers your finds. Open yours on the map and tap “Edit” to fix the place, date or name, change the photo, add details, or delete it.</div></details>
+    <details class="acc" name="fix-en"><summary>From another phone or computer</summary><div class="body">
       <ol class="mini">
         <li>On the phone you sent the glove from, open it on the map.</li>
-        <li>Tap “Save edit link” and send the link to yourself, for example to Saved Messages in Telegram or by email.</li>
+        <li>The card shows your edit link. Copy it, or tap the share icon, and send it to yourself, for example to Saved Messages in Telegram or by email.</li>
         <li>Open that link on the other device. You can now change the glove there too.</li>
       </ol>
-      Don’t share the link: anyone who has it can change your find. If it’s lost, it can’t be recovered.</dd></div>
-    <div><dt>Once it’s published</dt><dd>Changes and removals are checked by a moderator first. Before that, everything changes straight away.</dd></div>
-  </dl>
+      Don’t share the link: anyone who has it can change your find. If it’s lost, it can’t be recovered.</div></details>
+    <details class="acc" name="fix-en"><summary>Once it’s published</summary><div class="body">Changes and removals are checked by a moderator first. Before that, everything changes straight away.</div></details>
+  </div>
 
   <div class="cta">
     <a class="btn primary" href="./">Open the map</a>
@@ -183,6 +188,14 @@ const h = new Date().getHours();
 document.documentElement.dataset.mode = mode === 'auto' ? (h >= 7 && h < 19 ? 'day' : 'night') : mode;
 addEventListener('scroll', () => $('bar').classList.toggle('stuck', scrollY > 4), {passive:true});
 apply();
+// the first question opens by itself the first time the list scrolls into view
+if ('IntersectionObserver' in window) {
+  const seen = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return; seen.unobserve(e.target);
+    if (!e.target.querySelector('.acc[open]')) e.target.querySelector('.acc').open = true;
+  }), {threshold:.6});
+  document.querySelectorAll('.accs').forEach(a => seen.observe(a));
+}
 }
 </script>
 <script src="logo-glove.js?v=3" defer></script>
