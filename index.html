@@ -136,7 +136,8 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .link:hover{color:var(--ink)}
 .view img{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin-bottom:12px}
 .view .nophoto{height:90px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;margin-bottom:12px;color:var(--muted);font-size:var(--fs-small)}
-.view .row{margin-top:14px}
+.view .row{margin-top:16px}   /* the buttons close the card */
+.view .keyRow:not([hidden]) + .row{margin-top:28px}   /* same air above the buttons as under the nearby link */
 .view .btn[hidden]{display:none}
 .view .cap{margin:6px 0 0;font-size:var(--fs-body)}
 .keyRow{margin:8px 0 0;text-align:center;font-size:var(--fs-small);color:var(--muted);line-height:1.4}
@@ -146,9 +147,9 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .keyBox{display:block;margin-top:10px}.keyBox[hidden]{display:none}
 .keyBox input{width:100%;height:40px;margin:0;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-size:16px;text-overflow:ellipsis}   /* 16px: iPhone does not zoom in on it */
 .keyActs{display:flex;gap:8px;margin-top:8px}.keyActs .btn{color:var(--ink)}.keyActs .btn[hidden]{display:none}
-.yours{margin:13px 0 0;text-align:center;font-size:var(--fs-small);color:var(--muted)}   /* under the buttons, centred: the question, then its link */
+.yours{margin:20px 0 0;text-align:center;font-size:var(--fs-small);color:var(--muted)}   /* under the buttons, centred: the question, then its link */
 .yours span{display:block}
-.yours a{display:flex;align-items:center;justify-content:center;gap:4px;width:fit-content;min-height:44px;margin:0 auto -8px;padding:0 8px;color:var(--ink);font-size:var(--fs-body);text-underline-offset:3px;white-space:nowrap}
+.yours a{display:flex;align-items:center;justify-content:center;gap:4px;width:fit-content;min-height:44px;margin:0 auto;padding:0 8px;color:var(--ink);font-size:var(--fs-body);text-underline-offset:3px;white-space:nowrap}
 .yours a::after{content:'→'}
 .badge{display:inline-block;margin-bottom:8px;padding:3px 10px;border-radius:12px;background:var(--yellow);color:#111;font-size:var(--fs-micro);font-weight:600}
 .badge[hidden]{display:none}
@@ -339,9 +340,9 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   <div class="ll" id="viewLL"></div>
   <p class="cap" id="viewCap" hidden></p>
   <p class="det" id="viewDet" hidden></p>
-  <div class="row"><button class="btn" id="viewEdit" hidden data-t="edit"></button><button class="btn" id="viewClose" data-t="close"></button></div>
   <p class="yours" id="viewYours" hidden><span data-t="yours"></span> <a id="viewNearby" data-t="seeNearby"></a></p>
   <p class="keyRow" id="viewKey" hidden><button type="button" class="link" id="viewKeyBtn" data-t="saveKey"></button><span data-t="keyHint"></span><span class="keyBox" id="keyBox" hidden><input id="keyUrl" readonly data-t-aria="saveKey"><span class="keyActs"><button type="button" class="btn" id="keyCopy" data-t="copyLink"></button><button type="button" class="btn" id="keyShare" data-t="shareLink"></button></span></span></p>
+  <div class="row"><button class="btn" id="viewEdit" hidden data-t="edit"></button><button class="btn" id="viewClose" data-t="close"></button></div>
 </div>
 <div class="card more" id="more" hidden role="dialog" aria-labelledby="moreTitle">
   <h2 id="moreTitle" data-t="moreTitle"></h2>
