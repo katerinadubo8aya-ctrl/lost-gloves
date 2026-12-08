@@ -132,9 +132,10 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .view .row{margin-top:14px}
 .view .btn[hidden]{display:none}
 .view .cap{margin:6px 0 0;font-size:var(--fs-body)}
-.keyRow{margin:12px 0 0;text-align:center;font-size:var(--fs-small);color:var(--muted);line-height:1.4}
+.keyRow{margin:8px 0 0;text-align:center;font-size:var(--fs-small);color:var(--muted);line-height:1.4}
 .keyRow .link{display:flex;align-items:center;min-height:44px;margin:0 auto;padding:0 8px;color:var(--ink);font-size:var(--fs-body)}
 .keyRow[hidden]{display:none}
+.keyRow [data-t=keyHint]{display:block;margin-top:7px}   /* the link text sits midway between the buttons and this hint */
 .keyBox{display:block;margin-top:10px}.keyBox[hidden]{display:none}
 .keyBox input{width:100%;height:40px;margin:0;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-size:16px;text-overflow:ellipsis}   /* 16px: iPhone does not zoom in on it */
 .keyActs{display:flex;gap:8px;margin-top:8px}.keyActs .btn{color:var(--ink)}.keyActs .btn[hidden]{display:none}
