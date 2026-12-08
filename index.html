@@ -347,7 +347,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   <p class="det" id="viewDet" hidden></p>
   <p class="yours" id="viewYours" hidden><span class="q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg><span data-t="yours"></span></span><a id="viewNearby" data-t="seeNearby"></a></p>
   <p class="keyRow" id="viewKey" hidden><span class="q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span data-t="keyHint"></span></span><button type="button" class="link" id="viewKeyBtn" data-t="saveKey"></button><span class="keyBox" id="keyBox" hidden><input id="keyUrl" readonly data-t-aria="saveKey"><button type="button" class="keyShare" id="keyShare" data-t-aria="shareLink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16"/></svg></button></span></p>
-  <div class="row"><button class="btn" id="viewEdit" hidden data-t="edit"></button><button type="button" class="btn primary" id="keyCopy" hidden data-t="copyLink" aria-live="polite"></button><button class="btn" id="viewClose" data-t="close"></button></div>
+  <div class="row"><button class="btn" id="viewEdit" hidden data-t="edit"></button><button type="button" class="btn primary" id="keyCopy" hidden data-t="copyLink" aria-live="polite"></button><button type="button" class="btn" id="keyBack" hidden data-t="back"></button><button class="btn" id="viewClose" data-t="close"></button></div>
 </div>
 <div class="card more" id="more" hidden role="dialog" aria-labelledby="moreTitle">
   <h2 id="moreTitle" data-t="moreTitle"></h2>
@@ -411,7 +411,7 @@ en:{
   askYes:'Yes, use my location', askNo:'No, I’ll find it on the map',
   whereTitle:'Where did you find it?', whereP:'This photo doesn’t say where it was taken.',
   whereHere:'I’m there now', whereSearch:'Search for a street', whereTap:'Tap it on the map',
-  waiting:'Waiting for approval', changesWaiting:'Your changes are waiting for review', edit:'Edit', close:'Close',
+  waiting:'Waiting for approval', changesWaiting:'Your changes are waiting for review', edit:'Edit', close:'Close', back:'Back',
   offline:'The map couldn’t load here. Open this page in Chrome or Safari.',
   loadFail:'Couldn’t load the gloves. Check your connection.',
   num:'#', gloveN:'Glove #{n}', yourGlove:'Your glove', untitled:'Untitled', noPhotoYet:'No photo yet', noPhoto:'No photo',
@@ -470,7 +470,7 @@ ru:{
   askYes:'Да, определить местоположение', askNo:'Нет, найду на карте',
   whereTitle:'Где вы её нашли?', whereP:'В этом фото нет данных о месте съёмки.',
   whereHere:'Я сейчас там', whereSearch:'Найти улицу', whereTap:'Отметить на карте',
-  waiting:'Ждёт проверки', changesWaiting:'Ваши изменения ждут проверки', edit:'Изменить', close:'Закрыть',
+  waiting:'Ждёт проверки', changesWaiting:'Ваши изменения ждут проверки', edit:'Изменить', close:'Закрыть', back:'Назад',
   offline:'Карта здесь не загрузилась. Откройте страницу в Chrome или Safari.',
   loadFail:'Не удалось загрузить перчатки. Проверьте подключение.',
   num:'№', gloveN:'Перчатка №{n}', yourGlove:'Ваша перчатка', untitled:'Без имени', noPhotoYet:'Пока без фото', noPhoto:'Нет фото',
@@ -709,6 +709,12 @@ let imported = (() => {
 })();
 // edit link: shown in a field with Copy and Share, so it works even where the share sheet or clipboard won't open by itself
 let keyLink = null;
+// saving the link is a step of its own: the field replaces the link, the row becomes Copy · Back, and Back returns to the card as it was
+function showKey(on) {
+  $('keyBox').hidden = !on; $('viewKeyBtn').hidden = on;
+  $('viewEdit').hidden = on; $('viewClose').hidden = on;
+  $('keyCopy').hidden = !on; $('keyBack').hidden = !on;
+}
 // remember (in this browser) which gloves' edit links were already copied or shared: then Copy is no longer the main action
 let saved = []; try { saved = JSON.parse(localStorage.getItem('gm-keysaved')) || []; } catch(e){}
 const markSaved = () => { if (!keyLink || saved.includes(keyLink.num)) return; saved.push(keyLink.num);
@@ -719,8 +725,7 @@ $('viewKeyBtn').onclick = () => {
   $('keyCopy').classList.toggle('primary', !saved.includes(k.num));   // yellow only until the link has been saved once
   $('keyUrl').value = keyLink.url;
   $('keyShare').hidden = !navigator.share;
-  $('keyBox').hidden = false; $('viewKeyBtn').hidden = true;
-  $('viewEdit').hidden = true; $('keyCopy').hidden = false;   // while saving the link the card's row is Copy · Close   // the field replaces the link: one 'save' action on screen
+  showKey(true);
   $('keyBox').scrollIntoView({block:'nearest'});
 };
 $('keyUrl').addEventListener('focus', e => e.target.select());
@@ -982,7 +987,7 @@ $('del').onclick = async () => {
   if (data === 'proposed') { m.proposal = true; saveMine(); closeDraft(); rebuild(); return toast(t('removalAsked')); }
   mine = mine.filter(x => x !== m); saveMine(); closeDraft(); rebuild(); toast(t('deleted'));
 };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('card').classList.contains('min')) return setMin(false); if (!$('more').hidden) return $('moreSkip').click(); closeDraft(); closeView(); ['ask','where'].forEach(id => $(id).hidden = true); pendingPhoto = null; $('results').innerHTML = ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('card').classList.contains('min')) return setMin(false); if (!$('keyBack').hidden) return $('keyBack').click(); if (!$('more').hidden) return $('moreSkip').click(); closeDraft(); closeView(); ['ask','where'].forEach(id => $(id).hidden = true); pendingPhoto = null; $('results').innerHTML = ''; } });
 async function placeLabel(lat, lng){
   // street + neighbourhood + city, never a house number
   try {
@@ -1140,7 +1145,7 @@ function openView(p){
   const k = keyOf(p);
   $('viewBadge').textContent = t(p.pending ? 'waiting' : 'changesWaiting');
   $('viewBadge').hidden = !(p.pending || k?.proposal);
-  $('viewEdit').hidden = !k; $('keyCopy').hidden = true; $('viewKey').hidden = !k; $('keyBox').hidden = true; $('viewKeyBtn').hidden = false;
+  showKey(false); $('viewEdit').hidden = !k; $('viewKey').hidden = !k;
   const det = detailsText(p); $('viewDet').hidden = !det; $('viewDet').textContent = det;
   $('viewTitle').textContent = nameOf(p);
   $('viewLL').textContent = [p.num && p.title ? t('num') + p.num : '', p.label, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
@@ -1153,6 +1158,7 @@ function openView(p){
 }
 function closeView(){ if ($('view').hidden && !selected) return; $('view').hidden = true; selected = null; focusAt = null; renderPins(); if (!draft) frame(); }
 $('viewClose').onclick = closeView;
+$('keyBack').onclick = () => { showKey(false); $('viewKeyBtn').focus({preventScroll:true}); };
 $('viewEdit').onclick = () => { const p = pins.find(x => x.id === selected), k = p && keyOf(p); if (k) openEdit(k, p); };
 
 $('cardName').addEventListener('keydown', e => { if (e.key === 'Enter') $('save').click(); });
