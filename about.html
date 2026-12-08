@@ -46,9 +46,10 @@ a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 
 /* steps */
 ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
-ol.steps li{counter-increment:s;position:relative;padding:0 0 22px 52px}
-ol.steps li::before{content:counter(s);position:absolute;left:0;top:-2px;width:32px;height:32px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:88px 1fr;column-gap:16px;align-items:start;padding:0 0 24px}
+ol.steps .ico{grid-row:span 2;width:88px;height:auto;margin-top:2px}   /* the illustration takes the place of the number circle */
 ol.steps li b{display:block;font-weight:600}
+ol.steps li b::before{content:counter(s) ". ";color:var(--muted)}
 ol.steps li span{color:var(--muted)}
 
 /* questions that open on tap, one at a time */
@@ -97,10 +98,10 @@ footer p > a:only-child{display:inline-flex;align-items:center;min-height:44px}
 
   <h2>Как это работает</h2>
   <ol class="steps">
-    <li><b>Нашли перчатку</b><span>Сфотографируйте её как есть, на заборе, ветке или скамейке. Саму перчатку лучше оставить на месте, повыше и на виду.</span></li>
-    <li><b>Отметьте место</b><span>Метка ставится там, где вы стоите, или там, где вы нажали на карте. Дату находки мы возьмём из фото.</span></li>
-    <li><b>Мы проверим</b><span>Каждую находку смотрит модератор. До проверки её видите только вы.</span></li>
-    <li><b>Хозяин найдёт</b><span>В архиве перчатки можно отфильтровать по месту, дате, руке, виду и цвету и проложить к ним маршрут.</span></li>
+    <li><img class="ico" src="img/step-find.png" alt="" width="97" height="60"><b>Нашли перчатку</b><span>Сфотографируйте её как есть, на заборе, ветке или скамейке. Саму перчатку лучше оставить на месте, повыше и на виду.</span></li>
+    <li><img class="ico" src="img/step-mark.png" alt="" width="97" height="60"><b>Отметьте место</b><span>Метка ставится там, где вы стоите, или там, где вы нажали на карте. Дату находки мы возьмём из фото.</span></li>
+    <li><img class="ico" src="img/step-check.png" alt="" width="97" height="60"><b>Мы проверим</b><span>Каждую находку смотрит модератор. До проверки её видите только вы.</span></li>
+    <li><img class="ico" src="img/step-owner.png" alt="" width="97" height="60"><b>Хозяин найдёт</b><span>В архиве перчатки можно отфильтровать по месту, дате, руке, виду и цвету и проложить к ним маршрут.</span></li>
   </ol>
 
   <h2>Фотографии</h2>
@@ -136,10 +137,10 @@ footer p > a:only-child{display:inline-flex;align-items:center;min-height:44px}
 
   <h2>How it works</h2>
   <ol class="steps">
-    <li><b>Find a glove</b><span>Photograph it as it is, on a fence, a branch or a bench. Best to leave the glove where it was, higher up and in sight.</span></li>
-    <li><b>Mark the spot</b><span>The pin goes where you stand, or where you tap on the map. We take the date from the photo.</span></li>
-    <li><b>We check it</b><span>A moderator looks at every find. Until then, only you can see it.</span></li>
-    <li><b>The owner finds it</b><span>In the archive, gloves can be filtered by place, date, hand, kind and colour, with directions to each.</span></li>
+    <li><img class="ico" src="img/step-find.png" alt="" width="97" height="60"><b>Find a glove</b><span>Photograph it as it is, on a fence, a branch or a bench. Best to leave the glove where it was, higher up and in sight.</span></li>
+    <li><img class="ico" src="img/step-mark.png" alt="" width="97" height="60"><b>Mark the spot</b><span>The pin goes where you stand, or where you tap on the map. We take the date from the photo.</span></li>
+    <li><img class="ico" src="img/step-check.png" alt="" width="97" height="60"><b>We check it</b><span>A moderator looks at every find. Until then, only you can see it.</span></li>
+    <li><img class="ico" src="img/step-owner.png" alt="" width="97" height="60"><b>The owner finds it</b><span>In the archive, gloves can be filtered by place, date, hand, kind and colour, with directions to each.</span></li>
   </ol>
 
   <h2>Photos</h2>
