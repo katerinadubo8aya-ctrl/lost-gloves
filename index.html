@@ -699,7 +699,7 @@ async function loadGloves(){
     deepDone = true;
     const g = approved.find(a => a.num === want);
     const at = (new URLSearchParams(location.search).get('at') || '').split(',').map(Number);   // back from the photo: the view as it was
-    if (g) { map.jumpTo(at.length === 3 && at.every(isFinite) ? {center:[at[0], at[1]], zoom:at[2]} : {center:[g.lng, g.lat], zoom:16}); openView(g); }
+    if (g) { map.jumpTo(at.length === 3 && at.every(isFinite) ? {center:[at[0], at[1]], zoom:at[2]} : {center:[g.lng, g.lat], zoom:16}); openView(g); flyBack(); }
   }
   if (imported) {   // opened from a private edit link
     const k = mine.find(m => m.num === imported.num && m.token === imported.token);
@@ -1213,7 +1213,18 @@ $('viewPhoto').addEventListener('click', e => {
   const c = map.getCenter(), q = new URLSearchParams(location.search);
   q.set('glove', p.num); q.set('at', [c.lng.toFixed(6), c.lat.toFixed(6), map.getZoom().toFixed(2)].join(','));
   history.replaceState(null, '', '?' + q);
+  // hand the photo's place on screen to the archive, so its big photo grows out of this one
+  const im = a.querySelector('img'), r = im && im.getBoundingClientRect();
+  try { if (r) sessionStorage.setItem('gm-fly', JSON.stringify({id:p.num, src:im.currentSrc || im.src, rect:{left:r.left, top:r.top, width:r.width, height:r.height}, at:Date.now()})); } catch(e) {}
 });
+// back from the archive's big photo: the card's photo shrinks back into place from where the big one was
+function flyBack(){
+  let h = null; try { h = JSON.parse(sessionStorage.getItem('gm-flyback')); sessionStorage.removeItem('gm-flyback'); } catch(e) {}
+  const p = h && pins.find(x => x.id === selected);
+  if (!p || p.num !== h.id || Date.now() - h.at > 15000 || $('view').hidden) return;
+  flyPhoto({rect:h.rect, src:h.src, ratio:h.rect.width / h.rect.height});
+}
+addEventListener('pageshow', e => { if (e.persisted) flyBack(); });   // the browser kept the page: the card is already open
 $('viewEdit').onclick = () => { const p = pins.find(x => x.id === selected), k = p && keyOf(p); if (k) openEdit(k, p); };
 
 $('cardName').addEventListener('keydown', e => { if (e.key === 'Enter') $('save').click(); });

@@ -664,15 +664,15 @@ function fill(g){
   $('prev').disabled = cur <= 0; $('next').disabled = cur < 0 || cur >= list.length - 1;
 }
 // from the tile to the big photo: move, scale, and uncrop, so it reads as the same object
-function flip(tl, back){
+function flip(tl, back, round = 0){
   const img = $('oneImg');
   img.getAnimations().forEach(a => a.cancel());
-  const T = tl.ph.getBoundingClientRect(), F = img.getBoundingClientRect();
+  const T = tl.ph ? tl.ph.getBoundingClientRect() : tl, F = img.getBoundingClientRect();   // a tile, or a plain screen rectangle
   if (!F.width || !T.width) return Promise.resolve();
   const s = Math.max(T.width / F.width, T.height / F.height);
   const ix = Math.max(0, (F.width - T.width / s) / 2), iy = Math.max(0, (F.height - T.height / s) / 2);
-  const from = {transform:`translate(${T.left + T.width / 2 - F.left - F.width / 2}px,${T.top + T.height / 2 - F.top - F.height / 2}px) scale(${s})`, clipPath:`inset(${iy}px ${ix}px)`};
-  const to = {transform:'translate(0px,0px) scale(1)', clipPath:'inset(0px 0px)'};
+  const from = {transform:`translate(${T.left + T.width / 2 - F.left - F.width / 2}px,${T.top + T.height / 2 - F.top - F.height / 2}px) scale(${s})`, clipPath:`inset(${iy}px ${ix}px round ${round / s}px)`};
+  const to = {transform:'translate(0px,0px) scale(1)', clipPath:'inset(0px 0px round 0px)'};
   return img.animate(back ? [to, from] : [from, to], {duration:back ? 460 : 620, easing:'cubic-bezier(.2,.85,.25,1)', fill:'both'}).finished.catch(() => {});
 }
 async function open(g, fromLink){
@@ -680,6 +680,7 @@ async function open(g, fromLink){
   cur = list.findIndex(x => x.id === g.id);
   const item = cur >= 0 ? list[cur] : g, tl = tiles[cur];
   fill(item);
+  if (handed) { handed = false; return; }   // already on screen, grown from the map card's photo: just fill in the words
   if (!fromLink) history.pushState({one:g.id}, '', '#' + g.id);
   const img = $('oneImg'); img.getAnimations().forEach(a => a.cancel());
   img.src = g.photo;
@@ -721,7 +722,7 @@ function step(d){
 }
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
-$('oneX').onclick = () => fromMap ? (history.length > 1 ? history.back() : location.replace('index.html?glove=' + parseInt(location.hash.slice(1)))) : history.state?.one ? history.back() : close();
+$('oneX').onclick = () => fromMap ? (handBack(), history.length > 1 ? history.back() : location.replace('index.html?glove=' + parseInt(location.hash.slice(1)))) : history.state?.one ? history.back() : close();
 addEventListener('popstate', () => close());   // phone back button returns to the field
 // swipe the big photo sideways for the next or previous glove
 {
@@ -738,6 +739,29 @@ $('lang').onclick = () => {
   translatePage(); applyMode(); renderChips(); if (origin) $('q').value = origin.name || t(origin.key);
   if ($('view').hidden) render(); else { fill(list[cur] || {}); }
 };
+// from a glove card on the map: show its photo at once, growing out of the card's photo, before the list has loaded
+let handed = false;
+const hand = (() => { try {
+  const h = JSON.parse(sessionStorage.getItem('gm-fly')); sessionStorage.removeItem('gm-fly');
+  return fromMap && h && h.id === parseInt(location.hash.slice(1)) && Date.now() - h.at < 15000 ? h : null;
+} catch(e) { return null; } })();
+if (hand) {
+  handed = true;
+  const img = $('oneImg'); img.src = hand.src;
+  $('view').hidden = false; document.body.classList.add('viewing'); field.classList.add('away');
+  (async () => {
+    try { await img.decode(); } catch(e) {}
+    requestAnimationFrame(() => $('view').classList.add('shown'));
+    if (!reduce) await flip(hand.rect, false, 10);
+    img.getAnimations().forEach(a => a.cancel());
+    $('oneX').focus({preventScroll:true});
+  })();
+}
+// going back to the map: tell it where the big photo is, so the card's photo can shrink back from there
+function handBack(){
+  const img = $('oneImg'), r = img.getBoundingClientRect(), g = list[cur] || all.find(x => x.id === parseInt(location.hash.slice(1)));
+  try { if (g && r.width) sessionStorage.setItem('gm-flyback', JSON.stringify({id:g.id, src:img.currentSrc || img.src, rect:{left:r.left, top:r.top, width:r.width, height:r.height}, at:Date.now()})); } catch(e) {}
+}
 translatePage(); renderChips(); load();
 talkLater(2500 + Math.random() * 1500);
 }
