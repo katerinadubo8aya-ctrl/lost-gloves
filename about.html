@@ -61,9 +61,11 @@ ol.steps li span{color:var(--muted)}
 .acc summary:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
 /* mouse: the whole row lights up softly, the chevron nudges towards where it will open */
 @media (hover:hover) and (pointer:fine){
-  .acc summary{margin:0 -12px;padding:8px 12px;border-radius:10px;transition:background .15s}
-  .acc summary:hover{background:rgba(0,0,0,.05)}
-  html[data-mode=night] .acc summary:hover{background:rgba(255,255,255,.07)}
+  .acc summary{--tint:rgba(0,0,0,.05);position:relative;margin:0 -20px;padding:8px 20px}   /* 20px: the page margin, so it never spills past the screen edge */
+  html[data-mode=night] .acc summary{--tint:rgba(255,255,255,.07)}
+  /* a soft band that fades out at both ends: no hard edges or corners */
+  .acc summary::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--tint) 20px,var(--tint) calc(100% - 20px),transparent);opacity:0;transition:opacity .15s;pointer-events:none}
+  .acc summary:hover::before{opacity:1}
   .acc:not([open]) summary:hover::after{transform:translateY(0) rotate(45deg)}
   .acc[open] summary:hover::after{transform:translateY(-1px) rotate(-135deg)}
 }
