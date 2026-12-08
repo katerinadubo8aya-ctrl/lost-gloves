@@ -135,7 +135,8 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .pa.bin.sure span{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
 .link{border:0;background:none;padding:6px 0;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .link:hover{color:var(--ink)}
-.fly{position:fixed;z-index:20;object-fit:cover;pointer-events:none;margin:0}
+.fly{position:fixed;left:0;top:0;z-index:20;object-fit:cover;transform-origin:0 0;pointer-events:none;margin:0;will-change:transform}
+.card.calm{backdrop-filter:none;-webkit-backdrop-filter:none}
 .view img{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin-bottom:12px}
 .view .nophoto{height:90px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;margin-bottom:12px;color:var(--muted);font-size:var(--fs-small)}
 .view .row{margin-top:16px}   /* the buttons close the card */
@@ -777,14 +778,23 @@ function flyPhoto(f){
   if (!img.complete || !img.naturalWidth) img.style.aspectRatio = f.ratio;   // the big photo is still loading: hold its shape from the small one
   const a = f.rect, b = img.getBoundingClientRect();
   if (!b.width) return;
+  map.stop();   // the map's own glide waits until the photo has landed: two motions at once stutter on phones
+  // the copy keeps the photo's own shape; for any on-screen box, a move + scale makes it cover that box and a clip trims it.
+  // Only transform and clip change, so the phone moves it on the graphics chip instead of re-laying out the page each frame.
+  const W = Math.max(a.width, b.width), H = W / (f.ratio || a.width / a.height);
+  const state = (r, round) => {
+    const s = Math.max(r.width / W, r.height / H), ix = (W - r.width / s) / 2, iy = (H - r.height / s) / 2;
+    return {transform:`translate(${r.left + r.width / 2 - W * s / 2}px,${r.top + r.height / 2 - H * s / 2}px) scale(${s})`,
+      clipPath:`inset(${iy}px ${ix}px round ${round / s}px)`};
+  };
   const c = document.createElement('img');
-  c.src = f.src; c.alt = ''; c.className = 'fly';
+  c.src = f.src; c.alt = ''; c.className = 'fly'; c.style.width = W + 'px'; c.style.height = H + 'px';
   document.body.append(c);
   img.style.visibility = 'hidden';
-  const box = r => ({left:r.left + 'px', top:r.top + 'px', width:r.width + 'px', height:r.height + 'px'});
-  $('view').animate([{opacity:0, translate:'0 16px'}, {opacity:1, translate:'0 0'}], {duration:320, easing:'ease-out'});
-  c.animate([{...box(a), borderRadius:'9px'}, {...box(b), borderRadius:'10px'}], {duration:460, easing:'cubic-bezier(.2,.85,.25,1)', fill:'forwards'})
-    .finished.catch(() => {}).then(() => { img.style.visibility = ''; c.remove(); });
+  const v = $('view'); v.classList.add('calm');   // no glass blur while it fades: blur under a fade is costly
+  v.animate([{opacity:0, translate:'0 16px'}, {opacity:1, translate:'0 0'}], {duration:320, easing:'ease-out'});
+  c.animate([state(a, f.round ?? 9), state(b, 10)], {duration:480, easing:'cubic-bezier(.2,.85,.25,1)', fill:'forwards'})
+    .finished.catch(() => {}).then(() => { img.style.visibility = ''; c.remove(); v.classList.remove('calm'); frame(); });
 }
 function hidePeek(){ peekId = null; peek.remove(); }
 let editingId = null, editingNum = null;
@@ -1222,7 +1232,7 @@ function flyBack(){
   let h = null; try { h = JSON.parse(sessionStorage.getItem('gm-flyback')); sessionStorage.removeItem('gm-flyback'); } catch(e) {}
   const p = h && pins.find(x => x.id === selected);
   if (!p || p.num !== h.id || Date.now() - h.at > 15000 || $('view').hidden) return;
-  flyPhoto({rect:h.rect, src:h.src, ratio:h.rect.width / h.rect.height});
+  flyPhoto({rect:h.rect, src:h.src, ratio:h.rect.width / h.rect.height, round:0});
 }
 addEventListener('pageshow', e => { if (e.persisted) flyBack(); });   // the browser kept the page: the card is already open
 $('viewEdit').onclick = () => { const p = pins.find(x => x.id === selected), k = p && keyOf(p); if (k) openEdit(k, p); };

@@ -747,12 +747,14 @@ const hand = (() => { try {
 } catch(e) { return null; } })();
 if (hand) {
   handed = true;
-  const img = $('oneImg'); img.src = hand.src;
+  const img = $('oneImg'); img.src = hand.src; img.style.opacity = 0;   // unseen until it starts from the card's spot: no flash in its final place
   $('view').hidden = false; document.body.classList.add('viewing'); field.classList.add('away');
   (async () => {
     try { await img.decode(); } catch(e) {}
     requestAnimationFrame(() => $('view').classList.add('shown'));
-    if (!reduce) await flip(hand.rect, false, 10);
+    const run = reduce ? null : flip(hand.rect, false, 10);
+    img.style.opacity = '';
+    if (run) await run;
     img.getAnimations().forEach(a => a.cancel());
     $('oneX').focus({preventScroll:true});
   })();
