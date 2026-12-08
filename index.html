@@ -150,13 +150,17 @@ html[data-mode=night] .keyRow{background:rgba(255,255,255,.07)}
 .keyIco{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer}.keyIco[hidden]{display:none}
 .keyIco svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .toBig{display:block;cursor:zoom-in}
-.yours{margin:20px 0 0;padding:12px 12px 2px;border-radius:12px;background:rgba(0,0,0,.05);text-align:center;font-size:var(--fs-body);color:var(--muted)}   /* grey box under the details, centred: pin + question, then its link */
+.yours{display:flex;align-items:center;gap:12px;margin:20px 0 0;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.05);color:var(--ink);text-decoration:none;cursor:pointer}   /* one tappable row: pin · question over the link · chevron */
 html[data-mode=night] .yours{background:rgba(255,255,255,.07)}
 .yours[hidden]{display:none}
-.yours .q{display:flex;align-items:center;justify-content:center;gap:6px}
+.yours:active{background:rgba(0,0,0,.09)}html[data-mode=night] .yours:active{background:rgba(255,255,255,.12)}
+.yours .ico{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--bg)}
+html:not([data-mode=night]) .yours .ico{background:#fff}
+.yours .txt{flex:1;min-width:0}
+.yours .txt span{display:block;color:var(--muted);font-size:var(--fs-small);line-height:1.3}
+.yours .txt b{display:block;font-size:var(--fs-body);font-weight:500;line-height:1.35}
 .yours svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.yours a{display:flex;align-items:center;justify-content:center;gap:4px;width:fit-content;min-height:44px;margin:0 auto;padding:0 8px;color:var(--ink);font-size:var(--fs-body);text-underline-offset:3px;white-space:nowrap}
-.yours a::after{content:'→'}
+.yours .chev{color:var(--muted)}
 .badge{display:inline-block;margin-bottom:8px;padding:3px 10px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:var(--fs-micro);font-weight:600}
 .badge[hidden]{display:none}
 .dateRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:var(--fs-small);color:var(--muted)}
@@ -346,7 +350,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   <div class="ll" id="viewLL"></div>
   <p class="cap" id="viewCap" hidden></p>
   <p class="det" id="viewDet" hidden></p>
-  <p class="yours" id="viewYours" hidden><span class="q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg><span data-t="yours"></span></span><a id="viewNearby" data-t="seeNearby"></a></p>
+  <a class="yours" id="viewYours" hidden><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg></span><span class="txt"><span data-t="yours"></span><b data-t="seeNearby"></b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
   <p class="keyRow" id="viewKey" hidden><span class="q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span data-t="keyHint"></span></span><span class="keyBox"><button type="button" class="keyIco" id="keyShare" data-t-aria="shareLink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16"/></svg></button><input id="keyUrl" readonly data-t-aria="saveKey"><button type="button" class="keyIco" id="keyCopy" data-t-aria="copyLink" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg></button></span></p>
   <div class="row"><button class="btn primary" id="viewEdit" hidden data-t="edit"></button><button class="btn" id="viewClose" data-t="close"></button></div>
 </div>
@@ -1143,7 +1147,7 @@ function openView(p){
   const det = detailsText(p); $('viewDet').hidden = !det; $('viewDet').textContent = det;
   $('viewTitle').textContent = nameOf(p);
   $('viewLL').textContent = [p.num && p.title ? t('num') + p.num : '', p.label, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
-  $('viewYours').hidden = !!(p.pending || k); $('viewNearby').href = nearHref(p.lat, p.lng);
+  $('viewYours').hidden = !!(p.pending || k); $('viewYours').href = nearHref(p.lat, p.lng);
   $('viewCap').hidden = !p.caption; $('viewCap').textContent = p.caption ? (L === 'ru' ? `«${p.caption}»` : `“${p.caption}”`) : '';
   $('view').hidden = false;
   focusAt = [p.lng, p.lat];
