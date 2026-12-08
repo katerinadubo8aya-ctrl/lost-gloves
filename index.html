@@ -76,7 +76,7 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 
 /* pins */
 .pin{width:22px;height:22px;display:grid;place-items:center;cursor:pointer;background:none;border:0;padding:0}
-.pin{position:relative;--hit:11px}.pin::after{content:"";position:absolute;inset:calc(-1 * var(--hit));border-radius:50%}   /* 44px tap area around a 22px pin */
+.pin{position:relative;--hit:11px}.maplibregl-marker.pin{position:absolute}   /* keep the map library's placement: relative would stack markers one under another */.pin::after{content:"";position:absolute;inset:calc(-1 * var(--hit));border-radius:50%}   /* 44px tap area around a 22px pin */
 .pin i{width:8px;height:8px;border-radius:50%;background:var(--pin);transition:transform .2s}
 .pin:hover i{transform:scale(1.4)}
 .pin.on i{background:var(--yellow);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
@@ -94,6 +94,7 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .peek .mosaic.n2{grid-template-rows:1fr}
 .peek .mosaic.n3 img:first-child{grid-row:span 2}
 /* several gloves under one marker: a count, with a ring that reads as a stack */
+.fanHub{width:6px;height:6px;border-radius:50%;background:var(--pin);opacity:.5}
 .pin.cluster{width:auto;min-width:30px;height:30px}
 .pin.cluster i{width:auto;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;background:var(--pin);color:var(--bg);font:600 var(--fs-micro)/1 Inter,system-ui,sans-serif;font-style:normal;box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--ring)}
 .pin.cluster:hover i{transform:scale(1.12)}
@@ -396,7 +397,7 @@ en:{
   d_left:'left', d_right:'right', d_unknown:'',
   saveKey:'Save edit link', copyLink:'Copy', copied:'Copied ✓', shareLink:'Share', keySelect:'Select the link and copy it.', keyHint:'Lets you edit this glove from any browser. Keep it private.', keyTitle:'Lost glove: edit link for glove #{n}',
   keyCopied:'Link copied. Keep it somewhere private.', keyAdded:'Done! You can edit this glove here now.', keyBad:'This edit link doesn’t work any more.',
-  gloves1:'{n} glove', glovesN:'{n} gloves', tallyAria:'{x}. Gloves in numbers', found:'Found:', clickZoom:'Click to zoom in', tapZoom:'Tap to zoom in', clickAll:'Click to see them all', tapAll:'Tap to see them all', more:'and more',
+  gloves1:'{n} glove', glovesN:'{n} gloves', tallyAria:'{x}. Gloves in numbers', found:'Found:', clickZoom:'Click to zoom in', tapZoom:'Tap to zoom in', clickAll:'Click to see each one', tapAll:'Tap to see each one', more:'and more',
   heads:['Every glove has a pair somewhere.', 'Somewhere, one hand is cold.', 'Lost and found, for gloves.', 'One found. One waiting.', 'Gloves don’t get lost. They wait.',
     'Left behind, but not forgotten.', 'A glove’s best friend? A fence.', 'Waving at strangers since winter.',
     'Five fingers, no owner.', 'Single. Waiting on a railing.', 'One glove. Many questions.', 'Somewhere, its pair misses it.', 'Not lost. Just out for a walk.',
@@ -455,7 +456,7 @@ ru:{
   d_left:'левая', d_right:'правая', d_unknown:'',
   saveKey:'Сохранить ссылку для правок', copyLink:'Скопировать', copied:'Скопировано ✓', shareLink:'Поделиться', keySelect:'Выделите ссылку и скопируйте её.', keyHint:'С ней перчатку можно изменить в любом браузере. Не показывайте её другим.', keyTitle:'Потерянная перчатка: ссылка для правки перчатки №{n}',
   keyCopied:'Ссылка скопирована. Сохраните её в надёжном месте.', keyAdded:'Готово! Теперь эту перчатку можно изменить здесь.', keyBad:'Эта ссылка для правки больше не работает.',
-  tallyAria:'{x}. Перчатки в цифрах', found:'Найдено:', gloves1:'{n} перчатка', gloves2:'{n} перчатки', glovesN:'{n} перчаток', clickZoom:'Нажмите, чтобы приблизить', tapZoom:'Нажмите, чтобы приблизить', clickAll:'Нажмите, чтобы посмотреть все', tapAll:'Нажмите, чтобы посмотреть все', more:'и не только',
+  tallyAria:'{x}. Перчатки в цифрах', found:'Найдено:', gloves1:'{n} перчатка', gloves2:'{n} перчатки', glovesN:'{n} перчаток', clickZoom:'Нажмите, чтобы приблизить', tapZoom:'Нажмите, чтобы приблизить', clickAll:'Нажмите, чтобы увидеть каждую', tapAll:'Нажмите, чтобы увидеть каждую', more:'и не только',
   heads:['У каждой перчатки есть пара.', 'Где-то мёрзнет одна рука.', 'Бюро находок для перчаток.', 'Одна нашлась. Другая ждёт.', 'Перчатки не теряются. Они ждут.',
     'Оставлена, но не забыта.', 'Лучший друг перчатки? Забор.', 'Машет прохожим с начала зимы.',
     'Пять пальцев, ни одного хозяина.', 'Одинокая. Ждёт на перилах.', 'Одна перчатка. Много вопросов.', 'Где-то по ней скучает пара.', 'Не потерялась. Просто гуляет.',
@@ -748,10 +749,14 @@ const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const peek = new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:14, className:'peek', maxWidth:'none'});
 const smallImg = p => p.small ? `<img src="${esc(p.small)}" alt="" onerror="this.onerror=null;this.src='${esc(p.photo)}'">` : `<img src="${esc(p.photo)}" alt="">`;
 let peekId = null;
-function showPeek(p){
+// off: where a fanned-out dot sits relative to its spot, so the preview points at the dot itself
+const peekOff = o => !o ? 14 : Object.fromEntries(['center','top','bottom','left','right','top-left','top-right','bottom-left','bottom-right']
+  .map(a => [a, [o[0] + (/left/.test(a) ? 14 : /right/.test(a) ? -14 : 0), o[1] + (/^top/.test(a) ? 14 : /^bottom/.test(a) ? -14 : 0)]]));
+function showPeek(p, off){
   if (p.id === selected) return;   // its full card is already open
   peekId = p.id;
-  peek.setLngLat([p.lng, p.lat]).setHTML(
+  peek.setOffset(peekOff(off));
+  peek.setLngLat(off && spread ? [spread.lng, spread.lat] : [p.lng, p.lat]).setHTML(
     (p.photo ? smallImg(p) : `<div class="none">${t('noPhotoYet')}</div>`) +
     `<b>${esc(nameOf(p))}</b><span>${t(p.pending ? 'waiting' : canHover ? 'clickOpen' : 'tapOpen')}</span>`
   ).addTo(map);
@@ -794,7 +799,7 @@ function showCluster(c){
   const pics = c.members.filter(p => p.photo).slice(0, 4);
   const cities = [...new Set(c.members.map(cityOf).filter(Boolean))];
   const where = cities.slice(0, 2).join(', ') + (cities.length > 2 ? ' ' + t('more') : '');
-  peek.setLngLat([c.lng, c.lat]).setHTML(
+  peek.setOffset(14); peek.setLngLat([c.lng, c.lat]).setHTML(
     (pics.length ? `<div class="mosaic n${pics.length}">${pics.map(smallImg).join('')}</div>` : '') +
     `<b>${plural(c.members.length)}</b>` + (where ? `<span>${esc(where)}</span>` : '') +
     `<span>${t((c.tight ? 'All' : 'Zoom').replace(/^/, canHover ? 'click' : 'tap'))}</span>`
@@ -803,22 +808,43 @@ function showCluster(c){
   el.classList.toggle('tap', !canHover);
   el.onclick = () => openCluster(c);
 }
+// gloves found on (almost) the same spot never split by zooming: fan them out around it, each its own dot
+let spread = null;   // {ids:Set, lat, lng}
 function openCluster(c){
   hidePeek();
-  // gloves on the same spot never split by zooming: show them all in the archive instead
-  if (c.tight) { location.href = nearHref(c.lat, c.lng); return; }
+  if (c.tight) {
+    const go = () => { spread = {ids:new Set(c.members.map(p => p.id)), lat:c.lat, lng:c.lng}; renderPins(); };
+    if (map.getZoom() >= 17) { spread = null; map.easeTo({center:[c.lng, c.lat], duration:reduce ? 0 : 400}); return go(); }
+    map.once('moveend', go);
+    map.easeTo({center:[c.lng, c.lat], zoom:17, duration:reduce ? 0 : 700});
+    return;
+  }
   const b = new maplibregl.LngLatBounds();
   c.members.forEach(p => b.extend([p.lng, p.lat]));
   map.fitBounds(b, {padding:{top:110, bottom:170, left:60, right:80}, maxZoom:17, duration:reduce ? 0 : 700});
 }
+// screen offsets for n dots around one spot: a ring while it fits, then a spiral, 44px apart (a full tap area each)
+function fan(n){
+  const r = Math.max(38, 44 * n / (2 * Math.PI));
+  if (n <= 12) return Array.from({length:n}, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [r * Math.cos(a), r * Math.sin(a)]; });
+  return Array.from({length:n}, (_, i) => { const d = 26 * Math.sqrt(i + 1), a = i * 2.399; return [d * Math.cos(a), d * Math.sin(a)]; });
+}
 function renderPins(){
   markers.forEach(m => m.remove());
-  const shown = pins.filter(p => p.id !== editingId && !(editingNum && p.num === editingNum));
+  let shown = pins.filter(p => p.id !== editingId && !(editingNum && p.num === editingNum));
+  const fanned = spread ? shown.filter(p => spread.ids.has(p.id)) : [];
+  shown = shown.filter(p => !fanned.includes(p));
   // my pending gloves and the open one always keep their own pin
   const alone = shown.filter(p => p.pending || p.id === selected);
   const groups = clusters(shown.filter(p => !alone.includes(p)));
   const single = [...alone, ...groups.filter(g => g.length === 1).map(g => g[0])];
-  markers = groups.filter(g => g.length > 1).map(g => {
+  const offs = fan(fanned.length);
+  const fanMarks = fanned.map((p, i) => pinMarker(p, [spread.lng, spread.lat], offs[i]));
+  if (fanned.length) {   // a small centre dot shows where they all were found
+    const el = document.createElement('div'); el.className = 'fanHub';
+    fanMarks.push(new maplibregl.Marker({element:el}).setLngLat([spread.lng, spread.lat]).addTo(map));
+  }
+  markers = fanMarks.concat(groups.filter(g => g.length > 1).map(g => {
     const lat = g.reduce((a, p) => a + p.lat, 0) / g.length, lng = g.reduce((a, p) => a + p.lng, 0) / g.length;
     const tight = g.every(p => metres(p, {lat, lng}) < 60) || map.getZoom() >= 17;
     const c = {id:'c' + g[0].id, members:g, lat, lng, tight};
@@ -827,33 +853,34 @@ function renderPins(){
     el.innerHTML = `<i>${g.length > 999 ? '999+' : g.length}</i>`;
     el.addEventListener('click', e => {
       e.stopPropagation();
-      if (!canHover && !draft && peekId !== c.id) { closeView(); return showCluster(c); }   // touch: preview first
-      closeDraft(); closeView(); openCluster(c);
+      closeDraft(); closeView(); openCluster(c);   // a number always zooms in (or fans out); only single dots open
     });
     if (canHover) { el.addEventListener('mouseenter', () => showCluster(c)); el.addEventListener('mouseleave', hidePeek); el.addEventListener('focus', () => showCluster(c)); el.addEventListener('blur', hidePeek); }
     const m = new maplibregl.Marker({element:el}).setLngLat([lng, lat]).addTo(map);
     m.getElement().style.zIndex = 2;   // a number is never covered by a single dot
     el.setAttribute('aria-label', `${plural(g.length)}. ${t((tight ? 'All' : 'Zoom').replace(/^/, canHover ? 'click' : 'tap'))}`);
     return m;
-  }).concat(single.map(p => {
+  })).concat(single.map(p => pinMarker(p)));
+}
+function pinMarker(p, at, off){
     const el = document.createElement('button');
     el.className = 'pin' + (p.pending ? ' mine' : '') + (p.id === selected ? ' on' : '');
     el.innerHTML = '<i></i>';
     el.addEventListener('click', e => {
       e.stopPropagation();
       // touch: first tap previews, a second tap (on the pin or the preview) opens the full card
-      if (!canHover && !draft && p.id !== selected && peekId !== p.id) { closeView(); return showPeek(p); }
+      if (!canHover && !draft && p.id !== selected && peekId !== p.id) { closeView(); return showPeek(p, off); }
       hidePeek(); closeDraft(); selected === p.id ? closeView() : openView(p);
     });
-    if (canHover) { el.addEventListener('mouseenter', () => showPeek(p)); el.addEventListener('mouseleave', hidePeek); }
-    if (canHover) { el.addEventListener('focus', () => showPeek(p)); el.addEventListener('blur', hidePeek); }
-    const m = new maplibregl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(map);
+    if (canHover) { el.addEventListener('mouseenter', () => showPeek(p, off)); el.addEventListener('mouseleave', hidePeek); }
+    if (canHover) { el.addEventListener('focus', () => showPeek(p, off)); el.addEventListener('blur', hidePeek); }
+    const m = new maplibregl.Marker({element:el, offset:off || [0, 0]}).setLngLat(at || [p.lng,p.lat]).addTo(map);
+    if (off) m.getElement().style.zIndex = 3;
     el.setAttribute('aria-label', nameOf(p) + (p.pending ? t('pinWaiting') : ''));   // after: MapLibre sets a generic label
     return m;
-  }));
 }
 // clusters depend on zoom: regroup when it settles
-map.on('zoomstart', () => { if (peekId && String(peekId)[0] === 'c') hidePeek(); });
+map.on('zoomstart', e => { if (peekId && String(peekId)[0] === 'c') hidePeek(); if (spread && e.originalEvent) { spread = null; } });   // zooming by hand folds a fan back
 map.on('zoomend', () => renderPins());
 
 /* ---------- placing a pin ---------- */
@@ -957,6 +984,7 @@ $('cardDate').addEventListener('change', showDate);
 $('cardDate').addEventListener('click', e => { try { e.target.showPicker(); } catch(err){} });
 map.on('click', e => {
   if (peekId && !canHover) { hidePeek(); return; }   // a tap on empty map just closes the preview
+  if (spread && !selected) { spread = null; renderPins(); return; }   // …or folds a fan of gloves back into its number
   // with a pin in progress, a tap moves it (keeps photo and title) instead of starting over
   if (draft) { draft.setLngLat(e.lngLat); draftDragged = true; updateCard(); if (!$('card').classList.contains('min')) frame(); return; }
   openDraft(e.lngLat.lng, e.lngLat.lat);
