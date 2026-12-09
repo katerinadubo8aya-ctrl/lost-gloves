@@ -233,8 +233,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 .more{display:flex;flex-direction:column;overflow:hidden;background:var(--solid)}
 .more .mbody{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -16px;padding:0 22px 12px 16px;scrollbar-width:none}
 .more .mbody::-webkit-scrollbar{display:none}
-.more .row{flex:none;position:relative;margin-top:4px}
-.more .row::before{content:"";position:absolute;left:-16px;right:-16px;bottom:100%;height:24px;background:linear-gradient(transparent,var(--solid));pointer-events:none}
+.more .row{flex:none;margin:0 -16px;padding:12px 16px 0;border-top:1px solid var(--line)}   /* a plain line above Skip and Save */
 .more .mbar{position:absolute;right:6px;width:4px;border-radius:2px;background:var(--line);pointer-events:none}
 .more .mbar[hidden]{display:none}
 .more .mbar i{display:block;width:100%;border-radius:2px;background:var(--muted)}
