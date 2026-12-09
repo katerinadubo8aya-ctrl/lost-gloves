@@ -45,6 +45,42 @@ const pins = Array.from({length:46}, pick);
 const clusters = [[toV(37.6, 55.8), 5], [toV(82.9, 55), 12], [toV(-0.1, 51.5), 2], [toV(-74, 40.7), 4], [toV(139.7, 35.7), 7], [toV(-46.6, -23.5), 2], [toV(28, -26.2), 3]];
 const lost = Array.from({length:9}, () => ({p:pick(), t:rnd() * 5, d:3 + rnd() * 3}));
 
+/* ---- gloves of every kind circling the globe, just above its edge ---- */
+// six glove types, 64×64, fingers up; drawn as: offset black shadow, black outline, fill, then details
+const GY = '#ffd400', GK = '#111', GW = '#f2f2f2';
+const RR = (x, y, w, h, r, t = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"${t ? ` transform="${t}"` : ''}/>`;
+const five = (fy = [10, 6, 8, 14], fh = [24, 26, 24, 18], fw = 7) =>
+  RR(15, fy[0], fw, fh[0], fw / 2) + RR(23, fy[1], fw, fh[1], fw / 2) + RR(31, fy[2], fw, fh[2], fw / 2) + RR(39, fy[3], fw - 1, fh[3], (fw - 1) / 2);
+const thumb = RR(5, 26, 8, 19, 4, 'rotate(-35 9 36)');
+const SH = {
+  knitted: { parts: five() + thumb + RR(14, 28, 32, 24, 8) + RR(16, 48, 28, 12, 2),
+    det: '<path d="M20 50v9M24 50v9M28 50v9M32 50v9M36 50v9M40 50v9"/><path d="M20 36l3 3 3-3 3 3 3-3 3 3 3-3 3 3"/>' },
+  leather: { parts: five() + thumb + RR(14, 28, 32, 24, 8) + RR(18, 49, 24, 10, 2),
+    det: '<path d="M22 33c0 6 1 10 3 14M30 32v15M37 33c0 6-1 10-3 14"/><path d="M18 54h24"/>' },
+  mitten: { parts: RR(15, 8, 31, 44, 15) + RR(5, 25, 9, 19, 4.5, 'rotate(-30 9 34)') + RR(13, 48, 35, 13, 6),
+    det: '<path d="M16 54c3-2 5 2 8 0s5 2 8 0 5 2 8 0 5 2 7 0"/><path d="M24 24c2 2 4 3 7 3"/>' },
+  kids: { parts: RR(18, 14, 26, 36, 13) + RR(10, 28, 8, 15, 4, 'rotate(-30 14 35)') + RR(18, 46, 26, 10, 3),
+    det: '<path d="M31 27c-2-3-6-1-4 2l4 4 4-4c2-3-2-5-4-2z" fill="#111"/><path d="M44 52c8 2 12 8 10 12" fill="none"/>' },
+  fingerless: { parts: RR(15, 18, 7, 14, 2) + RR(23, 15, 7, 16, 2) + RR(31, 17, 7, 14, 2) + RR(39, 21, 6, 11, 2) + thumb + RR(14, 28, 32, 24, 8) + RR(16, 48, 28, 12, 2),
+    det: '<path d="M15 22h7M23 19h7M31 21h7M39 25h6"/><path d="M20 50v9M26 50v9M32 50v9M38 50v9"/>' },
+  work: { parts: five([10, 7, 9, 14], [24, 25, 23, 18], 8) + RR(3, 25, 10, 20, 5, 'rotate(-35 8 35)') + RR(13, 28, 35, 24, 7) + RR(11, 46, 39, 15, 3),
+    det: '<g fill="#111" stroke="none"><circle cx="22" cy="36" r="1.6"/><circle cx="29" cy="34" r="1.6"/><circle cx="36" cy="36" r="1.6"/><circle cx="25" cy="42" r="1.6"/><circle cx="33" cy="42" r="1.6"/></g><path d="M11 51h39"/>' },
+};
+function gloveSVG(kind, fill = GY){
+  const s = SH[kind];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 76 76" width="152" height="152">`
+    + `<g fill="${GK}" transform="translate(3 3)">${s.parts}</g>`
+    + `<g fill="${GK}" stroke="${GK}" stroke-width="6" stroke-linejoin="round">${s.parts}</g>`
+    + `<g fill="${fill}">${s.parts}</g>`
+    + `<g fill="none" stroke="${GK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${s.det}</g></svg>`;
+}
+const KINDS = ['knitted', 'mitten', 'leather', 'kids', 'work', 'fingerless'];
+const orbiters = Array.from({length:14}, (_, i) => {
+  const img = new Image(), kind = KINDS[i % KINDS.length];
+  img.src = 'data:image/svg+xml,' + encodeURIComponent(gloveSVG(kind, i % 4 === 3 ? GW : GY));
+  return {img, a:i / 14 * Math.PI * 2 + rnd() * .25, r:rnd(), v:.06 + rnd() * .035,
+          spin:(rnd() < .5 ? -1 : 1) * (.4 + rnd() * .5), tilt:rnd() * 6, s:.85 + rnd() * .35};
+});
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W = 0, H = 0, DPR = 1, p = 0, spin = 0, prevT = 0, live = true;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -95,7 +131,7 @@ function draw(now = performance.now()){
   // at the end it rises and fills the screen, and its land becomes the page
   const R0 = Math.max(W * .62, H * .78);
   const e = ease(out), R = R0 * (1 + p * .06) * (1 + 9 * Math.pow(out, 2.2));
-  const cx = W / 2, cy = (R0 + H * (W > H ? .72 : .62)) * (1 - e) + (H / 2 + R * .3) * e;   // the horizon sits below the words
+  const cx = W / 2, cy = (R0 + H * (W > H ? .78 : .62)) * (1 - e) + (H / 2 + R * .3) * e;   // the horizon sits below the words
   // a thin glow of atmosphere on the rim
   const g = c.createRadialGradient(cx, cy, R * .985, cx, cy, R * 1.06);
   g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -129,6 +165,19 @@ function draw(now = performance.now()){
     c.beginPath(); c.arc(px, py, dot * .6, 0, 7); c.fill(); c.stroke();
     c.strokeStyle = '#ffd400'; c.globalAlpha *= 1 - ph / .6;
     c.beginPath(); c.arc(px, py, 6 + ph * 22, 0, 7); c.stroke(); }
+  c.globalAlpha = 1;
+  // the orbiting gloves: each on its own ring and pace, turning as it goes; they leave with the globe at the end
+  const t = reduce ? 0 : now / 1000, gs = Math.min(80, Math.max(56, W * .16));
+  for (const o of orbiters) {
+    if (!o.img.complete) continue;
+    const a = o.a + t * o.v + p * 1.4, rr = R + gs * (.75 + o.r * 1.1);   // a glove or two above the rim, under the words
+    const x = cx + Math.sin(a) * rr, y = cy - Math.cos(a) * rr;
+    if (x < -gs || x > W + gs || y < -gs || y > H + gs) continue;
+    const z = gs * o.s;
+    c.save(); c.translate(x, y); c.rotate(o.tilt + t * o.spin);
+    c.globalAlpha = 1 - clamp(out * 2);
+    c.drawImage(o.img, -z / 2, -z / 2, z, z); c.restore();
+  }
   c.globalAlpha = 1;
 }
 

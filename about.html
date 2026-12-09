@@ -96,6 +96,7 @@ html[lang=en] .intro .say .noun{display:inline-block;margin-top:.14em}   /* Engl
 @keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 .intro .skip{position:absolute;top:16px;right:16px;height:44px;padding:0 18px;border:1px solid rgba(255,255,255,.14);border-radius:22px;background:rgba(18,18,18,.9);color:#f2f2f2;font-size:14px;font-weight:500}   /* the map's controls, night style */
 .intro .veil{position:absolute;inset:0;background:var(--bg);opacity:0;pointer-events:none}
+@media (min-aspect-ratio:4/3){.intro .say{top:31%}.intro .hint{top:calc(31% + 90px)}}
 @media (max-width:600px){.intro .say{top:30%}.intro .hint{top:calc(30% + 70px)}}
 @media (prefers-reduced-motion:reduce){.intro .hint i{animation:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -235,7 +236,7 @@ if ('IntersectionObserver' in window) {
 </script>
 <script src="lib/d3-array.min.js" defer></script>
 <script src="lib/d3-geo.min.js" defer></script>
-<script src="intro.js?v=10" defer></script>
+<script src="intro.js?v=11" defer></script>
 <script src="logo-glove.js?v=3" defer></script>
 </body>
 </html>
