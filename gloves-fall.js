@@ -24,13 +24,13 @@
   function size(){
     DPR = Math.min(2, devicePixelRatio || 1);
     W = document.documentElement.clientWidth; H = Math.round(innerHeight * 1.3);
-    S = Math.min(72, Math.max(52, W * .14));
+    S = W >= 900 ? 92 : Math.min(72, Math.max(52, W * .14));   // bigger on desktop
     cv.style.height = H + 'px'; cv.width = W * DPR; cv.height = H * DPR;
   }
 
   function spawn(){
     // more gloves than circled the globe, so they make a real pile; more of them land in the middle
-    const n = W < 600 ? 26 : 38, half = Math.min(W / 2 - S, 440);
+    const n = W < 600 ? 26 : 30, half = Math.min(W / 2 - S, W < 900 ? 440 : 600);
     bodies = Array.from({length:n}, (_, i) => ({
       img:imgs[i % imgs.length], r:S * .36,
       x:W / 2 + (Math.random() + Math.random() - 1) * half, y:H - innerHeight - S * (1 + i * .3 + Math.random() * .6),   // just above the screen, one after another
