@@ -29,50 +29,67 @@
   }
 
   function spawn(){
-    bodies = imgs.map((img, i) => ({
-      img, r:S * .36,
-      x:S + Math.random() * (W - 2 * S), y:H - innerHeight - S * (1 + i * .45 + Math.random() * .6),   // just above the screen, one after another
-      vx:(Math.random() - .5) * 160, vy:Math.random() * 80,
-      a:Math.random() * 6.28, w:(Math.random() - .5) * 8, ph:Math.random() * 6.28
-    }));
+    // they fall unevenly: different sizes, at different moments, mostly into one spot so they land on each other
+    const cx = W * (.35 + Math.random() * .3), spread = Math.min(W * .3, S * 2.4);
+    let y = H - innerHeight - S;
+    bodies = imgs.map(img => {
+      const s = S * (.85 + Math.random() * .3);
+      y -= S * (.25 + Math.random() * 1.1);                                   // uneven gaps between them
+      const g = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;  // bunched toward the middle
+      return {
+        img, s, r:s * .36, drag:.9975 + Math.random() * .002,
+        x:Math.max(s, Math.min(W - s, cx + g * spread)), y,
+        vx:(Math.random() - .5) * 60, vy:Math.random() * 60,
+        a:Math.random() * 6.28, w:(Math.random() - .5) * 1.6, ph:Math.random() * 6.28, rest:0
+      };
+    });
   }
 
   let clock = 0;
-  const GRAV = 1900, BOUNCE = .32, PAIR_BOUNCE = .15, FRICTION = .86, AIR = .999;
+  const GRAV = 1900, BOUNCE = .28, PAIR_BOUNCE = .1, FRICTION = .8, MAXSPIN = 1.6;
   function step(dt){
     clock += dt;
     for (const b of bodies) {
-      b.vy += GRAV * dt; b.vx *= AIR; b.w *= .995;
-      if (b.y < H - b.r - 4) { b.vy *= .9985; b.vx += Math.sin(clock * 3.2 + b.ph) * 260 * dt; }   // light things: air drag and a little flutter on the way down
-      b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
+      b.vy += GRAV * dt;
+      b.touch = false;
+      if (b.y < H - b.r - 4) { b.vy *= b.drag; b.vx += Math.sin(clock * 3.2 + b.ph) * 180 * dt; }   // air drag and a little flutter on the way down
+      b.x += b.vx * dt; b.y += b.vy * dt;
     }
-    for (let k = 0; k < 4; k++) {
-      // gloves against each other
+    for (let k = 0; k < 6; k++) {
+      // gloves against each other: they land on top and hold, instead of sliding off
       for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
         const A = bodies[i], B = bodies[j], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy), m = A.r + B.r;
         if (d >= m || d === 0) continue;
         const nx = dx / d, ny = dy / d, push = (m - d) / 2;
         A.x -= nx * push; A.y -= ny * push; B.x += nx * push; B.y += ny * push;
+        A.touch = B.touch = true;
         const rv = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny;
         if (rv < 0) {
           const jn = -(1 + PAIR_BOUNCE) * rv / 2;
           A.vx -= jn * nx; A.vy -= jn * ny; B.vx += jn * nx; B.vy += jn * ny;
-          // rubbing past each other sets them turning
-          const tv = (B.vx - A.vx) * -ny + (B.vy - A.vy) * nx;
-          A.w += tv / A.r * .15; B.w -= tv / B.r * .15;
-          A.vx *= .98; B.vx *= .98;
         }
+        // fabric grips fabric: most of the sideways sliding between them is cancelled
+        const tx = -ny, ty = nx, tv = ((B.vx - A.vx) * tx + (B.vy - A.vy) * ty) * .2;
+        A.vx += tv * tx; A.vy += tv * ty; B.vx -= tv * tx; B.vy -= tv * ty;
       }
       // floor and walls
       for (const b of bodies) {
         if (b.y > H - b.r) {
-          b.y = H - b.r;
-          if (b.vy > 0) b.vy = b.vy > 120 ? -b.vy * BOUNCE : 0;
-          b.vx *= FRICTION; b.w = b.w * .6 + (b.vx / b.r) * .4;   // sliding turns into rolling, which then dies away
+          b.y = H - b.r; b.touch = true;
+          if (b.vy > 0) b.vy = b.vy > 160 ? -b.vy * BOUNCE : 0;
+          b.vx *= FRICTION;
         }
-        if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * .4; }
-        if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * .4; }
+        if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * .3; }
+        if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * .3; }
       }
+    }
+    for (const b of bodies) {
+      // a slow, lazy turn in the air; once a glove touches something the turning stops (no rolling, no spinning)
+      b.w = Math.max(-MAXSPIN, Math.min(MAXSPIN, b.w)) * (b.touch ? .9 : .999);
+      b.a += b.w * dt;
+      // settled gloves go to sleep so the pile stays put
+      if (b.touch && Math.abs(b.vx) + Math.abs(b.vy) < 25) { b.rest += dt; if (b.rest > .15) { b.vx = 0; b.vy = Math.min(b.vy, 0); } }
+      else b.rest = 0;
     }
   }
 
@@ -81,7 +98,7 @@
     for (const b of bodies) {
       if (!b.img.complete || b.y < -S) continue;
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a);
-      ctx.drawImage(b.img, -S / 2, -S / 2, S, S); ctx.restore();
+      ctx.drawImage(b.img, -b.s / 2, -b.s / 2, b.s, b.s); ctx.restore();
     }
   }
 
@@ -90,7 +107,7 @@
     const n = Math.ceil(dt / (1 / 240));
     for (let i = 0; i < n; i++) step(dt / n);
     draw();
-    const moving = bodies.some(b => Math.abs(b.vx) + Math.abs(b.vy) > 6 || Math.abs(b.w) > .2);
+    const moving = bodies.some(b => Math.abs(b.vx) + Math.abs(b.vy) > 8 || Math.abs(b.w) > .05);
     still = moving ? 0 : still + dt;
     if (still < .6) requestAnimationFrame(tick); else running = false;   // everything at rest: stop
   }
