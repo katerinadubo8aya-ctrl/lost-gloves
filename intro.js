@@ -106,8 +106,6 @@ function draw(now = performance.now()){
   c.font = `600 11px Inter,system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const [v, n] of clusters) { const [x, y, z] = proj(v); if (z < .2) continue;
     const px = cx + x * R, py = cy - y * R; c.globalAlpha = clamp((z - .2) * 4);
-    c.fillStyle = P.ring; c.beginPath(); c.arc(px, py, 14, 0, 7); c.fill();
-    c.fillStyle = P.halo; c.beginPath(); c.arc(px, py, 13, 0, 7); c.fill();
     c.fillStyle = P.pin; c.beginPath(); c.arc(px, py, 11, 0, 7); c.fill();
     c.fillStyle = P.halo; c.fillText(n, px, py + .5); }
   // a glove just lost: the map's selected pin, yellow with its pulsing ring
