@@ -6,9 +6,9 @@ const cv = sec.querySelector('canvas'), ctx = cv.getContext('2d');
 const phrases = [...sec.querySelectorAll('.say')], note = sec.querySelector('.note'), hint = sec.querySelector('.hint'), veil = sec.querySelector('.veil'), skip = sec.querySelector('.skip');
 const N = 1274900;
 const STR = {
-  ru:{say:['Каждый день','люди теряют','<b class="num">0</b><sup>*</sup>','перчаток.','Это надо<br>остановить.'],
+  ru:{say:['Каждый день','люди теряют','<b class="num">0</b><sup>*</sup><br><span class="noun">перчаток.</span>','Это надо<br>остановить.'],
       note:'* Число выдумано для драматизма. Сколько перчаток теряют на самом деле, никто не считал. Но много.', hint:'Листайте', skip:'Пропустить', loc:'ru'},
-  en:{say:['Every day','people lose','<b class="num">0</b><sup>*</sup>','gloves.','This has<br>to stop.'],
+  en:{say:['Every day','people lose','<b class="num">0</b><sup>*</sup><br><span class="noun">gloves.</span>','This has<br>to stop.'],
       note:'* We made this number up for dramatic effect. Nobody has actually counted. But it’s a lot.', hint:'Scroll', skip:'Skip', loc:'en'}
 };
 let S = STR.en;
@@ -50,7 +50,10 @@ function size(){ DPR = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H
 
 // timeline: one phrase at a time slides in from the left, holds, leaves to the right;
 // the last one stays, then the globe flies in until its land becomes the page
-const WIN = [[.04,.22],[.19,.37],[.34,.56],[.50,.68],[.64,.86]];
+const WIN = [[.04,.24],[.21,.41],[.38,.64],[.61,.86]];
+const NUM = 2, LAST = WIN.length - 1;
+// the word agrees with the number as it counts up: 1 перчатку, 2 перчатки, 5 перчаток
+const noun = n => S.loc === 'ru' ? (n % 10 === 1 && n % 100 !== 11 ? 'перчатку.' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'перчатки.' : 'перчаток.') : (n === 1 ? 'glove.' : 'gloves.');
 function phrasesAt(){
   phrases.forEach((el, i) => {
     const [a, b] = WIN[i], t = clamp((p - a) / (b - a)), lastOne = i === phrases.length - 1;
@@ -63,11 +66,12 @@ function phrasesAt(){
     el.style.opacity = o;
   });
   const num = sec.querySelector('.num');
-  if (num) { const a = WIN[2][0], t = clamp((p - a) / ((WIN[2][1] - a) * .55)); num.textContent = Math.round(N * outQ(t)).toLocaleString(S.loc); }
+  if (num) { const a = WIN[NUM][0], t = clamp((p - a) / ((WIN[NUM][1] - a) * .5)), n = Math.max(1, Math.round(N * outQ(t)));
+    num.textContent = n.toLocaleString(S.loc); sec.querySelector('.noun').textContent = noun(n); }
   const out = clamp((p - .86) / .14);
-  note.style.opacity = clamp((p - WIN[2][0] - .05) / .05) * (1 - clamp(out / .3));
+  note.style.opacity = clamp((p - WIN[NUM][0] - .05) / .05) * (1 - clamp(out / .3));
   hint.style.opacity = 1 - clamp(p / .04);
-  if (p > WIN[4][0]) phrases[phrases.length - 1].style.opacity = 1 - clamp(out / .4);
+  if (p > WIN[LAST][0]) phrases[phrases.length - 1].style.opacity = 1 - clamp(out / .4);
   skip.style.opacity = 1 - clamp(out / .3);
   veil.style.opacity = ease(clamp((out - .55) / .45));
   return out;
