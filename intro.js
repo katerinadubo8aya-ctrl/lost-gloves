@@ -75,6 +75,7 @@ function gloveSVG(kind, fill = GY){
     + `<g fill="none" stroke="${GK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${s.det}</g></svg>`;
 }
 const KINDS = ['knitted', 'mitten', 'leather', 'kids', 'work', 'fingerless'];
+window.lgGloves = {svg:gloveSVG, kinds:KINDS, colour:i => i % 4 === 3 ? GW : GY, count:14};   // the footer pile uses the same gloves
 const orbiters = Array.from({length:14}, (_, i) => {
   const img = new Image(), kind = KINDS[i % KINDS.length];
   img.src = 'data:image/svg+xml,' + encodeURIComponent(gloveSVG(kind, i % 4 === 3 ? GW : GY));
