@@ -33,7 +33,7 @@
     // its own size, weight, sway rhythm and tilt. More of them over the middle of the page, some off to the sides.
     cx = W / 2; const spread = Math.min(W * .46, 460), top = H - innerHeight;
     bodies = imgs.map(img => {
-      const s = S * (.85 + Math.random() * .3), tilt = (Math.random() - .5) * .7;
+      const s = S * (.85 + Math.random() * .3), tilt = Math.random() * 6.283;              // any direction: fingers up, down or sideways
       return {
         img, s, r:s * .36,
         x:Math.max(s, Math.min(W - s, cx + (Math.random() + Math.random() - 1) * spread)),
@@ -41,7 +41,8 @@
         vx:0, vy:Math.random() * 150,
         vt:330 + Math.random() * 230,                                // light things: each falls at its own steady speed, never like a stone
         sw:60 + Math.random() * 90, f:2 + Math.random() * 2.4,       // how far and how fast it swings side to side, like a leaf
-        a0:tilt, a:tilt, ph:Math.random() * 6.28, rest:0
+        a0:tilt, a:tilt, flip:Math.random() < .5 ? -1 : 1,   // half of them mirrored: left and right hands
+        ph:Math.random() * 6.28, rest:0
       };
     });
   }
@@ -109,7 +110,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
     for (const b of bodies) {
       if (!b.img.complete || b.y < -S) continue;
-      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a);
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.scale(b.flip, 1);
       ctx.drawImage(b.img, -b.s / 2, -b.s / 2, b.s, b.s); ctx.restore();
     }
   }
