@@ -20,7 +20,7 @@
     const im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(G.svg(G.kinds[i % G.kinds.length], G.colour(i))); return im;
   });
 
-  let W = 0, H = 0, DPR = 1, S = 56, bodies = [], running = false, started = false, still = 0, last = 0;
+  let held = null, grab = {x:0, y:0}, W = 0, H = 0, DPR = 1, S = 56, bodies = [], running = false, started = false, still = 0, last = 0;
   function size(){
     DPR = Math.min(2, devicePixelRatio || 1);
     W = document.documentElement.clientWidth; H = Math.round(innerHeight * 1.3);
@@ -29,9 +29,11 @@
   }
 
   function spawn(){
-    bodies = imgs.map((img, i) => ({
-      img, r:S * .36,
-      x:S + Math.random() * (W - 2 * S), y:H - innerHeight - S * (1 + i * .45 + Math.random() * .6),   // just above the screen, one after another
+    // more gloves than circled the globe, so they make a real pile; more of them land in the middle
+    const n = W < 600 ? 26 : 38, half = Math.min(W / 2 - S, 440);
+    bodies = Array.from({length:n}, (_, i) => ({
+      img:imgs[i % imgs.length], r:S * .36,
+      x:W / 2 + (Math.random() + Math.random() - 1) * half, y:H - innerHeight - S * (1 + i * .3 + Math.random() * .6),   // just above the screen, one after another
       vx:(Math.random() - .5) * 160, vy:Math.random() * 80,
       a:Math.random() * 6.28, flip:Math.random() < .5 ? -1 : 1, w:(Math.random() - .5) * 8, ph:Math.random() * 6.28
     }));
@@ -45,6 +47,9 @@
       b.vy += GRAV * dt; b.vx *= AIR; b.w *= .995;
       if (b.y < H - b.r - 4) { b.vy *= .9985; b.vx += Math.sin(clock * 3.2 + b.ph) * 260 * dt; }   // light things: air drag and a little flutter on the way down
       b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
+    }
+    if (held) {   // the glove under the finger or cursor follows it, pushing the others out of the way
+      held.vx = (grab.x - held.x) * 22; held.vy = (grab.y - held.y) * 22; held.w *= .9;
     }
     for (let k = 0; k < 4; k++) {
       // gloves against each other
@@ -88,7 +93,7 @@
     const n = Math.ceil(dt / (1 / 240));
     for (let i = 0; i < n; i++) step(dt / n);
     draw();
-    const moving = bodies.some(b => Math.abs(b.vx) + Math.abs(b.vy) > 6 || Math.abs(b.w) > .05);
+    const moving = !!held || bodies.some(b => Math.abs(b.vx) + Math.abs(b.vy) > 6 || Math.abs(b.w) > .05);
     still = moving ? 0 : still + dt;
     if (still < .6) requestAnimationFrame(tick); else running = false;   // everything at rest: stop
   }
@@ -100,7 +105,39 @@
     running = true; last = performance.now(); requestAnimationFrame(tick);
   }
 
+  function wake(){ if (!running) { running = true; still = 0; last = performance.now(); requestAnimationFrame(tick); } }
+
+  // pick the gloves up: drag them with the mouse or a finger and throw them; a quick tap tosses one into the air
+  function at(e){
+    const R = cv.getBoundingClientRect(), x = e.clientX - R.left, y = e.clientY - R.top;
+    let best = null, bd = 1e9;
+    for (const b of bodies) { const d = Math.hypot(b.x - x, b.y - y); if (d < S * .55 && d < bd) { bd = d; best = b; } }
+    return {b:best, x, y};
+  }
+  let downAt = 0, moved = 0;
+  addEventListener('pointerdown', e => {
+    if (!started || e.button > 0) return;
+    const h = at(e); if (!h.b) return;
+    e.preventDefault(); held = h.b; grab = {x:h.x, y:h.y}; downAt = performance.now(); moved = 0;
+    document.documentElement.style.cursor = 'grabbing'; wake();
+  });
+  addEventListener('pointermove', e => {
+    if (held) { const h = at(e); moved += Math.hypot(h.x - grab.x, h.y - grab.y); grab = {x:Math.max(S / 2, Math.min(W - S / 2, h.x)), y:Math.max(S / 2, Math.min(H - held.r, h.y))}; return; }
+    if (started && e.pointerType === 'mouse') document.documentElement.style.cursor = at(e).b ? 'grab' : '';
+  });
+  const letGo = () => {
+    if (!held) return;
+    if (moved < 6 && performance.now() - downAt < 300) { held.vy = -700 - Math.random() * 300; held.vx = (Math.random() - .5) * 300; }   // a tap: it hops up
+    held.w = Math.max(-9, Math.min(9, held.vx / held.r * .35 + (Math.random() - .5) * 4));   // thrown things turn in the air
+    held.vx = Math.max(-2400, Math.min(2400, held.vx)); held.vy = Math.max(-2400, Math.min(2400, held.vy));
+    held = null; document.documentElement.style.cursor = ''; wake();
+  };
+  addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
+  // on phones, a finger on a glove moves the glove, not the page
+  addEventListener('touchstart', e => { if (started && at(e.touches[0]).b) e.preventDefault(); }, {passive:false});
+  addEventListener('touchmove', e => { if (held) e.preventDefault(); }, {passive:false});
+
   // start when the very bottom of the page comes into view, so the landing is always seen
   new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); drop(); } }).observe(box);
-  addEventListener('resize', () => { if (!started) return; const oldW = W; size(); bodies.forEach(b => b.x = Math.min(W - b.r, b.x * W / oldW)); if (!running) { running = true; still = 0; last = performance.now(); requestAnimationFrame(tick); } });
+  addEventListener('resize', () => { if (!started) return; const oldW = W; size(); bodies.forEach(b => b.x = Math.min(W - b.r, b.x * W / oldW)); wake(); });
 })();
