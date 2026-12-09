@@ -31,12 +31,26 @@
     .map(([skin, coat]) => { const im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 76 76" width="152" height="152">`
       + `<g fill="#111" transform="translate(3 3)">${HAND}</g><g fill="#111" stroke="#111" stroke-width="6" stroke-linejoin="round">${HAND}</g>`
       + `<g fill="${skin}">${HAND}</g></svg>`); return {img:im, coat}; });
-  const LABEL = document.documentElement.lang === 'ru' ? 'Примерьте' : 'Try one on';
-  const HAND_AT = 1.8, RISE = .9;
+  const RU = document.documentElement.lang === 'ru';
+  const T = {try:RU ? 'Примерьте' : 'Try one on', row:n => RU ? `${n} подряд` : `${n} in a row`,
+             miss:b => RU ? `Мимо! Рекорд: ${b}` : `Missed! Best: ${b}`};
+  // a little game: hands come up one after another at different spots; each glove you give makes the next one quicker
+  // and less patient; miss one and it all starts again, slow. The first hand of a round waits for as long as it takes.
   // wait → rise → up (waits for a glove) → wave (wearing it) → down (leaves with it) → gap → the next person rises
-  const DOWN = reduce ? .01 : .7, GAP = reduce ? .01 : .7, WAVE = reduce ? .01 : 1.3;
-  let hand = {x:0, y:1e6, ty:0, wave:0, phase:'wait', t:0, who:0}, HS = 70, worn = null, tried = false;
+  //                       up → miss (time's up: shakes its head) → down (empty) → gap → …
+  const HAND_AT = 1.8;
+  let hand = {x:0, y:1e6, ty:0, wave:0, phase:'wait', t:0, who:0, rise:reduce ? .01 : .9, waveFor:1, down:.6, gap:.6}, HS = 70, worn = null;
+  const game = {streak:0, best:+(localStorage.getItem('lg-glove-best') || 0), limit:0, msg:''};
+  const pace = () => Math.pow(.87, game.streak);
+  const dur = {rise:() => reduce ? .01 : Math.max(.22, .9 * pace()), wave:() => reduce ? .01 : Math.max(.35, 1.1 * pace()),
+               down:() => reduce ? .01 : Math.max(.22, .6 * pace()), gap:() => reduce ? .01 : Math.max(.1, .6 * pace()),
+               wait:() => Math.max(1.1, 4.5 * pace())};
   const setPhase = ph => { hand.phase = ph; hand.t = 0; };
+  function newSpot(){   // anywhere along the bottom, away from the last one
+    const lo = HS * .5, hi = W - HS * .5; let x = hand.x;
+    for (let i = 0; i < 12; i++) { x = lo + Math.random() * (hi - lo); if (Math.abs(x - hand.x) > Math.min(W * .3, HS * 2.5)) break; }
+    hand.x = x;
+  }
   const backOut = t => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
 
   let held = null, grab = {x:0, y:0}, W = 0, H = 0, DPR = 1, S = 56, bodies = [], running = false, started = false, still = 0, last = 0;
@@ -45,7 +59,8 @@
     W = document.documentElement.clientWidth; H = Math.round(innerHeight * 1.5);
     S = W >= 900 ? 92 : Math.min(72, Math.max(52, W * .14));   // bigger on desktop
     cv.style.height = H + 'px'; cv.width = W * DPR; cv.height = H * DPR;
-    HS = S * 1.35; hand.x = W - HS * .45; hand.ty = H - HS * 1.15;   // the hand stands right at the edge: no glove fits beside it
+    HS = S * 1.35; hand.ty = H - HS * 1.15;
+    hand.x = hand.x ? Math.min(W - HS * .5, Math.max(HS * .5, hand.x)) : W - HS * .5;   // the first one at the right edge
   }
 
   function spawn(){
@@ -73,11 +88,13 @@
     // the hand: hidden under the floor, then it rises with a little overshoot; a wave when it gets a glove
     const low = H + HS * 1.2, ph = hand.phase; hand.t += dt;
     if (ph === 'wait') { hand.y = low; if (clock >= HAND_AT) setPhase('rise'); }
-    else if (ph === 'rise') { const t = Math.min(1, hand.t / (reduce ? .01 : RISE)); hand.y = low + (hand.ty - low) * backOut(t); if (t === 1) setPhase('up'); }
-    else if (ph === 'up') hand.y = hand.ty;
-    else if (ph === 'wave') { hand.y = hand.ty; hand.wave = Math.max(0, WAVE - hand.t); if (!hand.wave) setPhase('down'); }
-    else if (ph === 'down') { const t = Math.min(1, hand.t / DOWN); hand.y = hand.ty + (low - hand.ty) * t * t; if (t === 1) { worn = null; hand.who++; setPhase('gap'); } }   // off it goes, glove and all
-    else if (ph === 'gap') { hand.y = low; if (hand.t >= GAP) setPhase(bodies.length ? 'rise' : 'gone'); }
+    else if (ph === 'rise') { const t = Math.min(1, hand.t / hand.rise); hand.y = low + (hand.ty - low) * backOut(t); if (t === 1) setPhase('up'); }
+    else if (ph === 'up') { hand.y = hand.ty; if (game.limit && hand.t > game.limit) miss(); }
+    else if (ph === 'wave') { hand.y = hand.ty; hand.wave = Math.max(0, hand.waveFor - hand.t); if (!hand.wave) setPhase('down'); }
+    else if (ph === 'miss') { hand.y = hand.ty; if (hand.t > .6) setPhase('down'); }
+    else if (ph === 'down') { const t = Math.min(1, hand.t / hand.down); hand.y = hand.ty + (low - hand.ty) * t * t;
+      if (t === 1) { worn = null; hand.who++; newSpot(); setPhase('gap'); } }   // off it goes, glove and all (or none)
+    else if (ph === 'gap') { hand.y = low; if (hand.t >= hand.gap) { hand.rise = dur.rise(); game.limit = game.streak ? dur.wait() : 0; setPhase('rise'); } }
     else hand.y = low;
     if (held) {   // the glove under the finger or cursor follows it, pushing the others out of the way
       held.vx = (grab.x - held.x) * 22; held.vy = (grab.y - held.y) * 22; held.w *= .9;
@@ -105,11 +122,13 @@
           const nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny;
           b.x = hand.x + nx * m; b.y = hand.y + ny * m;
           if (vn < 0) { b.vx -= 1.2 * vn * nx; b.vy -= 1.2 * vn * ny; }
-          if (k === 0 && dy < 0) b.vx -= 1500 * dt;   // nothing rests on the hand: it slides off, toward the open side
         }
-        if (k === 0 && hand.y < H && b.y < hand.y && b.x > hand.x - HS * .45 - b.r) b.vx -= 1500 * dt;   // the space above the hand stays clear
+        // away from the hand, toward the open side (never into a wall)
+        let sg = dx < 0 ? -1 : 1;
+        if (sg < 0 && hand.x - HS * .45 - 2 * b.r < 0) sg = 1; else if (sg > 0 && hand.x + HS * .45 + 2 * b.r > W) sg = -1;
+        if (k === 0 && hand.y < H && b.y < hand.y + HS * .2 && Math.abs(dx) < HS * .45 + b.r) b.vx += sg * 1500 * dt;   // nothing rests on the hand or above it
         m = HS * .24 + b.r;
-        if (b.y > hand.y && Math.abs(dx) < m) { const sg = dx < 0 || hand.x + m + b.r > W ? -1 : 1; b.x = hand.x + sg * m; if (b.vx * sg < 0) b.vx = 0; }
+        if (b.y > hand.y && Math.abs(dx) < m) { b.x = hand.x + sg * m; if (b.vx * sg < 0) b.vx = 0; }
       }
       // floor and walls
       for (const b of bodies) {
@@ -126,7 +145,20 @@
     }
   }
 
-  const handAngle = () => hand.wave > 0 ? Math.sin(hand.wave * 13) * .2 * Math.min(1, hand.wave / .35) : 0;
+  const handAngle = () => hand.phase === 'miss' ? Math.sin(hand.t * 34) * .12 * (1 - hand.t / .6)   // shakes its head: no glove
+    : hand.wave > 0 ? Math.sin(hand.wave * 13) * .2 * Math.min(1, hand.wave / .35) : 0;
+  function miss(){
+    game.msg = T.miss(game.best); game.streak = 0; setPhase('miss');
+    hand.down = dur.down(); hand.gap = .9;
+  }
+  function wear(b){   // dropped on the hand: it puts the glove on, waves, and leaves with it; a new glove falls to replace it
+    bodies.splice(bodies.indexOf(b), 1); worn = b;
+    game.streak++; game.msg = '';
+    if (game.streak > game.best) { game.best = game.streak; try { localStorage.setItem('lg-glove-best', game.best); } catch (e) {} }
+    hand.waveFor = dur.wave(); hand.down = dur.down(); hand.gap = dur.gap(); setPhase('wave');
+    bodies.push({img:imgs[Math.random() * imgs.length | 0], r:S * .36, x:S + Math.random() * (W - 2 * S), y:H - innerHeight - S,
+      vx:(Math.random() - .5) * 160, vy:0, a:Math.random() * 6.28, flip:Math.random() < .5 ? -1 : 1, w:(Math.random() - .5) * 8, ph:Math.random() * 6.28});
+  }
   function drawGlove(b){
     if (!b.img.complete || b.y < -S) return;
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.scale(b.flip, 1);
@@ -148,12 +180,20 @@
       ctx.restore();
     }
     if (held) drawGlove(held);   // the one in your hand is drawn on top
-    if (!tried && hand.phase === 'up') {   // a small label above the hand, on a pill so the pile never hides it
+    // a small pill above the hand (so the pile never hides it): what to do, the score, or the miss; a bar for the time left
+    const label = hand.phase === 'miss' || (hand.phase === 'down' && !worn) ? game.msg
+      : hand.phase === 'up' || hand.phase === 'rise' ? (game.streak ? T.row(game.streak) : game.msg || T.try) : '';
+    if (label && hand.y < H) {
       ctx.font = '500 13px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const tw = ctx.measureText(LABEL).width + 24, lx = Math.min(W - tw / 2 - 8, hand.x), ly = hand.y - HS * .62 - 22;
-      ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,.12)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 2;
-      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx - tw / 2, ly - 14, tw, 28, 14) : ctx.rect(lx - tw / 2, ly - 14, tw, 28); ctx.fill();
-      ctx.shadowColor = 'transparent'; ctx.fillStyle = '#111'; ctx.fillText(LABEL, lx, ly + 1);
+      const tw = ctx.measureText(label).width + 24, lx = Math.min(W - tw / 2 - 8, Math.max(tw / 2 + 8, hand.x)), ly = hand.y - HS * .62 - 22;
+      const pill = () => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx - tw / 2, ly - 14, tw, 28, 14) : ctx.rect(lx - tw / 2, ly - 14, tw, 28); };
+      ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,.12)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 2; pill(); ctx.fill();
+      ctx.shadowColor = 'transparent';
+      if (game.limit && hand.phase === 'up') {   // time left: a yellow bar along the bottom of the pill, running out
+        ctx.save(); pill(); ctx.clip(); ctx.fillStyle = '#ffd400';
+        ctx.fillRect(lx - tw / 2, ly + 10, tw * Math.max(0, 1 - hand.t / game.limit), 4); ctx.restore();
+      }
+      ctx.fillStyle = '#111'; ctx.fillText(label, lx, ly);
     }
   }
 
@@ -162,7 +202,7 @@
     const n = Math.ceil(dt / (1 / 240));
     for (let i = 0; i < n; i++) step(dt / n);
     draw();
-    const moving = !!held || !['up', 'gone'].includes(hand.phase) || bodies.some(b => Math.abs(b.vx) + Math.abs(b.vy) > 6 || Math.abs(b.w) > .05);
+    const moving = !!held || !(hand.phase === 'up' && !game.limit) || bodies.some(b => Math.abs(b.vx) + Math.abs(b.vy) > 6 || Math.abs(b.w) > .05);
     still = moving ? 0 : still + dt;
     if (still < .6) requestAnimationFrame(tick); else running = false;   // everything at rest: stop
   }
@@ -181,14 +221,12 @@
     const R = cv.getBoundingClientRect(), x = e.clientX - R.left, y = e.clientY - R.top;
     let best = null, bd = 1e9;
     for (const b of bodies) { const d = Math.hypot(b.x - x, b.y - y); if (d < S * .55 && d < bd) { bd = d; best = b; } }
-    if (worn && hand.phase === 'wave' && Math.hypot(hand.x - x, hand.y - y) < HS * .5 && Math.hypot(hand.x - x, hand.y - y) < bd) best = worn;
     return {b:best, x, y};
   }
   let downAt = 0, moved = 0;
   addEventListener('pointerdown', e => {
     if (!started || e.button > 0) return;
     const h = at(e); if (!h.b) return;
-    if (h.b === worn) { worn.x = hand.x; worn.y = hand.y; worn.vx = worn.vy = worn.w = 0; worn.a = 0; worn.flip = 1; bodies.push(worn); worn = null; hand.wave = 0; setPhase('up'); }   // taken off before the hand leaves
     e.preventDefault(); held = h.b; grab = {x:h.x, y:h.y}; downAt = performance.now(); moved = 0;
     document.documentElement.style.cursor = 'grabbing'; wake();
   });
@@ -198,9 +236,8 @@
   });
   const letGo = () => {
     if (!held) return;
-    if (hand.phase === 'up' && Math.hypot(held.x - hand.x, held.y - hand.y) < HS * .6) {   // dropped on the hand: it puts the glove on, waves, and leaves with it
-      bodies.splice(bodies.indexOf(held), 1); worn = held; tried = true; setPhase('wave');
-      held = null; document.documentElement.style.cursor = ''; wake(); return;
+    if ((hand.phase === 'up' || (hand.phase === 'rise' && hand.t > hand.rise * .4)) && Math.hypot(held.x - hand.x, held.y - hand.y) < HS * .6) {
+      wear(held); held = null; document.documentElement.style.cursor = ''; wake(); return;
     }
     if (moved < 6 && performance.now() - downAt < 300) { held.vy = -700 - Math.random() * 300; held.vx = (Math.random() - .5) * 300; }   // a tap: it hops up
     held.w = Math.max(-9, Math.min(9, held.vx / held.r * .35 + (Math.random() - .5) * 4));   // thrown things turn in the air
