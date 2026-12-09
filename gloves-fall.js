@@ -20,7 +20,7 @@
     const im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(G.svg(G.kinds[i % G.kinds.length], G.colour(i))); return im;
   });
 
-  let W = 0, H = 0, DPR = 1, S = 56, bodies = [], running = false, started = false, still = 0, last = 0;
+  let cx = 0, W = 0, H = 0, DPR = 1, S = 56, bodies = [], running = false, started = false, still = 0, last = 0;
   function size(){
     DPR = Math.min(2, devicePixelRatio || 1);
     W = document.documentElement.clientWidth; H = Math.round(innerHeight * 1.3);
@@ -30,12 +30,12 @@
 
   function spawn(){
     // they fall unevenly: different sizes, at different moments, mostly into one spot so they land on each other
-    const cx = W * (.35 + Math.random() * .3), spread = Math.min(W * .3, S * 2.4);
+    cx = W * (.4 + Math.random() * .2); const spread = Math.min(W * .42, S * 7);
     let y = H - innerHeight - S;
     bodies = imgs.map(img => {
       const s = S * (.85 + Math.random() * .3), tilt = (Math.random() - .5) * .9;
       y -= S * (.25 + Math.random() * 1.1);                                   // uneven gaps between them
-      const g = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;  // bunched toward the middle
+      const g = Math.random() + Math.random() - 1;                            // more in the middle, some to the sides
       return {
         img, s, r:s * .36, drag:.9975 + Math.random() * .002,
         x:Math.max(s, Math.min(W - s, cx + g * spread)), y,
@@ -68,6 +68,11 @@
           const jn = -(1 + PAIR_BOUNCE) * rv / 2;
           A.vx -= jn * nx; A.vy -= jn * ny; B.vx += jn * nx; B.vy += jn * ny;
         }
+        // a glove sitting right on top of another doesn't balance there: it tips off to one side, so the pile stays a low mound, never a tower
+        if (k === 0 && Math.abs(nx) < .6) {
+          const up = A.y < B.y ? A : B, lo = up === A ? B : A;
+          up.vx += (up.x < lo.x ? -1 : up.x > lo.x ? 1 : (Math.random() < .5 ? -1 : 1)) * 1400 * dt; up.rest = 0;
+        }
         // fabric grips fabric: most of the sideways sliding between them is cancelled
         const tx = -ny, ty = nx, tv = ((B.vx - A.vx) * tx + (B.vy - A.vy) * ty) * .2;
         A.vx += tv * tx; A.vy += tv * ty; B.vx -= tv * tx; B.vy -= tv * ty;
@@ -84,6 +89,8 @@
       }
     }
     for (const b of bodies) {
+      // the pile never grows higher than about two gloves: one that comes to rest higher slides down the side of it
+      if (b.touch && b.y < H - S * 1.75) { b.vx += (b.x < cx ? -1 : 1) * 1400 * dt; b.rest = 0; }
       // no turning at all: in the air a glove only rocks a little around its own tilt, like a leaf;
       // the moment it touches something its angle freezes
       if (!b.touch && !b.landed) b.a += (b.a0 + Math.sin(clock * 2.6 + b.ph) * .22 - b.a) * Math.min(1, dt * 5);
