@@ -80,13 +80,26 @@ section h2{margin:0 0 4px;font-size:clamp(22px,5vw,30px);line-height:1.15;letter
 /* months */
 .months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:160px;margin:0;padding:0;list-style:none}
 .months li{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}
-.months .col{border-radius:5px 5px 2px 2px;background:var(--bar);min-height:2px;transform-origin:bottom;animation:rise .7s cubic-bezier(.2,.9,.3,1) both}
+.months .col{height:max(4px,calc(var(--v) * 120px));border-radius:5px 5px 2px 2px;background:var(--bar);transform-origin:bottom;animation:rise .7s cubic-bezier(.2,.9,.3,1) both}
+.months .col.zero{height:2px}
+.months .m{display:none}
 .months .col.zero{background:var(--soft)}
 .months li.top .col{background:var(--yellow)}
 .months .n{font-size:11px;color:var(--muted);margin-bottom:4px;font-variant-numeric:tabular-nums}
 .months li.top .n{color:var(--ink);font-weight:600}
 .mlabels{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:6px;font-size:11px;color:var(--muted);text-align:center}
 @keyframes rise{from{transform:scaleY(0)}}
+/* phones: twelve columns don't fit, so the months lie down as rows, like the other charts */
+@media (max-width:600px){
+  .months{display:block;height:auto}
+  .months li{display:grid;grid-template-columns:48px 1fr 32px;align-items:center;gap:12px;height:auto;padding:4px 0;text-align:left}
+  .months li::before{content:"";grid-area:1/2;height:12px;border-radius:6px;background:var(--soft)}   /* the track, as in the other bar charts */
+  .months .m{display:block;grid-area:1/1;font-size:15px}
+  .months .n{grid-area:1/3;margin:0;text-align:right;font-size:14px}
+  .months .col{grid-area:1/2;position:relative;width:max(4px,calc(var(--v) * 100%));height:12px;border-radius:6px;transform-origin:left;animation-name:grow}
+  .months .col.zero{display:none}
+  .mlabels{display:none}
+}
 
 /* cities */
 ol.cities{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
@@ -293,8 +306,8 @@ function render(){
     $('hMonth').textContent = leads.length > 1 ? t('tie', {x:and(leads.map(i => STR[L].monthsN[i]))}) : t('monthH', {m:STR[L].months[lead]});
     $('bMonth').textContent = t('monthBase');
     const short = i => new Date(2026, i, 1).toLocaleDateString(locale(), {month:'short'}).replace('.', '');
-    $('months').innerHTML = m.map((v, i) => `<li class="${v === top ? 'top' : ''}" aria-label="${esc(short(i))}: ${v}"><span class="n">${v || ''}</span>`
-      + `<span class="col${v ? '' : ' zero'}" style="height:${v ? Math.max(4, v / top * 120) : 2}px;animation-delay:${i * 30}ms"></span></li>`).join('');
+    $('months').innerHTML = m.map((v, i) => `<li class="${v === top ? 'top' : ''}" aria-label="${esc(short(i))}: ${v}"><span class="m" aria-hidden="true">${esc(short(i))}</span><span class="n">${v || ''}</span>`
+      + `<span class="col${v ? '' : ' zero'}" style="--v:${v / top};animation-delay:${i * 30}ms"></span></li>`).join('');
     $('mlabels').innerHTML = m.map((_, i) => `<span>${esc(short(i))}</span>`).join('');
   }
 
