@@ -29,30 +29,34 @@
   }
 
   function spawn(){
-    // they fall unevenly: different sizes, at different moments, mostly into one spot so they land on each other
-    cx = W * (.4 + Math.random() * .2); const spread = Math.min(W * .42, S * 7);
-    let y = H - innerHeight - S;
+    // every glove is its own: random spot, random height above the screen (so they arrive at random moments),
+    // its own size, weight, sway rhythm and tilt. More of them over the middle of the page, some off to the sides.
+    cx = W / 2; const spread = Math.min(W * .46, 460), top = H - innerHeight;
     bodies = imgs.map(img => {
-      const s = S * (.85 + Math.random() * .3), tilt = (Math.random() - .5) * .9;
-      y -= S * (.25 + Math.random() * 1.1);                                   // uneven gaps between them
-      const g = Math.random() + Math.random() - 1;                            // more in the middle, some to the sides
+      const s = S * (.85 + Math.random() * .3), tilt = (Math.random() - .5) * .7;
       return {
-        img, s, r:s * .36, drag:.9975 + Math.random() * .002,
-        x:Math.max(s, Math.min(W - s, cx + g * spread)), y,
-        vx:(Math.random() - .5) * 60, vy:Math.random() * 60,
+        img, s, r:s * .36,
+        x:Math.max(s, Math.min(W - s, cx + (Math.random() + Math.random() - 1) * spread)),
+        y:top - s - Math.random() * innerHeight * 1.4,
+        vx:0, vy:Math.random() * 150,
+        vt:330 + Math.random() * 230,                                // light things: each falls at its own steady speed, never like a stone
+        sw:60 + Math.random() * 90, f:2 + Math.random() * 2.4,       // how far and how fast it swings side to side, like a leaf
         a0:tilt, a:tilt, ph:Math.random() * 6.28, rest:0
       };
     });
   }
 
   let clock = 0;
-  const GRAV = 1900, BOUNCE = .28, PAIR_BOUNCE = .1, FRICTION = .8;
+  const GRAV = 1600, BOUNCE = .06, PAIR_BOUNCE = .05, FRICTION = .75;
   function step(dt){
     clock += dt;
+    const wind = Math.sin(clock * .6) * 25 + Math.sin(clock * 1.7 + 1) * 12;   // a soft, changing breeze they all feel
     for (const b of bodies) {
-      b.vy += GRAV * dt;
       b.touch = false;
-      if (b.y < H - b.r - 4) { b.vy *= b.drag; b.vx += Math.sin(clock * 3.2 + b.ph) * 180 * dt; }   // air drag and a little flutter on the way down
+      if (!b.landed) {
+        b.vy += (GRAV - b.vy * GRAV / b.vt) * dt;                                        // air resistance: speeds up to its own steady pace
+        b.vx += (b.sw * Math.sin(b.f * clock + b.ph) + wind - b.vx) * Math.min(1, dt * 4); // swings side to side
+      } else b.vy += GRAV * dt;
       b.x += b.vx * dt; b.y += b.vy * dt;
     }
     for (let k = 0; k < 6; k++) {
@@ -71,7 +75,7 @@
         // a glove sitting right on top of another doesn't balance there: it tips off to one side, so the pile stays a low mound, never a tower
         if (k === 0 && Math.abs(nx) < .6) {
           const up = A.y < B.y ? A : B, lo = up === A ? B : A;
-          up.vx += (up.x < lo.x ? -1 : up.x > lo.x ? 1 : (Math.random() < .5 ? -1 : 1)) * 1400 * dt; up.rest = 0;
+          up.vx += (up.x < lo.x ? -1 : up.x > lo.x ? 1 : (Math.random() < .5 ? -1 : 1)) * 700 * dt; up.rest = 0;
         }
         // fabric grips fabric: most of the sideways sliding between them is cancelled
         const tx = -ny, ty = nx, tv = ((B.vx - A.vx) * tx + (B.vy - A.vy) * ty) * .2;
@@ -90,10 +94,10 @@
     }
     for (const b of bodies) {
       // the pile never grows higher than about two gloves: one that comes to rest higher slides down the side of it
-      if (b.touch && b.y < H - S * 1.75) { b.vx += (b.x < cx ? -1 : 1) * 1400 * dt; b.rest = 0; }
-      // no turning at all: in the air a glove only rocks a little around its own tilt, like a leaf;
+      if (b.touch && b.y < H - S * 1.75) { b.vx += (b.x < cx ? -1 : 1) * 700 * dt; b.rest = 0; }
+      // no turning around: in the air a glove only leans a little with its swing;
       // the moment it touches something its angle freezes
-      if (!b.touch && !b.landed) b.a += (b.a0 + Math.sin(clock * 2.6 + b.ph) * .22 - b.a) * Math.min(1, dt * 5);
+      if (!b.touch && !b.landed) b.a += (b.a0 + b.vx * .0035 - b.a) * Math.min(1, dt * 6);   // it leans the way it drifts, like a leaf
       else b.landed = true;
       // settled gloves go to sleep so the pile stays put
       if (b.touch && Math.abs(b.vx) + Math.abs(b.vy) < 25) { b.rest += dt; if (b.rest > .15) { b.vx = 0; b.vy = Math.min(b.vy, 0); } }
