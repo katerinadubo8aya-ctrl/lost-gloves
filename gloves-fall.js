@@ -33,20 +33,20 @@
     const cx = W * (.35 + Math.random() * .3), spread = Math.min(W * .3, S * 2.4);
     let y = H - innerHeight - S;
     bodies = imgs.map(img => {
-      const s = S * (.85 + Math.random() * .3);
+      const s = S * (.85 + Math.random() * .3), tilt = (Math.random() - .5) * .9;
       y -= S * (.25 + Math.random() * 1.1);                                   // uneven gaps between them
       const g = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;  // bunched toward the middle
       return {
         img, s, r:s * .36, drag:.9975 + Math.random() * .002,
         x:Math.max(s, Math.min(W - s, cx + g * spread)), y,
         vx:(Math.random() - .5) * 60, vy:Math.random() * 60,
-        a:Math.random() * 6.28, w:(Math.random() - .5) * 1.6, ph:Math.random() * 6.28, rest:0
+        a0:tilt, a:tilt, ph:Math.random() * 6.28, rest:0
       };
     });
   }
 
   let clock = 0;
-  const GRAV = 1900, BOUNCE = .28, PAIR_BOUNCE = .1, FRICTION = .8, MAXSPIN = 1.6;
+  const GRAV = 1900, BOUNCE = .28, PAIR_BOUNCE = .1, FRICTION = .8;
   function step(dt){
     clock += dt;
     for (const b of bodies) {
@@ -84,9 +84,10 @@
       }
     }
     for (const b of bodies) {
-      // a slow, lazy turn in the air; once a glove touches something the turning stops (no rolling, no spinning)
-      b.w = Math.max(-MAXSPIN, Math.min(MAXSPIN, b.w)) * (b.touch ? .9 : .999);
-      b.a += b.w * dt;
+      // no turning at all: in the air a glove only rocks a little around its own tilt, like a leaf;
+      // the moment it touches something its angle freezes
+      if (!b.touch && !b.landed) b.a += (b.a0 + Math.sin(clock * 2.6 + b.ph) * .22 - b.a) * Math.min(1, dt * 5);
+      else b.landed = true;
       // settled gloves go to sleep so the pile stays put
       if (b.touch && Math.abs(b.vx) + Math.abs(b.vy) < 25) { b.rest += dt; if (b.rest > .15) { b.vx = 0; b.vy = Math.min(b.vy, 0); } }
       else b.rest = 0;
@@ -107,7 +108,7 @@
     const n = Math.ceil(dt / (1 / 240));
     for (let i = 0; i < n; i++) step(dt / n);
     draw();
-    const moving = bodies.some(b => Math.abs(b.vx) + Math.abs(b.vy) > 8 || Math.abs(b.w) > .05);
+    const moving = bodies.some(b => Math.abs(b.vx) + Math.abs(b.vy) > 8 );
     still = moving ? 0 : still + dt;
     if (still < .6) requestAnimationFrame(tick); else running = false;   // everything at rest: stop
   }
