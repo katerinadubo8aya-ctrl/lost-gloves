@@ -23,7 +23,7 @@
   let held = null, grab = {x:0, y:0}, W = 0, H = 0, DPR = 1, S = 56, bodies = [], running = false, started = false, still = 0, last = 0;
   function size(){
     DPR = Math.min(2, devicePixelRatio || 1);
-    W = document.documentElement.clientWidth; H = Math.round(innerHeight * 1.3);
+    W = document.documentElement.clientWidth; H = Math.round(innerHeight * 1.5);
     S = W >= 900 ? 92 : Math.min(72, Math.max(52, W * .14));   // bigger on desktop
     cv.style.height = H + 'px'; cv.width = W * DPR; cv.height = H * DPR;
   }
@@ -31,9 +31,11 @@
   function spawn(){
     // more gloves than circled the globe, so they make a real pile; more of them land in the middle
     const n = W < 600 ? 26 : 30, half = Math.min(W / 2 - S, W < 900 ? 440 : 600);
+    // they appear right under the header of the last screen of the page: seen at once, both while still scrolling and at the very end
+    const hd = document.querySelector('header'), top = H - innerHeight + Math.max(0, hd ? hd.getBoundingClientRect().bottom : 0);
     bodies = Array.from({length:n}, (_, i) => ({
       img:imgs[i % imgs.length], r:S * .36,
-      x:W / 2 + (Math.random() + Math.random() - 1) * half, y:H - innerHeight - S * (1 + i * .3 + Math.random() * .6),   // just above the screen, one after another
+      x:W / 2 + (Math.random() + Math.random() - 1) * half, y:top + S * .3 - S * (i * .3 + Math.random() * .6),   // one after another
       vx:(Math.random() - .5) * 160, vy:Math.random() * 80,
       a:Math.random() * 6.28, flip:Math.random() < .5 ? -1 : 1, w:(Math.random() - .5) * 8, ph:Math.random() * 6.28
     }));
@@ -73,6 +75,8 @@
           if (b.vy > 0) b.vy = b.vy > 120 ? -b.vy * BOUNCE : 0;
           b.vx *= FRICTION; b.w *= .5;   // they spin only in the air: on the floor the turning stops at once, no rolling
         }
+        // one that comes to rest high on top of the pile slides down its side, so the pile never reaches the links
+        if (k === 0 && b !== held && b.y < H - S * 1.7 && Math.abs(b.vy) < 60) b.vx += (b.x < W / 2 ? -1 : 1) * 900 * dt;
         if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * .4; }
         if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * .4; }
       }
@@ -137,7 +141,7 @@
   addEventListener('touchstart', e => { if (started && at(e.touches[0]).b) e.preventDefault(); }, {passive:false});
   addEventListener('touchmove', e => { if (held) e.preventDefault(); }, {passive:false});
 
-  // start when the very bottom of the page comes into view, so the landing is always seen
-  new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); drop(); } }).observe(box);
+  // start just before the very bottom of the page comes into view
+  new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); drop(); } }, {rootMargin:'0px 0px 40% 0px'}).observe(box);   // a little before the very end, so there is no wait
   addEventListener('resize', () => { if (!started) return; const oldW = W; size(); bodies.forEach(b => b.x = Math.min(W - b.r, b.x * W / oldW)); wake(); });
 })();
