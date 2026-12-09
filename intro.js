@@ -56,8 +56,6 @@ function size(){ DPR = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H
 // the last one stays, then the globe flies in until its land becomes the page
 const WIN = [[.04,.24],[.21,.41],[.38,.64],[.61,.86]];
 const NUM = 2, LAST = WIN.length - 1;
-// the word agrees with the number as it counts up: 1 перчатку, 2 перчатки, 5 перчаток
-const noun = n => S.loc === 'ru' ? (n % 10 === 1 && n % 100 !== 11 ? 'перчатку.' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'перчатки.' : 'перчаток.') : (n === 1 ? 'glove.' : 'gloves.');
 function phrasesAt(){
   phrases.forEach((el, i) => {
     const [a, b] = WIN[i], t = clamp((p - a) / (b - a)), lastOne = i === phrases.length - 1;
@@ -70,8 +68,8 @@ function phrasesAt(){
     el.style.opacity = o;
   });
   const num = sec.querySelector('.num');
-  if (num) { const a = WIN[NUM][0], t = clamp((p - a) / ((WIN[NUM][1] - a) * .5)), n = Math.max(1, Math.round(N * outQ(t)));
-    num.textContent = n.toLocaleString(S.loc); sec.querySelector('.noun').textContent = noun(n); }
+  if (num) { const a = WIN[NUM][0], t = clamp((p - a) / ((WIN[NUM][1] - a) * .5)), n = Math.max(100, Math.round(N * outQ(t) / 100) * 100);   // counts in hundreds, so «перчаток» always fits
+    num.textContent = n.toLocaleString(S.loc); }
   const out = clamp((p - .86) / .14);
   note.style.opacity = clamp((p - WIN[NUM][0] - .05) / .05) * (1 - clamp(out / .3));
   hint.style.opacity = 1 - clamp(p / .04);
