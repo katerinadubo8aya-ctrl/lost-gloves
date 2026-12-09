@@ -23,8 +23,10 @@
     const im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(G.svg(G.kinds[i % G.kinds.length], G.colour(i))); return im;
   });
   // the same glove, worn, as a thumbs-up: a fist with the thumb up, in the glove's own colour
-  const THUMB = RR(14, 4, 13, 26, 6.5) + RR(14, 20, 36, 27, 11) + RR(19, 44, 26, 16, 3);
-  const THUMB_DET = 'M27 28.5h21M27 35.5h21M27 42h18M25 50v8M32 50v8M39 50v8';
+  // seen from the side: the thumb tilted up and out, the four fingers curled into the palm, stacked one above another
+  const THUMB = RR(16, 2, 13, 28, 6.5, 'rotate(-20 22 30)') + RR(12, 22, 22, 29, 8)
+    + [[23, 28], [31, 27], [39, 25], [47, 20]].map(([y, w]) => RR(22, y, w, 8, 4)).join('') + RR(13, 49, 22, 13, 3);
+  const THUMB_DET = 'M27 31h22M27 39h20M27 47h15M18 52v7M24 52v7M30 52v7';
   // (built for each glove colour up front, so the thumbs-up is ready the moment it is needed)
   const thumbs = {};
   const thumbImg = c => thumbs[c] || (thumbs[c] = Object.assign(new Image(), {src:'data:image/svg+xml,' + encodeURIComponent(
@@ -190,7 +192,7 @@
       // the hand (and the glove it wears), turning from the wrist; once gloved, a thumbs-up
       const px = hand.x, py = hand.y + HS * .4, up = worn && thumbUp(), th = up && thumbImg(G.colour(worn.k));
       ctx.save(); ctx.translate(px, py); ctx.rotate(handAngle()); const sc = popScale(); ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
-      if (th && th.complete) ctx.drawImage(th, -HS * .53, -HS * .53, HS * 1.06, HS * 1.06);
+      if (th && th.complete) ctx.drawImage(th, -HS * .45, -HS * .53, HS * 1.06, HS * 1.06);   // nudged right: its cuff sits on the sleeve
       else {
         ctx.drawImage(who.img, -HS / 2, -HS / 2, HS, HS);
         if (worn && worn.img.complete) ctx.drawImage(worn.img, -HS * .53, -HS * .53, HS * 1.06, HS * 1.06);
