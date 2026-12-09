@@ -88,6 +88,7 @@ footer p > a:only-child{display:inline-flex;align-items:center;min-height:44px}
 .intro .say{position:absolute;left:50%;top:36%;margin:0;opacity:0;white-space:nowrap;text-align:center;font-size:clamp(52px,12vw,176px);line-height:.95;letter-spacing:-.045em;font-weight:600;will-change:transform,opacity;pointer-events:none}
 .intro .say .num{font-weight:800;font-variant-numeric:tabular-nums;color:var(--yellow)}   /* the one highlight: bold yellow figures */
 html[lang=en] .intro .say .noun{display:inline-block;margin-top:.14em}   /* English commas hang below the yellow block and crowd «gloves» */
+.intro .say .hang{margin-right:-.27em}   /* the full stop hangs outside, so the letters themselves are centred */
 .intro .say sup{font-size:.4em;vertical-align:top;position:relative;top:.15em;margin-left:.04em;color:var(--yellow)}
 .intro .note{position:absolute;left:20px;top:22px;max-width:min(440px,calc(100% - 170px));margin:0;font-size:13px;line-height:1.45;color:#c4c4bf;opacity:0}   /* lighter than muted: small text on near-black needs more contrast */
 .intro .hint{position:absolute;left:50%;top:calc(36% + 90px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
@@ -234,7 +235,7 @@ if ('IntersectionObserver' in window) {
 </script>
 <script src="lib/d3-array.min.js" defer></script>
 <script src="lib/d3-geo.min.js" defer></script>
-<script src="intro.js?v=9" defer></script>
+<script src="intro.js?v=10" defer></script>
 <script src="logo-glove.js?v=3" defer></script>
 </body>
 </html>

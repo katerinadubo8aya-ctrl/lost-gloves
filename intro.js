@@ -6,9 +6,9 @@ const cv = sec.querySelector('canvas'), ctx = cv.getContext('2d');
 const phrases = [...sec.querySelectorAll('.say')], note = sec.querySelector('.note'), hint = sec.querySelector('.hint'), veil = sec.querySelector('.veil'), skip = sec.querySelector('.skip');
 const N = 1274900;
 const STR = {
-  ru:{say:['Каждый день','люди теряют','<b class="num">0</b><sup>*</sup><br><span class="noun">перчаток</span>','Это надо<br>остановить.'],
+  ru:{say:['Каждый день','люди теряют','<b class="num">0</b><sup>*</sup><br><span class="noun">перчаток</span>','Это надо<br>остановить<span class="hang">.</span>'],
       note:'* Число выдумано для драматизма. Сколько перчаток теряют на самом деле, никто не считал. Но много.', hint:'Листайте', skip:'Пропустить', loc:'ru'},
-  en:{say:['Every day','people lose','<b class="num">0</b><sup>*</sup><br><span class="noun">gloves</span>','This has<br>to stop.'],
+  en:{say:['Every day','people lose','<b class="num">0</b><sup>*</sup><br><span class="noun">gloves</span>','This has<br>to stop<span class="hang">.</span>'],
       note:'* We made this number up for dramatic effect. Nobody has actually counted. But it’s a lot.', hint:'Scroll', skip:'Skip', loc:'en'}
 };
 let S = STR.en;
