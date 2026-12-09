@@ -228,10 +228,16 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 .more .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .more .sw .chip{width:44px;padding:0;border-radius:50%;background:var(--c);border-color:var(--line)}
 .more .sw .chip[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
-/* Skip and Save stay in sight at the bottom of the card while the options scroll behind them */
-.more{background:var(--solid)}
-.more .row{position:sticky;bottom:-16px;z-index:1;margin:16px -16px -16px;padding:8px 16px 16px;background:var(--solid)}
-.more .row::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:24px;background:linear-gradient(transparent,var(--solid));pointer-events:none}
+/* the title and Skip/Save stay put; only the options between them scroll, with a scroll bar that is always visible
+   (phones hide the normal one until you're already scrolling) */
+.more{display:flex;flex-direction:column;overflow:hidden;background:var(--solid)}
+.more .mbody{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -16px;padding:0 22px 12px 16px;scrollbar-width:none}
+.more .mbody::-webkit-scrollbar{display:none}
+.more .row{flex:none;position:relative;margin-top:4px}
+.more .row::before{content:"";position:absolute;left:-16px;right:-16px;bottom:100%;height:24px;background:linear-gradient(transparent,var(--solid));pointer-events:none}
+.more .mbar{position:absolute;right:6px;width:4px;border-radius:2px;background:var(--line);pointer-events:none}
+.more .mbar[hidden]{display:none}
+.more .mbar i{display:block;width:100%;border-radius:2px;background:var(--muted)}
 .more #moreCap{margin:14px 0 12px}
 .edet{margin-top:2px}
 .edet summary{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;cursor:pointer;list-style:none;font-size:var(--fs-body);font-weight:600}
@@ -366,11 +372,14 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 <div class="card more" id="more" hidden role="dialog" aria-labelledby="moreTitle">
   <h2 id="moreTitle" data-t="moreTitle"></h2>
   <p class="sub" data-t="moreSub"></p>
+  <div class="mbody" id="moreBody">
   <div class="grp" role="group" aria-labelledby="gFound"><span class="lbl" id="gFound" data-t="gFound"></span><div class="chips" id="cFound"></div></div>
   <div class="grp" role="group" aria-labelledby="gHand"><span class="lbl" id="gHand" data-t="gHand"></span><div class="chips" id="cHand"></div></div>
   <div class="grp" role="group" aria-labelledby="gType"><span class="lbl" id="gType" data-t="gType"></span><div class="chips" id="cType"></div></div>
   <div class="grp" role="group" aria-labelledby="gColour"><span class="lbl" id="gColour" data-t="gColour"></span><div class="chips sw" id="cColour"></div></div>
   <input id="moreCap" maxlength="140" data-t-ph="capPh" data-t-aria="capPh">
+  </div>
+  <div class="mbar" id="moreBar" aria-hidden="true" hidden><i></i></div>
   <div class="row"><button class="btn" id="moreSkip" data-t="skip"></button><button class="btn primary" id="moreSave" data-t="saveDetails"></button></div>
 </div>
 <div class="toast" id="toast" hidden></div>
@@ -1273,10 +1282,19 @@ function openMore(p, justSent){
   $('moreTitle').textContent = t(justSent ? 'moreTitle' : 'changeDetails');
   chips('cFound', 'found_on', FOUND, 'f_'); chips('cHand', 'hand', HANDS, 'h_'); chips('cType', 'glove_type', KINDS, 'k_'); chips('cColour', 'colour', Object.keys(COLOURS), 'c_');
   $('moreCap').value = p.caption || '';
-  $('more').hidden = false; $('more').scrollTop = 0;
+  $('more').hidden = false; $('moreBody').scrollTop = 0; requestAnimationFrame(moreBar);
   focusAt = [p.lng, p.lat]; frame();
   $('more').querySelector('.chip').focus({preventScroll:true});
 }
+// the always-visible scroll bar beside the options: its thumb shows how much there is and where you are
+function moreBar(){
+  const b = $('moreBody'), bar = $('moreBar'), h = b.clientHeight, all = b.scrollHeight;
+  bar.hidden = all <= h + 1; if (bar.hidden) return;
+  const th = Math.max(28, h * h / all);
+  bar.style.top = b.offsetTop + 'px'; bar.style.height = h + 'px';
+  bar.firstChild.style.height = th + 'px'; bar.firstChild.style.transform = `translateY(${(h - th) * b.scrollTop / (all - h)}px)`;
+}
+$('moreBody').addEventListener('scroll', moreBar, {passive:true}); addEventListener('resize', () => { if (!$('more').hidden) moreBar(); });
 function closeMore(){ $('more').hidden = true; const p = moreFor; moreFor = null; selected = null; if (p) openView(p); }
 $('moreSkip').onclick = () => { const fresh = moreFresh; closeMore(); if (fresh) toast(t('sentThanks')); };
 $('moreSave').onclick = async () => {
