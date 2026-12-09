@@ -25,14 +25,14 @@
    Day = pale paper, black pins. Night = near-black, white pins. Yellow only for the active pin. */
 :root{
   --yellow:#ffd400;
-  --bg:#f1f1ee; --ink:#111; --muted:#77776f; --panel:rgba(255,255,255,.92); --line:rgba(0,0,0,.12);
+  --bg:#f1f1ee; --ink:#111; --muted:#77776f; --panel:rgba(255,255,255,.92); --solid:#fff; --line:rgba(0,0,0,.12);
   /* type scale: title, body (text and controls), small (secondary), micro (map labels, tags) */
   --fs-title:18px; --fs-body:15px; --fs-small:13px; --fs-micro:11px;
   --pin:#111; --ring:rgba(0,0,0,.35);
   --soft:rgba(0,0,0,.06); --soft2:rgba(0,0,0,.1);   /* hover fill for secondary (outlined) buttons */
 }
 html[data-mode=night]{
-  --bg:#0a0a0a; --ink:#f2f2f2; --muted:#8a8a8a; --panel:rgba(18,18,18,.9); --line:rgba(255,255,255,.14);
+  --bg:#0a0a0a; --ink:#f2f2f2; --muted:#8a8a8a; --panel:rgba(18,18,18,.9); --solid:#121212; --line:rgba(255,255,255,.14);
   --pin:#fff; --ring:rgba(255,255,255,.55);
   --soft:rgba(255,255,255,.08); --soft2:rgba(255,255,255,.14);
 }
@@ -228,6 +228,10 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 .more .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .more .sw .chip{width:44px;padding:0;border-radius:50%;background:var(--c);border-color:var(--line)}
 .more .sw .chip[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+/* Skip and Save stay in sight at the bottom of the card while the options scroll behind them */
+.more{background:var(--solid)}
+.more .row{position:sticky;bottom:-16px;z-index:1;margin:16px -16px -16px;padding:8px 16px 16px;background:var(--solid)}
+.more .row::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:24px;background:linear-gradient(transparent,var(--solid));pointer-events:none}
 .more #moreCap{margin:14px 0 12px}
 .edet{margin-top:2px}
 .edet summary{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;cursor:pointer;list-style:none;font-size:var(--fs-body);font-weight:600}
