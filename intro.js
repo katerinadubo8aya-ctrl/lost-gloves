@@ -188,6 +188,7 @@ function loop(now){
 }
 new IntersectionObserver(es => { live = es[0].isIntersecting; prevT = 0; }).observe(sec);
 addEventListener('resize', () => { size(); draw(); });
+if (window.ResizeObserver) new ResizeObserver(() => { size(); draw(); }).observe(cv);   // phones: the screen grows when the browser bar hides; the scene follows it
 skip.onclick = () => scrollTo({top:sec.offsetTop + sec.offsetHeight, behavior:reduce ? 'auto' : 'smooth'});
 size(); window.introLang(document.documentElement.lang); requestAnimationFrame(loop);
 })();

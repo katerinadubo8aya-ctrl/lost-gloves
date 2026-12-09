@@ -83,7 +83,7 @@ footer p > a:only-child{display:inline-flex;align-items:center;min-height:44px}
 
 /* intro: the map's world as a globe and one dramatic (made-up) number, played by scrolling, then the page */
 .intro{position:relative;height:700vh;background:#050505;color:#f2f2f2;--muted:#8a8a8a}   /* space is dark in day and night */
-.intro .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.intro .stage{position:sticky;top:0;height:100vh;height:100dvh;overflow:hidden}
 .intro canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .intro .say{position:absolute;left:50%;top:36%;margin:0;opacity:0;white-space:nowrap;text-align:center;font-size:clamp(52px,12vw,176px);line-height:.95;letter-spacing:-.045em;font-weight:600;will-change:transform,opacity;pointer-events:none}
 .intro .say .num{font-weight:800;font-variant-numeric:tabular-nums;color:var(--yellow)}   /* the one highlight: bold yellow figures */
@@ -236,7 +236,7 @@ if ('IntersectionObserver' in window) {
 </script>
 <script src="lib/d3-array.min.js" defer></script>
 <script src="lib/d3-geo.min.js" defer></script>
-<script src="intro.js?v=12" defer></script>
+<script src="intro.js?v=13" defer></script>
 <script src="gloves-fall.js?v=15" defer></script>
 <script src="logo-glove.js?v=3" defer></script>
 </body>
