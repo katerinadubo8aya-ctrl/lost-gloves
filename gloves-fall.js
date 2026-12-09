@@ -18,12 +18,22 @@
   box.appendChild(cv); document.body.appendChild(box);
   const ctx = cv.getContext('2d');
 
+  const RR = (x, y, w, h, r, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"${t ? ` transform="${t}"` : ''}/>`;
   const imgs = Array.from({length:G.count}, (_, i) => {
     const im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(G.svg(G.kinds[i % G.kinds.length], G.colour(i))); return im;
   });
+  // the same glove, worn, as a thumbs-up: a fist with the thumb up, in the glove's own colour
+  const THUMB = RR(14, 4, 13, 26, 6.5) + RR(14, 20, 36, 27, 11) + RR(19, 44, 26, 16, 3);
+  const THUMB_DET = 'M27 28.5h21M27 35.5h21M27 42h18M25 50v8M32 50v8M39 50v8';
+  // (built for each glove colour up front, so the thumbs-up is ready the moment it is needed)
+  const thumbs = {};
+  const thumbImg = c => thumbs[c] || (thumbs[c] = Object.assign(new Image(), {src:'data:image/svg+xml,' + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 76 76" width="152" height="152">`
+    + `<g fill="#111" transform="translate(3 3)">${THUMB}</g><g fill="#111" stroke="#111" stroke-width="6" stroke-linejoin="round">${THUMB}</g>`
+    + `<g fill="${c}">${THUMB}</g><g fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"><path d="${THUMB_DET}"/></g></svg>`)}));
+  for (let i = 0; i < G.count; i++) thumbImg(G.colour(i));
 
   // a bare hand in a coat sleeve rises out of the floor and waits: drop a glove on it and it puts the glove on
-  const RR = (x, y, w, h, r, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"${t ? ` transform="${t}"` : ''}/>`;
   const HAND = RR(16.5, 10, 6, 24, 3) + RR(23.5, 7, 6, 26, 3) + RR(30.5, 8, 6, 25, 3) + RR(37.5, 12, 5.5, 21, 2.75)
     + RR(7, 27, 6, 15, 3, 'rotate(-35 10 34)') + RR(16, 27, 27, 22, 9) + RR(20, 44, 19, 18, 4);
   // a new person each time: their own skin and their own coat
@@ -36,13 +46,13 @@
              miss:b => RU ? `Мимо! Рекорд: ${b}` : `Missed! Best: ${b}`};
   // a little game: hands come up one after another at different spots; each glove you give makes the next one quicker
   // and less patient; miss one and it all starts again, slow. The first hand of a round waits for as long as it takes.
-  // wait → rise → up (waits for a glove) → wave (wearing it) → down (leaves with it) → gap → the next person rises
+  // wait → rise → up (waits for a glove) → cheer (puts it on, thumbs up) → down (leaves with it) → gap → the next person rises
   //                       up → miss (time's up: shakes its head) → down (empty) → gap → …
   const HAND_AT = 1.8;
-  let hand = {x:0, y:1e6, ty:0, wave:0, phase:'wait', t:0, who:0, rise:reduce ? .01 : .9, waveFor:1, down:.6, gap:.6}, HS = 70, worn = null;
+  let hand = {x:0, y:1e6, ty:0, phase:'wait', t:0, who:0, rise:reduce ? .01 : .9, cheerFor:1, down:.6, gap:.6}, HS = 70, worn = null;
   const game = {streak:0, best:+(localStorage.getItem('lg-glove-best') || 0), limit:0, msg:''};
   const pace = () => Math.pow(.87, game.streak);
-  const dur = {rise:() => reduce ? .01 : Math.max(.22, .9 * pace()), wave:() => reduce ? .01 : Math.max(.35, 1.1 * pace()),
+  const dur = {rise:() => reduce ? .01 : Math.max(.22, .9 * pace()), cheer:() => reduce ? .01 : Math.max(.7, 1.2 * pace()),
                down:() => reduce ? .01 : Math.max(.22, .6 * pace()), gap:() => reduce ? .01 : Math.max(.1, .6 * pace()),
                wait:() => Math.max(1.1, 4.5 * pace())};
   const setPhase = ph => { hand.phase = ph; hand.t = 0; };
@@ -69,7 +79,7 @@
     // they appear right under the header of the last screen of the page: seen at once, both while still scrolling and at the very end
     const hd = document.querySelector('header'), top = H - innerHeight + Math.max(0, hd ? hd.getBoundingClientRect().bottom : 0);
     bodies = Array.from({length:n}, (_, i) => ({
-      img:imgs[i % imgs.length], r:S * .36,
+      img:imgs[i % imgs.length], k:i % imgs.length, r:S * .36,
       x:W / 2 + (Math.random() + Math.random() - 1) * half, y:top + S * .3 - S * (i * .3 + Math.random() * .6),   // one after another
       vx:(Math.random() - .5) * 160, vy:Math.random() * 80,
       a:Math.random() * 6.28, flip:Math.random() < .5 ? -1 : 1, w:(Math.random() - .5) * 8, ph:Math.random() * 6.28
@@ -85,12 +95,12 @@
       if (b.y < H - b.r - 4) { b.vy *= .9985; b.vx += Math.sin(clock * 3.2 + b.ph) * 260 * dt; }   // light things: air drag and a little flutter on the way down
       b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
     }
-    // the hand: hidden under the floor, then it rises with a little overshoot; a wave when it gets a glove
+    // the hand: hidden under the floor, then it rises with a little overshoot; a thumbs-up when it gets a glove
     const low = H + HS * 1.2, ph = hand.phase; hand.t += dt;
     if (ph === 'wait') { hand.y = low; if (clock >= HAND_AT) setPhase('rise'); }
     else if (ph === 'rise') { const t = Math.min(1, hand.t / hand.rise); hand.y = low + (hand.ty - low) * backOut(t); if (t === 1) setPhase('up'); }
     else if (ph === 'up') { hand.y = hand.ty; if (game.limit && hand.t > game.limit) miss(); }
-    else if (ph === 'wave') { hand.y = hand.ty; hand.wave = Math.max(0, hand.waveFor - hand.t); if (!hand.wave) setPhase('down'); }
+    else if (ph === 'cheer') { hand.y = hand.ty; if (hand.t >= hand.cheerFor) setPhase('down'); }
     else if (ph === 'miss') { hand.y = hand.ty; if (hand.t > .6) setPhase('down'); }
     else if (ph === 'down') { const t = Math.min(1, hand.t / hand.down); hand.y = hand.ty + (low - hand.ty) * t * t;
       if (t === 1) { worn = null; hand.who++; newSpot(); setPhase('gap'); } }   // off it goes, glove and all (or none)
@@ -146,17 +156,22 @@
   }
 
   const handAngle = () => hand.phase === 'miss' ? Math.sin(hand.t * 34) * .12 * (1 - hand.t / .6)   // shakes its head: no glove
-    : hand.wave > 0 ? Math.sin(hand.wave * 13) * .2 * Math.min(1, hand.wave / .35) : 0;
+    : 0;
+  // after the glove goes on: a beat with the open gloved hand, then it pops into a thumbs-up
+  const ON = .16, thumbUp = () => hand.phase === 'down' || (hand.phase === 'cheer' && (reduce || hand.t > ON));
+  const popScale = () => { if (hand.phase !== 'cheer' || reduce) return 1; const t = Math.min(1, Math.max(0, (hand.t - ON) / .28));
+    return t <= 0 ? 1 : 1 + .22 * Math.sin(t * Math.PI) * (1 - t * .4); };
   function miss(){
     game.msg = T.miss(game.best); game.streak = 0; setPhase('miss');
     hand.down = dur.down(); hand.gap = .9;
   }
-  function wear(b){   // dropped on the hand: it puts the glove on, waves, and leaves with it; a new glove falls to replace it
+  function wear(b){   // dropped on the hand: it puts the glove on, gives a thumbs-up, and leaves with it; a new glove falls to replace it
     bodies.splice(bodies.indexOf(b), 1); worn = b;
     game.streak++; game.msg = '';
     if (game.streak > game.best) { game.best = game.streak; try { localStorage.setItem('lg-glove-best', game.best); } catch (e) {} }
-    hand.waveFor = dur.wave(); hand.down = dur.down(); hand.gap = dur.gap(); setPhase('wave');
-    bodies.push({img:imgs[Math.random() * imgs.length | 0], r:S * .36, x:S + Math.random() * (W - 2 * S), y:H - innerHeight - S,
+    hand.cheerFor = dur.cheer(); hand.down = dur.down(); hand.gap = dur.gap(); setPhase('cheer');
+    const k = Math.random() * imgs.length | 0;
+    bodies.push({img:imgs[k], k, r:S * .36, x:S + Math.random() * (W - 2 * S), y:H - innerHeight - S,
       vx:(Math.random() - .5) * 160, vy:0, a:Math.random() * 6.28, flip:Math.random() < .5 ? -1 : 1, w:(Math.random() - .5) * 8, ph:Math.random() * 6.28});
   }
   function drawGlove(b){
@@ -172,11 +187,14 @@
       // the sleeve, straight down out of the floor
       const sw = HS * .5, top = hand.y + HS * .3;
       ctx.fillStyle = who.coat; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(hand.x - sw / 2, top, sw, H - top + 20, [8, 8, 0, 0]) : ctx.rect(hand.x - sw / 2, top, sw, H - top + 20); ctx.fill();
-      // the hand (and the glove it wears), waving from the wrist
-      const px = hand.x, py = hand.y + HS * .4;
-      ctx.save(); ctx.translate(px, py); ctx.rotate(handAngle()); ctx.translate(0, -HS * .4 - HS * .08);
-      ctx.drawImage(who.img, -HS / 2, -HS / 2, HS, HS);
-      if (worn && worn.img.complete) ctx.drawImage(worn.img, -HS * .53, -HS * .53, HS * 1.06, HS * 1.06);
+      // the hand (and the glove it wears), turning from the wrist; once gloved, a thumbs-up
+      const px = hand.x, py = hand.y + HS * .4, up = worn && thumbUp(), th = up && thumbImg(G.colour(worn.k));
+      ctx.save(); ctx.translate(px, py); ctx.rotate(handAngle()); const sc = popScale(); ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
+      if (th && th.complete) ctx.drawImage(th, -HS * .53, -HS * .53, HS * 1.06, HS * 1.06);
+      else {
+        ctx.drawImage(who.img, -HS / 2, -HS / 2, HS, HS);
+        if (worn && worn.img.complete) ctx.drawImage(worn.img, -HS * .53, -HS * .53, HS * 1.06, HS * 1.06);
+      }
       ctx.restore();
     }
     if (held) drawGlove(held);   // the one in your hand is drawn on top
