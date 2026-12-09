@@ -38,6 +38,7 @@ const spots = [];
 { let k = 0, lat = TOP;
   for (const cols of ROWS) { for (let i = 0; i < cols; i++, k++) if (BITS[k >> 3] >> (k & 7) & 1 && lat < 70) spots.push(toV(-180 + (i + .5) * 360 / cols, lat)); lat -= STEP; }
 }
+const stars = Array.from({length:240}, () => [Math.random(), Math.random(), Math.random() * .8 + .6, Math.random()]);
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const pick = () => spots[rnd() * spots.length | 0];
 const pins = Array.from({length:46}, pick);
@@ -85,14 +86,26 @@ function draw(now = performance.now()){
   if (!reduce) spin += dt * .05;
   const out = phrasesAt(), P = pal(), c = ctx;
   c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, W, H);
-  const R0 = Math.min(W, H) * (W > H ? .4 : .46);
-  const R = R0 * (1 + p * .15) * (1 + 9 * Math.pow(out, 2.4));
-  const cx = W / 2, cy = H / 2 + R0 * .06 + out * R0 * .6;
+  // space: small grey stars, the map's dots at night, drifting a little with the scroll
+  c.fillStyle = '#fff';
+  for (const [x, y, r, tw] of stars) {
+    c.globalAlpha = (.15 + .35 * tw) * (reduce ? 1 : .75 + .25 * Math.sin(now / 1100 + tw * 50));
+    c.beginPath(); c.arc(((x * W - p * 40 * r) % W + W) % W, y * H * .8, r * .6, 0, 7); c.fill();
+  }
+  c.globalAlpha = 1;
+  // earthrise: a big globe low in the frame, the words in the sky above it;
+  // at the end it rises and fills the screen, and its land becomes the page
+  const R0 = Math.max(W * .62, H * .78);
+  const e = ease(out), R = R0 * (1 + p * .06) * (1 + 9 * Math.pow(out, 2.2));
+  const cx = W / 2, cy = (R0 + H * (W > H ? .72 : .62)) * (1 - e) + (H / 2 + R * .3) * e;   // the horizon sits below the words
+  // a thin glow of atmosphere on the rim
+  const g = c.createRadialGradient(cx, cy, R * .985, cx, cy, R * 1.06);
+  g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R * 1.06, 0, 7); c.fill();
   // the globe: water disc with a soft lift off the page
-  c.save(); c.shadowColor = 'rgba(0,0,0,.12)'; c.shadowBlur = 60; c.shadowOffsetY = 18;
-  c.fillStyle = P.water; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill(); c.restore();
+  c.fillStyle = P.water; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill();
   // turn: slow spin plus a turn with the scroll; starts on Europe and Africa, ends on Russia
-  const lon = -.15 + spin + p * 1.9, tilt = .42;
+  const lon = -.6 + spin + p * 1.2, tilt = .2;
   const cl = Math.cos(lon), sl = Math.sin(lon), ct = Math.cos(tilt), st = Math.sin(tilt);
   const proj = ([x, y, z]) => { const x1 = x * cl - z * sl, z1 = x * sl + z * cl; return [x1, y * ct - z1 * st, y * st + z1 * ct]; };
   // land: cut properly at the horizon (d3-geo), so nothing from the far side shows on the rim
