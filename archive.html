@@ -99,6 +99,8 @@ button{-webkit-tap-highlight-color:transparent;cursor:pointer}
 .sheet{position:fixed;z-index:11;left:50%;top:64px;transform:translateX(-50%);width:min(520px,calc(100% - 20px));max-height:calc(100dvh - 80px);overflow:auto;padding:16px;border-radius:20px}
 .sheet h2{margin:0 0 4px;font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+/* the browser draws its own clear button in search fields; ours is enough */
+input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
 /* active filters as small chips under the bar; × removes one */
 .on{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .on button{display:inline-flex;align-items:center;gap:8px;height:54px;padding:0 14px 0 20px;border-radius:27px;font-size:15px;font-weight:500;color:var(--ink);white-space:nowrap}
