@@ -112,6 +112,10 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 body:has(#sheet:not([hidden])) .on{display:none}
 .chip{height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:var(--panel);font-size:15px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip .n{margin-left:8px;font-size:13px;color:var(--muted)}
+.chip[aria-pressed=true] .n{color:inherit;opacity:.6}
+.chip.zero:not([aria-pressed=true]){color:var(--muted);opacity:.55}   /* no gloves like this yet: still there, just quieter */
+.sw .chip.zero:not([aria-pressed=true]){opacity:1;background-clip:padding-box;box-shadow:inset 0 0 0 13px var(--panel)}   /* colours keep their true shade: a small dot in an empty ring */
 .sw .chip{width:44px;height:44px;flex:none;padding:0;border-radius:50%;background:var(--c)}
 .sw .chip[aria-pressed=true]{background:var(--c);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
 .sheet .row{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
@@ -340,15 +344,16 @@ async function load(){
 function renderChips(){
   $('when').innerHTML = Object.keys(WHEN).map(k => `<button type="button" class="chip" data-when="${k}" aria-pressed="${k === when}">${t(k)}</button>`).join('');
   $('when').querySelectorAll('button').forEach(b => b.onclick = () => { when = b.dataset.when; renderChips(); render(); });
-  // "looks like": a row per detail, showing only values some gloves actually have
+  // "looks like": a row per detail with every value, each with how many gloves it would show (given the other filters);
+  // values no glove has yet stay visible but lighter
   const rows = [['hand', ['left','right'], v => t(v)], ['glove_type', KINDS, v => t('k_' + v)], ['colour', Object.keys(COLOURS), v => t('c_' + v)]];
-  $('looks').innerHTML = rows.map(([k, values, label]) => {
-    const have = values.filter(v => all.some(g => g[k] === v));
-    if (!have.length) return '';
-    return `<h2>${esc(t('f_' + k))}</h2><div class="chips${k === 'colour' ? ' sw' : ''}" role="group" aria-label="${esc(t('f_' + k))}">` + have.map(v =>
-      `<button type="button" class="chip" data-k="${k}" data-v="${v}" aria-pressed="${looks[k] === v}"` +
-      (k === 'colour' ? ` style="--c:${COLOURS[v]}" aria-label="${esc(label(v))}" title="${esc(label(v))}"></button>` : `>${esc(label(v))}</button>`)).join('') + '</div>';
-  }).join('');
+  const since = WHEN[when] ? Date.now() - WHEN[when] * 864e5 : 0;
+  const count = (k, v) => all.filter(g => (!since || new Date(g.discovery_date + 'T23:59:59') >= since)
+    && Object.entries(looks).every(([kk, vv]) => kk === k ? g[k] === v : !vv || g[kk] === vv)).length;
+  $('looks').innerHTML = rows.map(([k, values, label]) => `<h2>${esc(t('f_' + k))}</h2><div class="chips${k === 'colour' ? ' sw' : ''}" role="group" aria-label="${esc(t('f_' + k))}">`
+    + values.map(v => { const n = count(k, v), name = esc(`${label(v)} · ${n}`);
+      return `<button type="button" class="chip${n ? '' : ' zero'}" data-k="${k}" data-v="${v}" aria-pressed="${looks[k] === v}"` +
+        (k === 'colour' ? ` style="--c:${COLOURS[v]}" aria-label="${name}" title="${name}"></button>` : `>${esc(label(v))}<span class="n">${n}</span></button>`); }).join('') + '</div>').join('');
   $('looks').querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; looks[k] = looks[k] === b.dataset.v ? null : b.dataset.v; renderChips(); render(); });
   const n = (when !== 'any') + Object.values(looks).filter(Boolean).length;
   $('nOn').hidden = !n; $('nOn').textContent = n;
