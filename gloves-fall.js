@@ -15,7 +15,7 @@
   box.style.cssText = 'position:relative;height:1px;margin-top:-1px;pointer-events:none';   // 1px so it can be watched
   const cv = document.createElement('canvas');
   cv.style.cssText = 'position:absolute;left:0;bottom:0;width:100%;pointer-events:none';
-  box.appendChild(cv); document.body.appendChild(box);
+  box.appendChild(cv); document.body.insertBefore(box, document.getElementById('osm'));   // the floor is just above the map credit, if there is one
   const ctx = cv.getContext('2d');
 
   const RR = (x, y, w, h, r, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"${t ? ` transform="${t}"` : ''}/>`;

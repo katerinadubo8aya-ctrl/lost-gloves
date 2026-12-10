@@ -76,9 +76,13 @@ ol.mini{margin:0 0 10px;padding-left:20px}ol.mini li{margin:4px 0}
 .cta{display:flex;flex-wrap:wrap;gap:10px;margin:56px 0 0}
 .btn{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 22px;border:1px solid var(--line);border-radius:24px;text-decoration:none;font-weight:500;white-space:nowrap}
 .btn.primary{background:var(--yellow);color:#111;border-color:transparent;font-weight:600}
-footer{margin:64px 0 0;padding-bottom:calc(240px + env(safe-area-inset-bottom));font-size:13px;color:var(--muted)}   /* the floor where the fallen gloves pile up */
+footer{margin:64px 0 0;padding-bottom:240px;font-size:13px;color:var(--muted)}   /* the floor where the fallen gloves pile up */
 footer p{margin:0 0 6px}
 footer p > a:only-child{display:inline-flex;align-items:center;min-height:44px}
+/* the live count of found gloves, in the same counter style as on the map */
+.tally{display:inline-block;margin-left:8px;padding-left:8px;border-left:1px solid var(--line);color:var(--ink);font-weight:500;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.osm{margin:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));text-align:right;font-size:11px;color:var(--muted)}
+.osm a{color:inherit}
 [hidden]{display:none!important}
 
 /* intro: the map's world as a globe and one dramatic (made-up) number, played by scrolling, then the page */
@@ -155,8 +159,7 @@ html[lang=en] .intro .say .noun{display:inline-block;margin-top:.14em}   /* Engl
   </div>
 
   <footer>
-    <p><a href="stats.html">Перчатки в цифрах</a></p>
-    <p>Картографические данные © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">участники OpenStreetMap</a>.</p>
+    <p><a href="stats.html" class="tallyLink">Перчатки в цифрах<span class="tally" hidden></span></a></p>
   </footer>
 </article>
 
@@ -194,19 +197,20 @@ html[lang=en] .intro .say .noun{display:inline-block;margin-top:.14em}   /* Engl
   </div>
 
   <footer>
-    <p><a href="stats.html">Gloves in numbers</a></p>
-    <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+    <p><a href="stats.html" class="tallyLink">Gloves in numbers<span class="tally" hidden></span></a></p>
   </footer>
 </article>
 
 </main>
+<!-- under the fallen gloves, at the very bottom right -->
+<p class="osm" id="osm"></p>
 
 <script>
 {
 const $ = id => document.getElementById(id);
 const STR = {
-  en:{title:'About · Lost glove', mark:'Lost glove', map:'Map', langBtn:'RU', langAria:'Русский'},
-  ru:{title:'О проекте · Потерянная перчатка', mark:'Потерянная перчатка', map:'Карта', langBtn:'EN', langAria:'English'}
+  en:{title:'About · Lost glove', mark:'Lost glove', map:'Map', langBtn:'RU', langAria:'Русский', osm:'Map data © {a}OpenStreetMap contributors{/a}'},
+  ru:{title:'О проекте · Потерянная перчатка', mark:'Потерянная перчатка', map:'Карта', langBtn:'EN', langAria:'English', osm:'Картографические данные © {a}участники OpenStreetMap{/a}'}
 };
 let L = new URLSearchParams(location.search).get('lang');
 try { if (!STR[L]) L = localStorage.getItem('gm-lang'); } catch(e){}
@@ -216,6 +220,7 @@ function apply(){
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = STR[L][el.dataset.t]);
   $('ru').hidden = L !== 'ru'; $('en').hidden = L !== 'en';
   window.introLang?.(L);
+  $('osm').innerHTML = STR[L].osm.replace('{a}', '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">').replace('{/a}', '</a>');
   const b = $('lang'); b.textContent = STR[L].langBtn; b.setAttribute('aria-label', STR[L].langAria); b.lang = L === 'en' ? 'ru' : 'en';
 }
 $('lang').onclick = () => { L = L === 'en' ? 'ru' : 'en'; try { localStorage.setItem('gm-lang', L); } catch(e){} apply(); };
@@ -224,6 +229,12 @@ const h = new Date().getHours();
 document.documentElement.dataset.mode = mode === 'auto' ? (h >= 7 && h < 19 ? 'day' : 'night') : mode;
 addEventListener('scroll', () => $('bar').classList.toggle('stuck', scrollY > 4), {passive:true});
 apply();
+// how many gloves have been found so far, next to the link to the numbers (counter style: 000 128)
+fetch('https://wytflkbjwkwifldjjumy.supabase.co/rest/v1/public_gloves?select=id', {method:'HEAD',
+  headers:{apikey:'sb_publishable_WcpvNzZSs1ht2z8uy6EM9g_897qLLl1', Prefer:'count=exact'}})   // public key by design
+  .then(r => { const n = +((r.headers.get('content-range') || '').split('/')[1]); if (!r.ok || !isFinite(n)) return;
+    document.querySelectorAll('.tally').forEach(el => { el.textContent = String(n).padStart(6, '0').replace(/\B(?=(\d{3})+$)/g, '\u00a0'); el.hidden = false; }); })
+  .catch(() => {});
 // the first question opens by itself the first time the list scrolls into view
 if ('IntersectionObserver' in window) {
   const seen = new IntersectionObserver(es => es.forEach(e => {
@@ -237,7 +248,7 @@ if ('IntersectionObserver' in window) {
 <script src="lib/d3-array.min.js" defer></script>
 <script src="lib/d3-geo.min.js" defer></script>
 <script src="intro.js?v=13" defer></script>
-<script src="gloves-fall.js?v=20" defer></script>
+<script src="gloves-fall.js?v=21" defer></script>
 <script src="logo-glove.js?v=3" defer></script>
 </body>
 </html>
