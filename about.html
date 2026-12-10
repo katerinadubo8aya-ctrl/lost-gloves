@@ -80,7 +80,8 @@ footer{margin:64px 0 0;padding-bottom:calc(240px + env(safe-area-inset-bottom));
 footer p{margin:0 0 6px}
 footer p > a:only-child{display:inline-flex;align-items:center;min-height:44px}
 /* the live count of found gloves, in the same counter style as on the map */
-.tally{display:inline-block;margin-left:8px;padding-left:8px;border-left:1px solid var(--line);color:var(--ink);font-weight:500;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.tallyLink{text-decoration:none}
+.tally .n{color:var(--ink);font-weight:500;letter-spacing:.04em;font-variant-numeric:tabular-nums;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}   /* only the number is underlined */
 /* the map credit takes no room: pinned to the bottom right of the page, behind the fallen gloves */
 .osm{position:relative;height:0;margin:0;font-size:11px;color:var(--muted)}
 .osm span{position:absolute;right:16px;bottom:calc(8px + env(safe-area-inset-bottom));white-space:nowrap}
@@ -161,7 +162,7 @@ html[lang=en] .intro .say .noun{display:inline-block;margin-top:.14em}   /* Engl
   </div>
 
   <footer>
-    <p><a href="stats.html" class="tallyLink">Перчатки в цифрах<span class="tally" hidden></span></a></p>
+    <p><a href="stats.html" class="tallyLink">Перчатки в цифрах<span class="tally" hidden>: <span class="n"></span></span></a></p>
   </footer>
 </article>
 
@@ -199,7 +200,7 @@ html[lang=en] .intro .say .noun{display:inline-block;margin-top:.14em}   /* Engl
   </div>
 
   <footer>
-    <p><a href="stats.html" class="tallyLink">Gloves in numbers<span class="tally" hidden></span></a></p>
+    <p><a href="stats.html" class="tallyLink">Gloves in numbers<span class="tally" hidden>: <span class="n"></span></span></a></p>
   </footer>
 </article>
 
@@ -235,7 +236,7 @@ apply();
 fetch('https://wytflkbjwkwifldjjumy.supabase.co/rest/v1/public_gloves?select=id', {method:'HEAD',
   headers:{apikey:'sb_publishable_WcpvNzZSs1ht2z8uy6EM9g_897qLLl1', Prefer:'count=exact'}})   // public key by design
   .then(r => { const n = +((r.headers.get('content-range') || '').split('/')[1]); if (!r.ok || !isFinite(n)) return;
-    document.querySelectorAll('.tally').forEach(el => { el.textContent = String(n).padStart(6, '0').replace(/\B(?=(\d{3})+$)/g, '\u00a0'); el.hidden = false; }); })
+    document.querySelectorAll('.tally').forEach(el => { el.querySelector('.n').textContent = String(n).padStart(6, '0').replace(/\B(?=(\d{3})+$)/g, '\u00a0'); el.hidden = false; }); })
   .catch(() => {});
 // the first question opens by itself the first time the list scrolls into view
 if ('IntersectionObserver' in window) {
