@@ -82,10 +82,6 @@ footer p > a:only-child{display:inline-flex;align-items:center;min-height:44px}
 /* the live count of found gloves, in the same counter style as on the map */
 .tallyLink{text-decoration:none}
 .tally .n{color:var(--ink);font-weight:500;letter-spacing:.04em;font-variant-numeric:tabular-nums;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}   /* only the number is underlined */
-/* the map credit takes no room: pinned to the bottom right of the page, behind the fallen gloves */
-.osm{position:relative;height:0;margin:0;font-size:11px;color:var(--muted)}
-.osm span{position:absolute;right:16px;bottom:calc(8px + env(safe-area-inset-bottom));white-space:nowrap}
-.osm a{color:inherit}
 [hidden]{display:none!important}
 
 /* intro: the map's world as a globe and one dramatic (made-up) number, played by scrolling, then the page */
@@ -205,15 +201,13 @@ html[lang=en] .intro .say .noun{display:inline-block;margin-top:.14em}   /* Engl
 </article>
 
 </main>
-<!-- behind the fallen gloves, at the very bottom right -->
-<p class="osm"><span id="osm"></span></p>
 
 <script>
 {
 const $ = id => document.getElementById(id);
 const STR = {
-  en:{title:'About · Lost glove', mark:'Lost glove', map:'Map', langBtn:'RU', langAria:'Русский', osm:'Map data © {a}OpenStreetMap contributors{/a}'},
-  ru:{title:'О проекте · Потерянная перчатка', mark:'Потерянная перчатка', map:'Карта', langBtn:'EN', langAria:'English', osm:'Картографические данные © {a}участники OpenStreetMap{/a}'}
+  en:{title:'About · Lost glove', mark:'Lost glove', map:'Map', langBtn:'RU', langAria:'Русский'},
+  ru:{title:'О проекте · Потерянная перчатка', mark:'Потерянная перчатка', map:'Карта', langBtn:'EN', langAria:'English'}
 };
 let L = new URLSearchParams(location.search).get('lang');
 try { if (!STR[L]) L = localStorage.getItem('gm-lang'); } catch(e){}
@@ -223,7 +217,6 @@ function apply(){
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = STR[L][el.dataset.t]);
   $('ru').hidden = L !== 'ru'; $('en').hidden = L !== 'en';
   window.introLang?.(L);
-  $('osm').innerHTML = STR[L].osm.replace('{a}', '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">').replace('{/a}', '</a>');
   const b = $('lang'); b.textContent = STR[L].langBtn; b.setAttribute('aria-label', STR[L].langAria); b.lang = L === 'en' ? 'ru' : 'en';
 }
 $('lang').onclick = () => { L = L === 'en' ? 'ru' : 'en'; try { localStorage.setItem('gm-lang', L); } catch(e){} apply(); };
