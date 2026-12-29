@@ -19,9 +19,10 @@
   const ctx = cv.getContext('2d');
 
   const RR = (x, y, w, h, r, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"${t ? ` transform="${t}"` : ''}/>`;
-  const imgs = Array.from({length:G.count}, (_, i) => {
-    const im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(G.svg(G.kinds[i % G.kinds.length], G.colour(i))); return im;
-  });
+  // the drawn gloves, the same ones that circle the globe; each keeps its own proportions
+  const imgs = G.gloves.map(g => Object.assign(new Image(), {src:g.src}));
+  const aspect = G.gloves.map(g => g.aspect);
+  const YELLOW = '#fece0a';   // the gloves' own yellow
   // the same glove, worn, as a thumbs-up: a fist with the thumb up, in the glove's own colour
   // seen from the side: the thumb tilted up and out, the four fingers curled into the palm, stacked one above another
   const THUMB = RR(16, 2, 13, 28, 6.5, 'rotate(-20 22 30)') + RR(12, 22, 22, 29, 8)
@@ -33,7 +34,7 @@
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 76 76" width="152" height="152">`
     + `<g fill="#111" transform="translate(3 3)">${THUMB}</g><g fill="#111" stroke="#111" stroke-width="6" stroke-linejoin="round">${THUMB}</g>`
     + `<g fill="${c}">${THUMB}</g><g fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"><path d="${THUMB_DET}"/></g></svg>`)}));
-  for (let i = 0; i < G.count; i++) thumbImg(G.colour(i));
+  thumbImg(YELLOW);
 
   // a bare hand in a coat sleeve rises out of the floor and waits: drop a glove on it and it puts the glove on
   const HAND = RR(16.5, 10, 6, 24, 3) + RR(23.5, 7, 6, 26, 3) + RR(30.5, 8, 6, 25, 3) + RR(37.5, 12, 5.5, 21, 2.75)
@@ -81,7 +82,7 @@
     // they appear right under the header of the last screen of the page: seen at once, both while still scrolling and at the very end
     const hd = document.querySelector('header'), top = H - innerHeight + Math.max(0, hd ? hd.getBoundingClientRect().bottom : 0);
     bodies = Array.from({length:n}, (_, i) => ({
-      img:imgs[i % imgs.length], k:i % imgs.length, r:S * .36,
+      img:imgs[i % imgs.length], k:i % imgs.length, r:S * .4,
       x:W / 2 + (Math.random() + Math.random() - 1) * half, y:top + S * .3 - S * (i * .3 + Math.random() * .6),   // one after another
       vx:(Math.random() - .5) * 160, vy:Math.random() * 80,
       a:Math.random() * 6.28, flip:Math.random() < .5 ? -1 : 1, w:(Math.random() - .5) * 8, ph:Math.random() * 6.28
@@ -173,13 +174,14 @@
     if (game.streak > game.best) { game.best = game.streak; try { localStorage.setItem('lg-glove-best', game.best); } catch (e) {} }
     hand.cheerFor = dur.cheer(); hand.down = dur.down(); hand.gap = dur.gap(); setPhase('cheer');
     const k = Math.random() * imgs.length | 0;
-    bodies.push({img:imgs[k], k, r:S * .36, x:S + Math.random() * (W - 2 * S), y:H - innerHeight - S,
+    bodies.push({img:imgs[k], k, r:S * .4, x:S + Math.random() * (W - 2 * S), y:H - innerHeight - S,
       vx:(Math.random() - .5) * 160, vy:0, a:Math.random() * 6.28, flip:Math.random() < .5 ? -1 : 1, w:(Math.random() - .5) * 8, ph:Math.random() * 6.28});
   }
   function drawGlove(b){
     if (!b.img.complete || b.y < -S) return;
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.scale(b.flip, 1);
-    ctx.drawImage(b.img, -S / 2, -S / 2, S, S); ctx.restore();
+    const h = S * 1.2, w = h * aspect[b.k];   // tall drawings: about as tall as the old square gloves, narrower
+    ctx.drawImage(b.img, -w / 2, -h / 2, w, h); ctx.restore();
   }
   function draw(){
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
@@ -190,12 +192,12 @@
       const sw = HS * .5, top = hand.y + HS * .3;
       ctx.fillStyle = who.coat; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(hand.x - sw / 2, top, sw, H - top + 20, [8, 8, 0, 0]) : ctx.rect(hand.x - sw / 2, top, sw, H - top + 20); ctx.fill();
       // the hand (and the glove it wears), turning from the wrist; once gloved, a thumbs-up
-      const px = hand.x, py = hand.y + HS * .4, up = worn && thumbUp(), th = up && thumbImg(G.colour(worn.k));
+      const px = hand.x, py = hand.y + HS * .4, up = worn && thumbUp(), th = up && thumbImg(YELLOW);
       ctx.save(); ctx.translate(px, py); ctx.rotate(handAngle()); const sc = popScale(); ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
       if (th && th.complete) ctx.drawImage(th, -HS * .45, -HS * .53, HS * 1.06, HS * 1.06);   // nudged right: its cuff sits on the sleeve
       else {
         ctx.drawImage(who.img, -HS / 2, -HS / 2, HS, HS);
-        if (worn && worn.img.complete) ctx.drawImage(worn.img, -HS * .53, -HS * .53, HS * 1.06, HS * 1.06);
+        if (worn && worn.img.complete) { const gh = HS * 1.2, gw = gh * aspect[worn.k]; ctx.drawImage(worn.img, -gw / 2, -gh * .52, gw, gh); }
       }
       ctx.restore();
     }
