@@ -34,7 +34,7 @@
   const thumbImg = c => thumbs[c] || (thumbs[c] = Object.assign(new Image(), {src:'data:image/svg+xml,' + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 76 76" width="152" height="152">`
     // in the drawn gloves' style: a thin black outline (the fill sits a hair off it, as if drawn by hand), no shadow
-    + `<g fill="#000" stroke="#000" stroke-width="1.3" stroke-linejoin="round">${THUMB}</g>`
+    + `<g fill="#000" stroke="#000" stroke-width="2.3" stroke-linejoin="round">${THUMB}</g>`
     + `<g fill="${c}" transform="translate(-.2 .15)">${THUMB}</g><g fill="none" stroke="#000" stroke-width=".65" stroke-linecap="round"><path d="${THUMB_DET}"/></g></svg>`)}));
   thumbImg(YELLOW);
 
@@ -44,7 +44,7 @@
   // a new person each time: their own skin and their own coat
   const PEOPLE = [['#f2cfae', '#111'], ['#a8714a', '#2f3e5c'], ['#e0b089', '#6b2b2b'], ['#7a4e2d', '#3d4f3a'], ['#f6dcc6', '#5a5a5a'], ['#c68e62', '#111']]
     .map(([skin, coat]) => { const im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 76 76" width="152" height="152">`
-      + `<g fill="#000" stroke="#000" stroke-width="1.3" stroke-linejoin="round">${HAND}</g>`
+      + `<g fill="#000" stroke="#000" stroke-width="2.3" stroke-linejoin="round">${HAND}</g>`
       + `<g fill="${skin}">${HAND}</g></svg>`); return {img:im, coat}; });
   const RU = document.documentElement.lang === 'ru';
   const T = {try:RU ? 'Примерьте' : 'Try one on', row:n => RU ? `${n} подряд` : `${n} in a row`,

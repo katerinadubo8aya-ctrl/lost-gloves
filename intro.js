@@ -47,7 +47,7 @@ const lost = Array.from({length:9}, () => ({p:pick(), t:rnd() * 5, d:3 + rnd() *
 
 /* ---- gloves of every kind circling the globe, just above its edge ---- */
 // the drawn gloves (img/gloves/1–8.svg, fingers up); each keeps its own proportions
-const GLOVES = [[323.44, 611.7], [294.1, 537.48], [286.43, 491.8], [329.57, 455.17], [256.31, 601.71], [259.15, 547.15], [297.45, 541.58], [238.71, 593.73]]
+const GLOVES = [[345.04, 633.3], [313.3, 556.68], [304.03, 509.4], [346.17, 471.77], [277.71, 623.11], [278.75, 566.75], [316.85, 560.98], [259.71, 614.73]]
   .map(([w, h], i) => ({src:`img/gloves/${i + 1}.svg`, aspect:w / h}));
 window.lgGloves = {gloves:GLOVES};   // the footer pile uses the same gloves
 const orbiters = Array.from({length:14}, (_, i) => {

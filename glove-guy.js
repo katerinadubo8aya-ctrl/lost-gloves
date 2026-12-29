@@ -35,7 +35,8 @@
   el.className = 'gg'; el.setAttribute('aria-hidden', 'true'); el.hidden = true;
   el.innerHTML = `<div class="flip"><svg viewBox="0 0 70 92" fill="${Y}" stroke="${K}" stroke-width=".75" stroke-linejoin="round" stroke-linecap="round">
   <ellipse cx="36" cy="88" rx="17" ry="2.5" fill="rgba(0,0,0,.12)" stroke="none"/>
-  <g class="body">
+  <defs><filter id="gg-out" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.1" result="o"/><feFlood flood-color="#000"/><feComposite in2="o" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <g class="body" filter="url(#gg-out)">
     <g class="leg l"><path d="M25.6 47.2c2.4-1.1 6.6-1 8.6.2l-.6 35.6c-.3 2.9-2.4 4.4-4.6 4.2-2.3-.2-4-2-3.9-4.6z" transform="rotate(14 29.5 50)"/><path d="M27.6 80.5q2.3.8 4.6 0" fill="none" transform="rotate(14 29.5 50)"/></g>
     <g class="leg r"><path d="M34.4 48c2.6-1.2 6.5-.8 8.6.4l-.4 35.2c-.4 3-2.5 4.4-4.7 4.3-2.4-.1-4.1-2.1-4-4.7z" transform="rotate(-12 38.5 50)"/><path d="M36.5 81q2.2.9 4.5.1" fill="none" transform="rotate(-12 38.5 50)"/></g>
     <g transform="rotate(-24 34 52)">
