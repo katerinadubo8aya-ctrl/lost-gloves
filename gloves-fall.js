@@ -27,13 +27,15 @@
   // seen from the side: the thumb tilted up and out, the four fingers curled into the palm, stacked one above another
   const THUMB = RR(16, 2, 13, 28, 6.5, 'rotate(-20 22 30)') + RR(12, 22, 22, 29, 8)
     + [[23, 28], [31, 27], [39, 25], [47, 20]].map(([y, w]) => RR(22, y, w, 8, 4)).join('') + RR(13, 49, 22, 13, 3);
-  const THUMB_DET = 'M27 31h22M27 39h20M27 47h15M18 52v7M24 52v7M30 52v7';
+  // hand-drawn details, like the drawn gloves: slightly wavy knuckle lines, a seam on the thumb, uneven ribs on the cuff
+  const THUMB_DET = 'M27 31q11-1.2 22 .3M27 39q10 .8 20-.4M27 47q8-.6 15 .4M21.5 9q-1.6 8 .8 15M17.5 52.5q.4 3.5-.3 7M23.5 52q.5 4 .1 7.5M29.5 52.5q-.3 3.6.3 7M15 49.5q10 1 20-.2';
   // (built for each glove colour up front, so the thumbs-up is ready the moment it is needed)
   const thumbs = {};
   const thumbImg = c => thumbs[c] || (thumbs[c] = Object.assign(new Image(), {src:'data:image/svg+xml,' + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 76 76" width="152" height="152">`
-    + `<g fill="#111" transform="translate(3 3)">${THUMB}</g><g fill="#111" stroke="#111" stroke-width="6" stroke-linejoin="round">${THUMB}</g>`
-    + `<g fill="${c}">${THUMB}</g><g fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"><path d="${THUMB_DET}"/></g></svg>`)}));
+    // in the drawn gloves' style: a thin black outline (the fill sits a hair off it, as if drawn by hand), no shadow
+    + `<g fill="#000" stroke="#000" stroke-width="1.3" stroke-linejoin="round">${THUMB}</g>`
+    + `<g fill="${c}" transform="translate(-.2 .15)">${THUMB}</g><g fill="none" stroke="#000" stroke-width=".65" stroke-linecap="round"><path d="${THUMB_DET}"/></g></svg>`)}));
   thumbImg(YELLOW);
 
   // a bare hand in a coat sleeve rises out of the floor and waits: drop a glove on it and it puts the glove on
@@ -42,7 +44,7 @@
   // a new person each time: their own skin and their own coat
   const PEOPLE = [['#f2cfae', '#111'], ['#a8714a', '#2f3e5c'], ['#e0b089', '#6b2b2b'], ['#7a4e2d', '#3d4f3a'], ['#f6dcc6', '#5a5a5a'], ['#c68e62', '#111']]
     .map(([skin, coat]) => { const im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 76 76" width="152" height="152">`
-      + `<g fill="#111" transform="translate(3 3)">${HAND}</g><g fill="#111" stroke="#111" stroke-width="6" stroke-linejoin="round">${HAND}</g>`
+      + `<g fill="#000" stroke="#000" stroke-width="1.3" stroke-linejoin="round">${HAND}</g>`
       + `<g fill="${skin}">${HAND}</g></svg>`); return {img:im, coat}; });
   const RU = document.documentElement.lang === 'ru';
   const T = {try:RU ? 'Примерьте' : 'Try one on', row:n => RU ? `${n} подряд` : `${n} in a row`,

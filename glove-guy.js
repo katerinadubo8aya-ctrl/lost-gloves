@@ -29,20 +29,22 @@
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   // drawn facing right; flipped with .left. Legs are the index and middle fingers.
-  const Y = '#ffd400', K = '#111';
+  // drawn like the site's hand-drawn gloves: their yellow, a thin black outline, seams and an uneven ribbed cuff
+  const Y = '#fece0a', K = '#000';
   const el = document.createElement('div');
   el.className = 'gg'; el.setAttribute('aria-hidden', 'true'); el.hidden = true;
-  el.innerHTML = `<div class="flip"><svg viewBox="0 0 70 92" fill="${Y}" stroke="${K}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+  el.innerHTML = `<div class="flip"><svg viewBox="0 0 70 92" fill="${Y}" stroke="${K}" stroke-width=".75" stroke-linejoin="round" stroke-linecap="round">
   <ellipse cx="36" cy="88" rx="17" ry="2.5" fill="rgba(0,0,0,.12)" stroke="none"/>
   <g class="body">
-    <g class="leg l"><rect x="25" y="46" width="9" height="40" rx="4.5" transform="rotate(14 29.5 50)"/></g>
-    <g class="leg r"><rect x="34" y="47" width="9" height="40" rx="4.5" transform="rotate(-12 38.5 50)"/></g>
+    <g class="leg l"><path d="M25.6 47.2c2.4-1.1 6.6-1 8.6.2l-.6 35.6c-.3 2.9-2.4 4.4-4.6 4.2-2.3-.2-4-2-3.9-4.6z" transform="rotate(14 29.5 50)"/><path d="M27.6 80.5q2.3.8 4.6 0" fill="none" transform="rotate(14 29.5 50)"/></g>
+    <g class="leg r"><path d="M34.4 48c2.6-1.2 6.5-.8 8.6.4l-.4 35.2c-.4 3-2.5 4.4-4.7 4.3-2.4-.1-4.1-2.1-4-4.7z" transform="rotate(-12 38.5 50)"/><path d="M36.5 81q2.2.9 4.5.1" fill="none" transform="rotate(-12 38.5 50)"/></g>
     <g transform="rotate(-24 34 52)">
-      <path d="M22 40c-4.5-.5-7 2.5-6.5 6s4 5 6.5 3.5M22 48c-4 0-6 3-5 6s4.5 3.5 7 1.5"/>
-      <rect x="20" y="16" width="29" height="42" rx="13"/>
-      <path d="M46 38c5 1 9 5 10 10s-1 7-4 6-5-5-7-8"/>
-      <rect x="18" y="2" width="33" height="18" rx="3"/>
-      <path d="M23.5 4v14M28.5 4v14M33.5 4v14M38.5 4v14M43.5 4v14M47.5 4v14" stroke-width="1.1" fill="none"/>
+      <path d="M22.3 39.6c-4.7-.7-7.2 2.6-6.6 6.1s4.2 5.2 6.7 3.4M22.1 48.2c-4.2-.2-6.2 3.1-5.1 6.2s4.7 3.4 7.1 1.3"/>
+      <path d="M21.2 25.5c.4-6.4 6-10.2 13.6-10.1 7.9.2 13.5 3.8 14 10.4l.6 21.4c-.1 7.4-5.6 11.6-13.9 11.4-8.4-.1-14.4-4.6-14.6-11.8z"/>
+      <path d="M26.5 27.5c3.2 5.8 3.4 14 1.3 21.6M37.5 23.8q4.2 1.4 7.6 5.2" fill="none" stroke-width=".6"/>
+      <path d="M46 38c5.2 1.1 9.1 5.2 10 10.2s-1.2 7-4.1 5.9-5.1-5.1-7-8"/>
+      <path d="M18.6 3.2c5.3-1.6 26.1-1.9 31.9-.5l.4 16.4c-5.8 1.3-26.7 1.6-32.6.4z"/>
+      <path d="M23.5 4.2q.5 7 0 14M28.6 4q-.4 7.2.2 14.2M33.5 4q.6 7 0 14.3M38.6 4q-.5 7.1.1 14.2M43.4 4.1q.5 7-.1 14M47.6 4.4q-.3 6.8.2 13.8" stroke-width=".55" fill="none"/>
     </g>
   </g></svg></div>`;
   document.body.appendChild(el);
