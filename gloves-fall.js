@@ -84,7 +84,7 @@
     // they appear right under the header of the last screen of the page: seen at once, both while still scrolling and at the very end
     const hd = document.querySelector('header'), top = H - innerHeight + Math.max(0, hd ? hd.getBoundingClientRect().bottom : 0);
     bodies = Array.from({length:n}, (_, i) => ({
-      img:imgs[i % imgs.length], k:i % imgs.length, r:S * .4,
+      img:imgs[i % imgs.length], k:i % imgs.length, r:S * .48,
       x:W / 2 + (Math.random() + Math.random() - 1) * half, y:top + S * .3 - S * (i * .3 + Math.random() * .6),   // one after another
       vx:(Math.random() - .5) * 160, vy:Math.random() * 80,
       a:Math.random() * 6.28, flip:Math.random() < .5 ? -1 : 1, w:(Math.random() - .5) * 8, ph:Math.random() * 6.28
@@ -176,13 +176,13 @@
     if (game.streak > game.best) { game.best = game.streak; try { localStorage.setItem('lg-glove-best', game.best); } catch (e) {} }
     hand.cheerFor = dur.cheer(); hand.down = dur.down(); hand.gap = dur.gap(); setPhase('cheer');
     const k = Math.random() * imgs.length | 0;
-    bodies.push({img:imgs[k], k, r:S * .4, x:S + Math.random() * (W - 2 * S), y:H - innerHeight - S,
+    bodies.push({img:imgs[k], k, r:S * .48, x:S + Math.random() * (W - 2 * S), y:H - innerHeight - S,
       vx:(Math.random() - .5) * 160, vy:0, a:Math.random() * 6.28, flip:Math.random() < .5 ? -1 : 1, w:(Math.random() - .5) * 8, ph:Math.random() * 6.28});
   }
   function drawGlove(b){
     if (!b.img.complete || b.y < -S) return;
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.scale(b.flip, 1);
-    const h = S * 1.2, w = h * aspect[b.k];   // tall drawings: about as tall as the old square gloves, narrower
+    const h = S * 1.45, w = h * aspect[b.k];   // tall drawings: about as tall as the old square gloves, narrower
     ctx.drawImage(b.img, -w / 2, -h / 2, w, h); ctx.restore();
   }
   function draw(){

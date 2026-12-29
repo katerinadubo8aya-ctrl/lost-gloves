@@ -150,7 +150,7 @@ function draw(now = performance.now()){
     const z = gs * o.s;
     c.save(); c.translate(x, y); c.rotate(o.tilt + t * o.spin);
     c.globalAlpha = 1 - clamp(out * 2);
-    const zh = z * 1.15, zw = zh * o.aspect;   // as tall as the old square gloves were wide, give or take
+    const zh = z * 1.4, zw = zh * o.aspect;   // as tall as the old square gloves were wide, give or take
     c.drawImage(o.img, -zw / 2, -zh / 2, zw, zh); c.restore();
   }
   c.globalAlpha = 1;
