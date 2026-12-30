@@ -79,8 +79,8 @@
   }
 
   function spawn(){
-    // more gloves than circled the globe, so they make a real pile; more of them land in the middle
-    const n = W < 600 ? 26 : 30, half = Math.min(W / 2 - S, W < 900 ? 440 : 600);
+    // one of each drawn glove, never two alike; more of them land in the middle
+    const n = imgs.length, half = Math.min(W / 2 - S, 440);
     // they appear right under the header of the last screen of the page: seen at once, both while still scrolling and at the very end
     const hd = document.querySelector('header'), top = H - innerHeight + Math.max(0, hd ? hd.getBoundingClientRect().bottom : 0);
     bodies = Array.from({length:n}, (_, i) => ({
@@ -175,7 +175,7 @@
     game.streak++; game.msg = '';
     if (game.streak > game.best) { game.best = game.streak; try { localStorage.setItem('lg-glove-best', game.best); } catch (e) {} }
     hand.cheerFor = dur.cheer(); hand.down = dur.down(); hand.gap = dur.gap(); setPhase('cheer');
-    const k = Math.random() * imgs.length | 0;
+    const k = b.k;   // the same glove falls back in, so there is still only one of each
     bodies.push({img:imgs[k], k, r:S * .48, x:S + Math.random() * (W - 2 * S), y:H - innerHeight - S,
       vx:(Math.random() - .5) * 160, vy:0, a:Math.random() * 6.28, flip:Math.random() < .5 ? -1 : 1, w:(Math.random() - .5) * 8, ph:Math.random() * 6.28});
   }

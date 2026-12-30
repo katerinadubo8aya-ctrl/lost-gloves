@@ -46,13 +46,13 @@ const clusters = [[toV(37.6, 55.8), 5], [toV(82.9, 55), 12], [toV(-0.1, 51.5), 2
 const lost = Array.from({length:9}, () => ({p:pick(), t:rnd() * 5, d:3 + rnd() * 3}));
 
 /* ---- gloves of every kind circling the globe, just above its edge ---- */
-// the drawn gloves (img/gloves/1–8.svg, fingers up); each keeps its own proportions
-const GLOVES = [[345.04, 633.3], [313.3, 556.68], [304.03, 509.4], [346.17, 471.77], [277.71, 623.11], [278.75, 566.75], [316.85, 560.98], [259.71, 614.73]]
+// the drawn gloves (img/gloves/1–15.svg, fingers up), each one of a kind; each keeps its own proportions
+const GLOVES = [[369.8, 786.1], [388.1, 742.2], [356.8, 664.3], [408.2, 602.6], [403.2, 640.9], [400.8, 701.5], [386.8, 662.7], [362.6, 684.2], [320.7, 663.4], [275.5, 846.8], [364.3, 708.2], [392, 799.4], [403.9, 695.8], [428.5, 699.6], [320.8, 753.8]]
   .map(([w, h], i) => ({src:`img/gloves/${i + 1}.svg`, aspect:w / h}));
 window.lgGloves = {gloves:GLOVES};   // the footer pile uses the same gloves
-const orbiters = Array.from({length:14}, (_, i) => {
-  const g = GLOVES[i % GLOVES.length], img = new Image(); img.src = g.src;
-  return {img, aspect:g.aspect, a:i / 14 * Math.PI * 2 + rnd() * .25, r:rnd(), v:.06 + rnd() * .035,
+const orbiters = GLOVES.map((g, i) => {   // each glove circles once
+  const n = GLOVES.length, img = new Image(); img.src = g.src;
+  return {img, aspect:g.aspect, a:i / n * Math.PI * 2 + rnd() * .25, r:rnd(), v:.06 + rnd() * .035,
           spin:(rnd() < .5 ? -1 : 1) * (.4 + rnd() * .5), tilt:rnd() * 6, s:.85 + rnd() * .35};
 });
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
