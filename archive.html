@@ -399,24 +399,30 @@ function layout(){
   geo = sizes();
   const {cw, ch} = geo, n = tiles.length, W = innerWidth, H = innerHeight;
   const aspect = (W / cw) / (H / ch);
-  let C = Math.max(1, Math.round(Math.sqrt(n * aspect))); if (C % 2 === 0) C++;
-  let R = Math.ceil(n / C); if (R % 2 === 0) R++;
+  // tall and wide photos take turns like a chessboard, across and down, so two of the same shape
+  // never sit next to or under each other; when one shape runs out its squares stay empty
+  const wide = tl => RATIO[tl.g.id] == null ? null : RATIO[tl.g.id] > 1.05;
+  const nw = tiles.filter(tl => wide(tl) === true).length, nt = tiles.filter(tl => wide(tl) === false).length;
+  const N = Math.max(n, 2 * Math.max(nw, nt));
+  // an even number of columns and rows, so the pattern still alternates where the field loops round
+  let C = Math.max(2, Math.round(Math.sqrt(N * aspect))); if (C % 2) C++;
+  let R = Math.max(2, Math.ceil(N / C)); if (R % 2) R++;
   const cells = [];
   for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) {
-    const x = (i - (C - 1) / 2) * cw, y = (j - (R - 1) / 2) * ch;
-    cells.push({i, j, x, y, d:Math.hypot(x, y * .9), a:(Math.atan2(x, -y) + 2 * Math.PI) % (2 * Math.PI)});
+    const x = (i - C / 2) * cw, y = (j - R / 2) * ch;
+    cells.push({x, y, odd:(i + j) % 2, d:Math.hypot(x, y * .9), a:(Math.atan2(x, -y) + 2 * Math.PI) % (2 * Math.PI)});
   }
   cells.sort((p, q) => p.d - q.d || p.a - q.a);
-  // mix the shapes: a photo goes where its neighbours have the other shape (tall next to wide),
-  // taken from the next few in order, so the newest or nearest still sit in the middle
-  const at = new Map(), left = tiles.slice(), wide = tl => RATIO[tl.g.id] == null ? null : RATIO[tl.g.id] > 1.05;
-  for (const c of cells.slice(0, n)) {
-    const nb = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1]].map(([a, b]) => at.get((c.i + a) + ',' + (c.j + b))).filter(Boolean);
-    const clash = tl => { const w = wide(tl); return w != null && nb.filter(o => wide(o) === w).length > nb.filter(o => wide(o) === !w).length; };
-    let k = 0; while (k < Math.min(5, left.length) && clash(left[k])) k++;
-    if (k >= Math.min(5, left.length)) k = 0;
-    const tl = left.splice(k, 1)[0]; tl.x = c.x; tl.y = c.y; at.set(c.i + ',' + c.j, tl);
+  // the newest (or nearest) glove takes the middle square; every square after takes the next photo of its shape
+  const left = tiles.slice(), first = left.length ? wide(left[0]) : null, mid = cells[0] ? cells[0].odd : 0;
+  for (const c of cells) {
+    if (!left.length) break;
+    const want = first == null ? null : (c.odd === mid) === first;
+    const k = want == null ? 0 : left.findIndex(tl => wide(tl) == null || wide(tl) === want);
+    if (k < 0) continue;
+    const tl = left.splice(k, 1)[0]; tl.x = c.x; tl.y = c.y;
   }
+  left.forEach(tl => { tl.x = 1e6; tl.y = 1e6; });   // never happens: there are always enough squares
   // loop only when one copy of the field is bigger than the screen with room to spare
   geo.W = C * cw; geo.H = R * ch;
   loop = geo.W >= W + 2 * cw && geo.H >= H + 2 * ch;
@@ -630,12 +636,31 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) talk
 
 // each photo's shape (width / height), learnt as the small copies load
 const RATIO = {};
+// read a photo's size from the first bytes of its small copy (a JPEG says its size near the start), so every
+// glove's shape is known before the field is laid out without downloading whole photos; falls back to loading the picture
+async function sizeOf(g){
+  try {
+    const r = await fetch(g.small, {headers:{Range:'bytes=0-8191'}});
+    if (r.ok) {
+      const d = new Uint8Array(await r.arrayBuffer());
+      for (let i = 2; i + 9 < d.length && d[i] === 0xFF;) {
+        const m = d[i + 1];
+        if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return RATIO[g.id] = (d[i + 7] << 8 | d[i + 8]) / (d[i + 5] << 8 | d[i + 6]);
+        i += 2 + (d[i + 2] << 8 | d[i + 3]);
+      }
+    }
+  } catch(e) {}
+  await new Promise(done => {
+    const im = new Image(); im.onload = () => { RATIO[g.id] = im.naturalWidth / im.naturalHeight; done(); };
+    im.onerror = () => { if (im.src !== g.photo) im.src = g.photo; else done(); }; im.src = g.small;
+  });
+}
 function shapesOf(gs){
   const todo = gs.filter(g => RATIO[g.id] == null);
   if (!todo.length) return Promise.resolve();
-  return Promise.race([new Promise(r => setTimeout(r, 1500)), Promise.all(todo.map(g => new Promise(done => {
-    const im = new Image(); im.onload = () => { RATIO[g.id] = im.naturalWidth / im.naturalHeight; done(); }; im.onerror = done; im.src = g.small;
-  })))]);
+  let next = 0;
+  const worker = async () => { while (next < todo.length) await sizeOf(todo[next++]); };
+  return Promise.race([new Promise(r => setTimeout(r, 5000)), Promise.all([...Array(Math.min(8, todo.length))].map(worker))]);
 }
 let renderTurn = 0;
 async function render(){
@@ -648,7 +673,7 @@ async function render(){
   if (origin) list = list.map(g => ({...g, d:metres(origin, g)})).sort((a, b) => a.d - b.d);
   $('count').textContent = list.length ? `${plural(list.length)} · ${t(origin ? 'nearest' : 'newest')}` : '';
   if (!list.length) { field.innerHTML = ''; tiles = []; $('msg').textContent = t(all.length ? 'none' : 'noneAtAll'); $('msg').hidden = false; return; }
-  await shapesOf(list.slice(0, 48));   // the middle of the field, so its shapes can be mixed before it shows
+  await shapesOf(list);   // every shape, so tall and wide can take turns before the field shows
   if (turn === renderTurn) build();
 }
 
