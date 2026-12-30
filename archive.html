@@ -404,10 +404,19 @@ function layout(){
   const cells = [];
   for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) {
     const x = (i - (C - 1) / 2) * cw, y = (j - (R - 1) / 2) * ch;
-    cells.push({x, y, d:Math.hypot(x, y * .9), a:(Math.atan2(x, -y) + 2 * Math.PI) % (2 * Math.PI)});
+    cells.push({i, j, x, y, d:Math.hypot(x, y * .9), a:(Math.atan2(x, -y) + 2 * Math.PI) % (2 * Math.PI)});
   }
   cells.sort((p, q) => p.d - q.d || p.a - q.a);
-  tiles.forEach((tl, k) => { tl.x = cells[k].x; tl.y = cells[k].y; });
+  // mix the shapes: a photo goes where its neighbours have the other shape (tall next to wide),
+  // taken from the next few in order, so the newest or nearest still sit in the middle
+  const at = new Map(), left = tiles.slice(), wide = tl => RATIO[tl.g.id] == null ? null : RATIO[tl.g.id] > 1.05;
+  for (const c of cells.slice(0, n)) {
+    const nb = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1]].map(([a, b]) => at.get((c.i + a) + ',' + (c.j + b))).filter(Boolean);
+    const clash = tl => { const w = wide(tl); return w != null && nb.filter(o => wide(o) === w).length > nb.filter(o => wide(o) === !w).length; };
+    let k = 0; while (k < Math.min(5, left.length) && clash(left[k])) k++;
+    if (k >= Math.min(5, left.length)) k = 0;
+    const tl = left.splice(k, 1)[0]; tl.x = c.x; tl.y = c.y; at.set(c.i + ',' + c.j, tl);
+  }
   // loop only when one copy of the field is bigger than the screen with room to spare
   geo.W = C * cw; geo.H = R * ch;
   loop = geo.W >= W + 2 * cw && geo.H >= H + 2 * ch;
@@ -428,8 +437,8 @@ function build(){
       + `<span class="cap"><b>${esc(nameOf(g))}</b>${esc([dateText(g.discovery_date), g.location_label].filter(Boolean).join(' · '))}</span>`;
     b.setAttribute('aria-label', [nameOf(g), near && t('away', {d:near}), dateText(g.discovery_date), g.location_label].filter(Boolean).join(', '));
     field.appendChild(b);
-    const img = b.querySelector('img'); const tl = {el:b, ph:b.firstChild, img, g, x:0, y:0, src:false};
-    img.onload = () => { tl.r = img.naturalWidth / img.naturalHeight; shape(tl); img.classList.add('ok'); };
+    const img = b.querySelector('img'); const tl = {el:b, ph:b.firstChild, img, g, x:0, y:0, src:false, r:RATIO[g.id]};
+    img.onload = () => { tl.r = RATIO[g.id] = img.naturalWidth / img.naturalHeight; shape(tl); img.classList.add('ok'); };
     return tl;
   });
   layout();
@@ -619,7 +628,18 @@ function talk(){
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) talkLater(2500); });
 
-function render(){
+// each photo's shape (width / height), learnt as the small copies load
+const RATIO = {};
+function shapesOf(gs){
+  const todo = gs.filter(g => RATIO[g.id] == null);
+  if (!todo.length) return Promise.resolve();
+  return Promise.race([new Promise(r => setTimeout(r, 1500)), Promise.all(todo.map(g => new Promise(done => {
+    const im = new Image(); im.onload = () => { RATIO[g.id] = im.naturalWidth / im.naturalHeight; done(); }; im.onerror = done; im.src = g.small;
+  })))]);
+}
+let renderTurn = 0;
+async function render(){
+  const turn = ++renderTurn;
   $('msg').hidden = true;
   if (failed) { field.innerHTML = ''; tiles = []; $('count').textContent = ''; $('msg').textContent = t('loadFail'); $('msg').hidden = false; return; }
   if (!loaded) return;
@@ -628,7 +648,8 @@ function render(){
   if (origin) list = list.map(g => ({...g, d:metres(origin, g)})).sort((a, b) => a.d - b.d);
   $('count').textContent = list.length ? `${plural(list.length)} · ${t(origin ? 'nearest' : 'newest')}` : '';
   if (!list.length) { field.innerHTML = ''; tiles = []; $('msg').textContent = t(all.length ? 'none' : 'noneAtAll'); $('msg').hidden = false; return; }
-  build();
+  await shapesOf(list.slice(0, 48));   // the middle of the field, so its shapes can be mixed before it shows
+  if (turn === renderTurn) build();
 }
 
 /* ---------- where: a typed place or the visitor's position ---------- */
