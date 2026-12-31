@@ -188,7 +188,7 @@
       const px = hand.x, py = hand.y + HS * .4, up = worn && thumbUp(), th = up && thumbImg(YELLOW);
       ctx.save(); ctx.translate(px, py); ctx.rotate(handAngle()); const sc = popScale();
       // the arm: the wrist sits a little above the pivot, the sleeve runs on down past the floor
-      ctx.save(); ctx.translate(0, -HS * .1); const k = HS / WRIST; ctx.scale(k, k); ctx.translate(-MID, -WRIST);
+      ctx.save(); ctx.translate(0, -HS * .1); const k = HS * 1.22 / WRIST;   // a bit bigger than the glove, so it reads as the hand that fills it ctx.scale(k, k); ctx.translate(-MID, -WRIST);
       if (worn) { ctx.beginPath(); ctx.rect(-200, CUT, 1000, 2000); ctx.clip(); }   // gloved: only the sleeve shows under the glove
       ctx.drawImage(ARM, ARM_VB[0], ARM_VB[1], ARM_VB[2], ARM_VB[3]); ctx.restore();
       ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
