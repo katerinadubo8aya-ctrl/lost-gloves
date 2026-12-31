@@ -27,6 +27,10 @@
   // the drawn thumbs-up (a gloved fist, thumb up, cuff at the bottom): shown once the glove is on
   const THUMB = Object.assign(new Image(), {src:'img/thumbup.svg?v=1'});
   const THUMB_VB = [-10.8, -10.8, 328.61, 631.14], THUMB_MID = 165, THUMB_CUFF = 600, THUMB_FIST = 215;   // in the drawing's units
+  // each glove's own thumbs-up drawing, where there is one: [viewBox x, y, w, h, fist middle, cuff hem, fist width], 0 = none yet
+  const THUMBS = [[-10.8,-10.8,350.56,631.55,154.7,600.5,216.0],[-10.8,-10.8,354.77,638.11,179.5,607.0,230.4],[-10.6,-10.6,321.01,616.76,153.7,585.7,209.3],[-10.8,-10.8,336.24,631.33,170.1,600.0,216.7],[-10.9,-10.9,336.74,642.4,158.9,610.9,216.7],[-10.9,-10.9,346.95,639.17,171.9,607.9,227.4],[-10.9,-10.9,339.35,639.08,161.2,607.9,219.3],[-10.7,-10.7,351.04,626.92,169.9,595.6,230.4],[-10.8,-10.8,344.81,631.47,183.5,600.0,223.0],[-12.5,-12.5,332.59,742.42,160.7,709.3,218.0],[-10.8,-10.8,341.68,631.76,167.5,600.5,224.0],[-11.7,-11.7,351.42,692.54,179,660.6,230.0],[-10.5,-10.5,322.08,616.29,152.7,585.3,210.3],[-10.7,-10.7,335.69,628.55,169.7,597.6,216.7],[-11.1,-11.1,346.44,654.83,174.4,623.2,223.7],[-11.8,-11.8,345.13,701.94,168,669.5,226.0],[-11.1,-11.1,356.46,650.29,169.5,618.7,233.4],[-11.8,-11.8,348.75,694.85,167.9,662.5,228.7],[-11.1,-11.1,331.06,654.6,153.4,623.2,213.0],[-11.3,-11.3,333.72,667.25,153.5,635.5,216.7],[-11,-11,339.56,648.44,162,616.8,219.7],[-10.7,-10.7,321.21,626.17,155.9,595.1,209.7],[-10.7,-10.7,322.19,628.74,154.2,597.6,209.7],[-10.2,-10.2,337.57,592.17,159.5,561.6,221.3],[-11.2,-11.2,338.99,657.96,164.1,626.1,222.0],[-12.5,-12.5,342.82,743.58,150.6,710.8,220.0],[-10.9,-10.9,328,644,161.4,612.4,214.7],[-11.2,-11.2,335.86,658.73,167.9,627.1,220.0],[-10.4,-10.4,328.44,608.28,160.7,577.4,213.0],[-10.8,-10.8,342.17,634.48,160,603.0,223.0],[-11.1,-11.1,335.16,650.65,162.9,619.2,219.0],[-11.1,-11.1,335.42,649.78,164.4,618.2,218.0],[-11.2,-11.2,371.31,664.34,184.8,632.6,219.7],0,0,0,0,0,0,[-10.8,-10.8,324.08,635.14,155.2,604.0,211.7],[-10.3,-10.3,332.06,601.72,166.2,571.0,216.0],[-10.2,-10.2,301.57,592.01,142.9,561.6,195.6],[-10.2,-10.2,366.35,592.34,200.3,561.6,226.0],[-10.8,-10.8,362.43,630.34,180.9,599.0,236.7],[-10.9,-10.9,337.77,641.66,163.2,610.4,214.7],0,0,0,0];
+  const thumbImg = [];   // loaded only when that glove is picked up
+  const loadThumb = k => { if (THUMBS[k] && !thumbImg[k]) thumbImg[k] = Object.assign(new Image(), {src:`img/thumbs/${k + 1}.svg?v=1`}); };
 
   // the drawn arm (hand and sleeve in one, fingers up) rises out of the floor and waits: drop a glove on it and it puts the glove on
   const ARM = Object.assign(new Image(), {src:'img/hand.svg?v=1'});
@@ -157,7 +161,7 @@
     hand.down = dur.down(); hand.gap = .9;
   }
   function wear(b){   // dropped on the hand: it puts the glove on, gives a thumbs-up, and leaves with it; a new glove falls to replace it
-    bodies.splice(bodies.indexOf(b), 1); worn = b;
+    bodies.splice(bodies.indexOf(b), 1); worn = b; loadThumb(b.k);
     game.streak++; game.msg = '';
     if (game.streak > game.best) { game.best = game.streak; try { localStorage.setItem('lg-glove-best', game.best); } catch (e) {} }
     hand.cheerFor = dur.cheer(); hand.down = dur.down(); hand.gap = dur.gap(); setPhase('cheer');
@@ -176,7 +180,9 @@
     for (const b of bodies) if (b !== held) drawGlove(b);
     if (hand.y < H + HS && ARM.complete) {
       // the hand (and the glove it wears), turning from the wrist; once gloved, a thumbs-up
-      const px = hand.x, py = hand.y + HS * .4, up = worn && thumbUp(), th = up && THUMB;
+      const px = hand.x, py = hand.y + HS * .4, up = worn && thumbUp(), own = up && thumbImg[worn.k];
+      const mine = own && own.complete && own.naturalWidth, th = up && (mine ? own : THUMB);
+      const [tx, ty, tw, tht, tmid, tcuff, tfist] = mine ? THUMBS[worn.k] : [...THUMB_VB, THUMB_MID, THUMB_CUFF, THUMB_FIST];
       ctx.save(); ctx.translate(px, py); ctx.rotate(handAngle()); const sc = popScale();
       // the arm: the wrist sits a little above the pivot, the sleeve runs on down past the floor
       ctx.save(); ctx.translate(0, -HS * .1); const k = HS * 1.22 / WRIST;   // a bit bigger than the glove, so it reads as the hand that fills it
@@ -185,8 +191,8 @@
       ctx.drawImage(ARM, ARM_VB[0], ARM_VB[1], ARM_VB[2], ARM_VB[3]); ctx.restore();
       ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
       if (th && th.complete) {   // the fist about as wide as the glove's palm; the cuff's hem just over the top of the sleeve
-        const k = HS * .55 / THUMB_FIST; ctx.save(); ctx.translate(0, HS * .52); ctx.scale(k, k); ctx.translate(-THUMB_MID, -THUMB_CUFF);
-        ctx.drawImage(th, THUMB_VB[0], THUMB_VB[1], THUMB_VB[2], THUMB_VB[3]); ctx.restore();
+        const k = HS * .55 / tfist; ctx.save(); ctx.translate(0, HS * .52); ctx.scale(k, k); ctx.translate(-tmid, -tcuff);
+        ctx.drawImage(th, tx, ty, tw, tht); ctx.restore();
       }
       else if (worn && worn.img.complete) { const gh = HS * 1.2 * palm[worn.k], gw = gh * aspect[worn.k]; ctx.drawImage(worn.img, -gw / 2, -HS * 1.2 * .52, gw, gh); }   // fingertips in place; a long cuff runs down the arm
       ctx.restore();
@@ -239,7 +245,7 @@
   addEventListener('pointerdown', e => {
     if (!started || e.button > 0) return;
     const h = at(e); if (!h.b) return;
-    e.preventDefault(); held = h.b; grab = {x:h.x, y:h.y}; downAt = performance.now(); moved = 0;
+    e.preventDefault(); held = h.b; loadThumb(held.k); grab = {x:h.x, y:h.y}; downAt = performance.now(); moved = 0;
     document.documentElement.style.cursor = 'grabbing'; wake();
   });
   addEventListener('pointermove', e => {
