@@ -70,7 +70,7 @@
     const S0 = W >= 900 ? 92 : Math.min(72, Math.max(52, W * .14));   // bigger on desktop
     S = S0 * Math.min(1, Math.sqrt(24 / imgs.length) * (W >= 900 ? 1 : 1.1));   // with many kinds of glove, each a little smaller, so the pile stays low
     cv.style.height = H + 'px'; cv.width = W * DPR; cv.height = H * DPR;
-    HS = S0 * 1.35; hand.ty = H - HS * 1.15;
+    HS = S * 1.35; hand.ty = H - HS * 1.15;   // the hand keeps to the gloves' size
     hand.x = hand.x ? Math.min(W - HS * .5, Math.max(HS * .5, hand.x)) : W - HS * .5;   // the first one at the right edge
   }
 
