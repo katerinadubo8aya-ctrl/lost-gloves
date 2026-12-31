@@ -38,14 +38,9 @@
     + `<g fill="${c}" transform="translate(-.2 .15)">${THUMB}</g><g fill="none" stroke="#000" stroke-width=".65" stroke-linecap="round"><path d="${THUMB_DET}"/></g></svg>`)}));
   thumbImg(YELLOW);
 
-  // a bare hand in a coat sleeve rises out of the floor and waits: drop a glove on it and it puts the glove on
-  const HAND = RR(16.5, 10, 6, 24, 3) + RR(23.5, 7, 6, 26, 3) + RR(30.5, 8, 6, 25, 3) + RR(37.5, 12, 5.5, 21, 2.75)
-    + RR(7, 27, 6, 15, 3, 'rotate(-35 10 34)') + RR(16, 27, 27, 22, 9) + RR(20, 44, 19, 18, 4);
-  // a new person each time: their own skin and their own coat
-  const PEOPLE = [['#f2cfae', '#111'], ['#a8714a', '#2f3e5c'], ['#e0b089', '#6b2b2b'], ['#7a4e2d', '#3d4f3a'], ['#f6dcc6', '#5a5a5a'], ['#c68e62', '#111']]
-    .map(([skin, coat]) => { const im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 76 76" width="152" height="152">`
-      + `<g fill="#000" stroke="#000" stroke-width="2.3" stroke-linejoin="round">${HAND}</g>`
-      + `<g fill="${skin}">${HAND}</g></svg>`); return {img:im, coat}; });
+  // the drawn arm (hand and sleeve in one, fingers up) rises out of the floor and waits: drop a glove on it and it puts the glove on
+  const ARM = Object.assign(new Image(), {src:'img/hand.svg?v=1'});
+  const ARM_VB = [-17, -17, 538.72, 1724.22], WRIST = 880, CUT = 858, MID = 250;   // in the drawing's units
   const RU = document.documentElement.lang === 'ru';
   const T = {try:RU ? 'Примерьте' : 'Try one on', row:n => RU ? `${n} подряд` : `${n} in a row`,
              miss:b => RU ? `Мимо! Рекорд: ${b}` : `Missed! Best: ${b}`};
@@ -188,19 +183,17 @@
   function draw(){
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
     for (const b of bodies) if (b !== held) drawGlove(b);
-    const who = PEOPLE[hand.who % PEOPLE.length];
-    if (hand.y < H + HS && who.img.complete) {
-      // the sleeve, straight down out of the floor
-      const sw = HS * .5, top = hand.y + HS * .3;
-      ctx.fillStyle = who.coat; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(hand.x - sw / 2, top, sw, H - top + 20, [8, 8, 0, 0]) : ctx.rect(hand.x - sw / 2, top, sw, H - top + 20); ctx.fill();
+    if (hand.y < H + HS && ARM.complete) {
       // the hand (and the glove it wears), turning from the wrist; once gloved, a thumbs-up
       const px = hand.x, py = hand.y + HS * .4, up = worn && thumbUp(), th = up && thumbImg(YELLOW);
-      ctx.save(); ctx.translate(px, py); ctx.rotate(handAngle()); const sc = popScale(); ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
+      ctx.save(); ctx.translate(px, py); ctx.rotate(handAngle()); const sc = popScale();
+      // the arm: the wrist sits a little above the pivot, the sleeve runs on down past the floor
+      ctx.save(); ctx.translate(0, -HS * .1); const k = HS / WRIST; ctx.scale(k, k); ctx.translate(-MID, -WRIST);
+      if (worn) { ctx.beginPath(); ctx.rect(-200, CUT, 1000, 2000); ctx.clip(); }   // gloved: only the sleeve shows under the glove
+      ctx.drawImage(ARM, ARM_VB[0], ARM_VB[1], ARM_VB[2], ARM_VB[3]); ctx.restore();
+      ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
       if (th && th.complete) ctx.drawImage(th, -HS * .45, -HS * .53, HS * 1.06, HS * 1.06);   // nudged right: its cuff sits on the sleeve
-      else {
-        ctx.drawImage(who.img, -HS / 2, -HS / 2, HS, HS);
-        if (worn && worn.img.complete) { const gh = HS * 1.2, gw = gh * aspect[worn.k]; ctx.drawImage(worn.img, -gw / 2, -gh * .52, gw, gh); }
-      }
+      else if (worn && worn.img.complete) { const gh = HS * 1.2, gw = gh * aspect[worn.k]; ctx.drawImage(worn.img, -gw / 2, -gh * .52, gw, gh); }
       ctx.restore();
     }
     if (held) drawGlove(held);   // the one in your hand is drawn on top
