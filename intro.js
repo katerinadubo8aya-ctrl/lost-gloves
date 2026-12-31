@@ -47,12 +47,14 @@ const lost = Array.from({length:9}, () => ({p:pick(), t:rnd() * 5, d:3 + rnd() *
 
 /* ---- gloves of every kind circling the globe, just above its edge ---- */
 // the drawn gloves (img/gloves/1–15.svg, fingers up), each one of a kind; each keeps its own proportions
+// each drawing's own size, so every glove has the same palm width (long cuffs and sleeves just add height)
+const PALM = [1.3, 1.13, 1.01, 0.85, 0.87, 0.97, 0.94, 0.99, 1.22, 1.6, 1.11, 1.18, 1.0, 1.0, 1.2, 1.09, 1.01, 0.93, 0.85, 1.28, 1.18, 0.98, 1.22, 0.85, 0.85, 1.1, 0.93, 0.85, 0.92, 1.15, 0.85, 0.96, 1.04, 0.96, 0.89, 0.97, 0.85, 1.45, 1.01];
 const GLOVES = [[369.8, 786.1], [388.1, 742.2], [356.8, 664.3], [408.2, 602.6], [403.2, 640.9], [400.8, 701.5], [386.8, 662.7], [362.6, 684.2], [320.7, 663.4], [275.5, 846.8], [364.3, 708.2], [392, 799.4], [403.9, 695.8], [428.5, 699.6], [320.8, 753.8], [345.04, 633.3], [313.3, 556.68], [304.03, 509.4], [346.17, 471.77], [277.71, 623.11], [278.75, 566.75], [316.85, 560.98], [259.71, 614.73], [432.6, 579.1], [462.1, 633.4], [398.7, 668.8], [423.6, 670.4], [440.1, 658.8], [355.6, 605.3], [322.1, 663.4], [466.8, 636.2], [401.0, 660.0], [407.1, 659.6], [402.2, 687.9], [379.6, 650.7], [408.9, 565.6], [450.9, 618.2], [315.8, 732.9], [426.8, 701.7]]
-  .map(([w, h], i) => ({src:`img/gloves/${i + 1}.svg?v=3`, aspect:w / h}));
+  .map(([w, h], i) => ({src:`img/gloves/${i + 1}.svg?v=3`, aspect:w / h, k:PALM[i]}));
 window.lgGloves = {gloves:GLOVES};   // the footer pile uses the same gloves
 const orbiters = GLOVES.map((g, i) => {   // each glove circles once
   const n = GLOVES.length, img = new Image(); img.src = g.src;
-  return {img, aspect:g.aspect, a:i / n * Math.PI * 2 + rnd() * .25, r:rnd(), v:.06 + rnd() * .035,
+  return {img, aspect:g.aspect, k:g.k, a:i / n * Math.PI * 2 + rnd() * .25, r:rnd(), v:.06 + rnd() * .035,
           spin:(rnd() < .5 ? -1 : 1) * (.4 + rnd() * .5), tilt:rnd() * 6, s:.85 + rnd() * .35};
 });
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -150,7 +152,7 @@ function draw(now = performance.now()){
     const z = gs * o.s;
     c.save(); c.translate(x, y); c.rotate(o.tilt + t * o.spin);
     c.globalAlpha = 1 - clamp(out * 2);
-    const zh = z * 1.4, zw = zh * o.aspect;   // as tall as the old square gloves were wide, give or take
+    const zh = z * 1.4 * o.k, zw = zh * o.aspect;   // as tall as the old square gloves were wide, give or take
     c.drawImage(o.img, -zw / 2, -zh / 2, zw, zh); c.restore();
   }
   c.globalAlpha = 1;

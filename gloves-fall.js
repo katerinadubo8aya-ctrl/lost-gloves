@@ -22,6 +22,7 @@
   // the drawn gloves, the same ones that circle the globe; each keeps its own proportions
   const imgs = G.gloves.map(g => Object.assign(new Image(), {src:g.src}));
   const aspect = G.gloves.map(g => g.aspect);
+  const palm = G.gloves.map(g => g.k || 1);   // each drawing's own size, so all the palms come out the same width
   const YELLOW = '#fece0a';   // the gloves' own yellow
   // the same glove, worn, as a thumbs-up: a fist with the thumb up, in the glove's own colour
   // seen from the side: the thumb tilted up and out, the four fingers curled into the palm, stacked one above another
@@ -80,7 +81,7 @@
     // they appear right under the header of the last screen of the page: seen at once, both while still scrolling and at the very end
     const hd = document.querySelector('header'), top = H - innerHeight + Math.max(0, hd ? hd.getBoundingClientRect().bottom : 0);
     bodies = Array.from({length:n}, (_, i) => ({
-      img:imgs[i % imgs.length], k:i % imgs.length, r:S * .48,
+      img:imgs[i % imgs.length], k:i % imgs.length, r:S * .48 * Math.sqrt(palm[i % imgs.length]),
       x:W / 2 + (Math.random() * 1.6 + Math.random() * .4 - 1) * half, y:top + S * .3 - S * (i * .3 + Math.random() * .6),   // one after another
       vx:(Math.random() - .5) * 160, vy:Math.random() * 80,
       a:Math.random() * 6.28, flip:Math.random() < .5 ? -1 : 1, w:(Math.random() - .5) * 8, ph:Math.random() * 6.28
@@ -172,13 +173,13 @@
     if (game.streak > game.best) { game.best = game.streak; try { localStorage.setItem('lg-glove-best', game.best); } catch (e) {} }
     hand.cheerFor = dur.cheer(); hand.down = dur.down(); hand.gap = dur.gap(); setPhase('cheer');
     const k = b.k;   // the same glove falls back in, so there is still only one of each
-    bodies.push({img:imgs[k], k, r:S * .48, x:S + Math.random() * (W - 2 * S), y:H - innerHeight - S,
+    bodies.push({img:imgs[k], k, r:S * .48 * Math.sqrt(palm[k]), x:S + Math.random() * (W - 2 * S), y:H - innerHeight - S,
       vx:(Math.random() - .5) * 160, vy:0, a:Math.random() * 6.28, flip:Math.random() < .5 ? -1 : 1, w:(Math.random() - .5) * 8, ph:Math.random() * 6.28});
   }
   function drawGlove(b){
     if (!b.img.complete || b.y < -S) return;
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.scale(b.flip, 1);
-    const h = S * 1.45, w = h * aspect[b.k];   // tall drawings: about as tall as the old square gloves, narrower
+    const h = S * 1.45 * palm[b.k], w = h * aspect[b.k];   // tall drawings: about as tall as the old square gloves, narrower
     ctx.drawImage(b.img, -w / 2, -h / 2, w, h); ctx.restore();
   }
   function draw(){
@@ -195,7 +196,7 @@
       ctx.drawImage(ARM, ARM_VB[0], ARM_VB[1], ARM_VB[2], ARM_VB[3]); ctx.restore();
       ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
       if (th && th.complete) ctx.drawImage(th, -HS * .45, -HS * .53, HS * 1.06, HS * 1.06);   // nudged right: its cuff sits on the sleeve
-      else if (worn && worn.img.complete) { const gh = HS * 1.2, gw = gh * aspect[worn.k]; ctx.drawImage(worn.img, -gw / 2, -gh * .52, gw, gh); }
+      else if (worn && worn.img.complete) { const gh = HS * 1.2 * palm[worn.k], gw = gh * aspect[worn.k]; ctx.drawImage(worn.img, -gw / 2, -HS * 1.2 * .52, gw, gh); }   // fingertips in place; a long cuff runs down the arm
       ctx.restore();
     }
     if (held) drawGlove(held);   // the one in your hand is drawn on top
