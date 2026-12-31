@@ -67,20 +67,21 @@
   function size(){
     DPR = Math.min(2, devicePixelRatio || 1);
     W = document.documentElement.clientWidth; H = Math.round(innerHeight * 1.5);
-    S = W >= 900 ? 92 : Math.min(72, Math.max(52, W * .14));   // bigger on desktop
+    const S0 = W >= 900 ? 92 : Math.min(72, Math.max(52, W * .14));   // bigger on desktop
+    S = S0 * Math.min(1, Math.sqrt(24 / imgs.length) * (W >= 900 ? 1 : 1.1));   // with many kinds of glove, each a little smaller, so the pile stays low
     cv.style.height = H + 'px'; cv.width = W * DPR; cv.height = H * DPR;
-    HS = S * 1.35; hand.ty = H - HS * 1.15;
+    HS = S0 * 1.35; hand.ty = H - HS * 1.15;
     hand.x = hand.x ? Math.min(W - HS * .5, Math.max(HS * .5, hand.x)) : W - HS * .5;   // the first one at the right edge
   }
 
   function spawn(){
     // one of each drawn glove, never two alike; more of them land in the middle
-    const n = imgs.length, half = Math.min(W / 2 - S, 440);
+    const n = imgs.length, half = W / 2 - S;   // across the whole width
     // they appear right under the header of the last screen of the page: seen at once, both while still scrolling and at the very end
     const hd = document.querySelector('header'), top = H - innerHeight + Math.max(0, hd ? hd.getBoundingClientRect().bottom : 0);
     bodies = Array.from({length:n}, (_, i) => ({
       img:imgs[i % imgs.length], k:i % imgs.length, r:S * .48,
-      x:W / 2 + (Math.random() + Math.random() - 1) * half, y:top + S * .3 - S * (i * .3 + Math.random() * .6),   // one after another
+      x:W / 2 + (Math.random() * 1.6 + Math.random() * .4 - 1) * half, y:top + S * .3 - S * (i * .3 + Math.random() * .6),   // one after another
       vx:(Math.random() - .5) * 160, vy:Math.random() * 80,
       a:Math.random() * 6.28, flip:Math.random() < .5 ? -1 : 1, w:(Math.random() - .5) * 8, ph:Math.random() * 6.28
     }));
