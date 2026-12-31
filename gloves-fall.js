@@ -189,7 +189,8 @@
       const px = hand.x, py = hand.y + HS * .4, up = worn && thumbUp(), th = up && thumbImg(YELLOW);
       ctx.save(); ctx.translate(px, py); ctx.rotate(handAngle()); const sc = popScale();
       // the arm: the wrist sits a little above the pivot, the sleeve runs on down past the floor
-      ctx.save(); ctx.translate(0, -HS * .1); const k = HS * 1.22 / WRIST;   // a bit bigger than the glove, so it reads as the hand that fills it ctx.scale(k, k); ctx.translate(-MID, -WRIST);
+      ctx.save(); ctx.translate(0, -HS * .1); const k = HS * 1.22 / WRIST;   // a bit bigger than the glove, so it reads as the hand that fills it
+      ctx.scale(k, k); ctx.translate(-MID, -WRIST);
       if (worn) { ctx.beginPath(); ctx.rect(-200, CUT, 1000, 2000); ctx.clip(); }   // gloved: only the sleeve shows under the glove
       ctx.drawImage(ARM, ARM_VB[0], ARM_VB[1], ARM_VB[2], ARM_VB[3]); ctx.restore();
       ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
@@ -203,7 +204,7 @@
       : hand.phase === 'up' || hand.phase === 'rise' ? (game.streak ? T.row(game.streak) : game.msg || T.try) : '';
     if (label && hand.y < H) {
       ctx.font = '500 13px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const tw = ctx.measureText(label).width + 24, lx = Math.min(W - tw / 2 - 8, Math.max(tw / 2 + 8, hand.x)), ly = hand.y - HS * .62 - 22;
+      const tw = ctx.measureText(label).width + 24, lx = Math.min(W - tw / 2 - 8, Math.max(tw / 2 + 8, hand.x)), ly = hand.y - HS * .9 - 22;
       const pill = () => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx - tw / 2, ly - 14, tw, 28, 14) : ctx.rect(lx - tw / 2, ly - 14, tw, 28); };
       ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,.12)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 2; pill(); ctx.fill();
       ctx.shadowColor = 'transparent';
