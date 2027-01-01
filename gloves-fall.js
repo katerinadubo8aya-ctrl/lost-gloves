@@ -44,8 +44,9 @@
   const SLEEVE_X = -.042;   // the sleeve's middle, as a share of the hand's size, from the pivot
   // how each glove sits on the arm. The layers, bottom to top: inside of the cuff, forearm and hand, glove, sleeve, bare fingertips.
   // OVER: gloves whose cuff is the pretty part (ruffles, fur, fringe, pompoms): the sleeve goes under the glove instead of over it
-  const OVER = new Set([0, 23, 25, 28, 32, 33, 36, 38, 40, 46, 47, 48]);   // glove numbers minus one: fur, baseball, bubbles, paw, fringe, pompoms, ruffles, zigzag, strap, frills, fishnet, fluffy
-  const UPSIDE = {0: 1};   // drawn fingers-down (the fur-cuffed one): turned the right way up on the arm
+  const OVER = new Set([0, 23, 25, 28, 29, 32, 33, 36, 38, 40, 46, 47, 48]);   // glove numbers minus one: fur, baseball, bubbles, paw, foam finger, fringe, pompoms, ruffles, zigzag, strap, frills, fishnet, fluffy
+  const UPSIDE = {0: 1};
+  const NO_MIRROR = new Set([29]);   // the foam finger has a "1" on it: never drawn mirrored, in the pile or on the arm   // drawn fingers-down (the fur-cuffed one): turned the right way up on the arm
   // fingerless gloves: a bare hand drawn for each (img/hands/<n>.svg, in the glove drawing's own units, with room
   // added around it: [share of width on each side, share of height on top]); it shows only where a finger comes out.
   // Each opening: [middle x, y (shares of the drawing), width (share of width), lean in degrees]
@@ -103,7 +104,7 @@
     // one near the top of the pile, not the last one asked for, so it can be found without digging
     const ok = bodies.filter(b => b.k !== want && b !== held).sort((a, b) => a.y - b.y);
     const top = ok.slice(0, Math.max(1, Math.ceil(ok.length * .45))), b = top[Math.floor(Math.random() * top.length)];
-    if (!b) return; want = b.k; wantFlip = -b.flip; loadThumb(want); hintAt = performance.now() / 1000 + 7 + HAND_AT;   // drawn as the mirror of the one in the pile: its pair
+    if (!b) return; want = b.k; wantFlip = NO_MIRROR.has(b.k) ? 1 : -b.flip; loadThumb(want); hintAt = performance.now() / 1000 + 7 + HAND_AT;   // drawn as the mirror of the one in the pile: its pair
   }
   const game = {streak:0, best:+(localStorage.getItem('lg-glove-best') || 0), limit:0, msg:''};
   const pace = () => Math.pow(.87, game.streak);
@@ -242,7 +243,7 @@
   }
   function drawGlove(b){
     if (!b.img.complete || b.y < -S) return;
-    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.scale(b.flip, 1);
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.scale(NO_MIRROR.has(b.k) ? 1 : b.flip, 1);
     const h = S * 1.45 * palm[b.k], w = h * aspect[b.k];   // tall drawings: about as tall as the old square gloves, narrower
     ctx.drawImage(bake(b.img, w, h) || b.img, -w / 2, -h / 2, w, h); ctx.restore();
   }
