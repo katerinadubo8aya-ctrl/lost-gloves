@@ -266,7 +266,8 @@
       ctx.save(); armSpace();
       if (gl) { ctx.beginPath(); ctx.rect(-200, fore, 1000, 2000); ctx.clip(); }
       drawArm(); ctx.restore();
-      const over = gl && !th && OVER.has(gk), front = () => { if (ARM_FRONT.complete) { ctx.save(); armSpace(); drawArm(ARM_FRONT); ctx.restore(); } };
+      const over = th || (gl && OVER.has(gk)),   // the thumbs-up always sits over the sleeve
+         front = () => { if (ARM_FRONT.complete) { ctx.save(); armSpace(); drawArm(ARM_FRONT); ctx.restore(); } };
       if (over) front();   // a glove worn over the sleeve: the sleeve first
       ctx.save(); ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
       if (th && th.complete) {   // the fist about as wide as the glove's palm; the cuff's hem just over the top of the sleeve
