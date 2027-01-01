@@ -1,8 +1,8 @@
 /* The gloves that circled the globe in the intro fall to the bottom of the page when the footer comes into view.
    A small physics world: gravity, a soft bounce, friction that turns sliding into rolling, and gloves that knock
    into each other and settle into a pile on the floor. It runs once per visit and stops when everything is still.
-   The gloves can be dragged and thrown; a hand rises from the floor, wears the one dropped on it and
-   takes it away; then the next person's hand comes up.
+   The gloves can be dragged and thrown; a hand rises from the floor wearing one glove of a pair: find the
+   other one in the pile and drop it on the hand; it takes it away, and the next person's hand comes up.
    Decorative: aria-hidden. Reduced motion: the pile and the hand are simply there, already settled. */
 (() => {
   const G = window.lgGloves, foot = document.querySelector('main footer:not([hidden])') || document.querySelector('footer');
@@ -46,19 +46,27 @@
   const ARM = Object.assign(new Image(), {src:'img/hand.svg?v=2'});
   const ARM_VB = [-17, -17, 538.72, 1724.22], WRIST = 880, CUT = 858, MID = 250;   // in the drawing's units
   const RU = document.documentElement.lang === 'ru';
-  const T = {try:RU ? 'Примерьте' : 'Try one on', row:n => RU ? `${n} подряд` : `${n} in a row`,
+  const T = {try:RU ? 'Найдите пару' : 'Find my pair', nope:RU ? 'Не моя' : 'Not mine', row:n => RU ? `${n} подряд` : `${n} in a row`,
              miss:b => RU ? `Мимо! Рекорд: ${b}` : `Missed! Best: ${b}`};
   // a little game: hands come up one after another at different spots; each glove you give makes the next one quicker
   // and less patient; miss one and it all starts again, slow. The first hand of a round waits for as long as it takes.
   // wait → rise → up (waits for a glove) → cheer (puts it on, thumbs up) → down (leaves with it) → gap → the next person rises
   //                       up → miss (time's up: shakes its head) → down (empty) → gap → …
   const HAND_AT = 1.8;
-  let hand = {x:0, y:1e6, ty:0, phase:'wait', t:0, who:0, rise:reduce ? .01 : .9, cheerFor:1, down:.6, gap:.6}, HS = 70, worn = null;
+  let hand = {x:0, y:1e6, ty:0, phase:'wait', t:0, who:0, rise:reduce ? .01 : .9, cheerFor:1, down:.6, gap:.6, no:0}, HS = 70, worn = null;
+  // the glove this hand still wears: each person comes with a different one, and wants its pair from the pile
+  let want = null, wantFlip = 1, nope = 0, hintAt = 0, hintTimer = 0;   // hintAt: in real seconds, so it counts while the page rests
+  function pickWant(){
+    // one near the top of the pile, not the last one asked for, so it can be found without digging
+    const ok = bodies.filter(b => b.k !== want && b !== held).sort((a, b) => a.y - b.y);
+    const top = ok.slice(0, Math.max(1, Math.ceil(ok.length * .45))), b = top[Math.floor(Math.random() * top.length)];
+    if (!b) return; want = b.k; wantFlip = -b.flip; loadThumb(want); hintAt = performance.now() / 1000 + 7 + HAND_AT;   // drawn as the mirror of the one in the pile: its pair
+  }
   const game = {streak:0, best:+(localStorage.getItem('lg-glove-best') || 0), limit:0, msg:''};
   const pace = () => Math.pow(.87, game.streak);
   const dur = {rise:() => reduce ? .01 : Math.max(.22, .9 * pace()), cheer:() => reduce ? .01 : Math.max(.7, 1.2 * pace()),
                down:() => reduce ? .01 : Math.max(.22, .6 * pace()), gap:() => reduce ? .01 : Math.max(.1, .6 * pace()),
-               wait:() => Math.max(1.1, 4.5 * pace())};
+               wait:() => Math.max(5, 14 * pace())};   // looking for one glove in a pile takes a moment
   const setPhase = ph => { hand.phase = ph; hand.t = 0; };
   function newSpot(){   // anywhere along the bottom, away from the last one
     const lo = HS * .5, hi = W - HS * .5; let x = hand.x;
@@ -102,15 +110,21 @@
     }
     // the hand: hidden under the floor, then it rises with a little overshoot; a thumbs-up when it gets a glove
     const low = H + HS * 1.2, ph = hand.phase; hand.t += dt;
-    if (ph === 'wait') { hand.y = low; if (clock >= HAND_AT) setPhase('rise'); }
+    if (ph === 'wait') { hand.y = low; if (clock >= HAND_AT) { pickWant(); setPhase('rise'); } }
     else if (ph === 'rise') { const t = Math.min(1, hand.t / hand.rise); hand.y = low + (hand.ty - low) * backOut(t); if (t === 1) setPhase('up'); }
-    else if (ph === 'up') { hand.y = hand.ty; if (game.limit && hand.t > game.limit) miss(); }
+    else if (ph === 'up') { hand.y = hand.ty; if (game.limit && hand.t > game.limit) miss();
+      if (!reduce && performance.now() / 1000 > hintAt) {   // a hint for the stuck: the pair gives a little hop, then again every few seconds
+        hintAt = performance.now() / 1000 + 5; const b = bodies.find(b => b.k === want && b !== held);
+        if (b && b.y > H - b.r - 8) { b.vy = -520; b.w = (Math.random() - .5) * 3; }
+      } }
     else if (ph === 'cheer') { hand.y = hand.ty; if (hand.t >= hand.cheerFor) setPhase('down'); }
     else if (ph === 'miss') { hand.y = hand.ty; if (hand.t > .6) setPhase('down'); }
     else if (ph === 'down') { const t = Math.min(1, hand.t / hand.down); hand.y = hand.ty + (low - hand.ty) * t * t;
       if (t === 1) { worn = null; hand.who++; newSpot(); setPhase('gap'); } }   // off it goes, glove and all (or none)
-    else if (ph === 'gap') { hand.y = low; if (hand.t >= hand.gap) { hand.rise = dur.rise(); game.limit = game.streak ? dur.wait() : 0; setPhase('rise'); } }
+    else if (ph === 'gap') { hand.y = low; if (hand.t >= hand.gap) { hand.rise = dur.rise(); game.limit = game.streak ? dur.wait() : 0; pickWant(); setPhase('rise'); } }
     else hand.y = low;
+    if (hand.no > 0) hand.no = Math.max(0, hand.no - dt);
+    if (nope > 0) nope = Math.max(0, nope - dt);
     if (held) {   // the glove under the finger or cursor follows it, pushing the others out of the way
       held.vx = (grab.x - held.x) * 22; held.vy = (grab.y - held.y) * 22; held.w *= .9;
     }
@@ -161,7 +175,7 @@
   }
 
   const handAngle = () => hand.phase === 'miss' ? Math.sin(hand.t * 34) * .12 * (1 - hand.t / .6)   // shakes its head: no glove
-    : 0;
+    : hand.no > 0 ? Math.sin(hand.no * 34) * .12 * (hand.no / .6) : 0;   // or the wrong one
   // after the glove goes on: a beat with the open gloved hand, then it pops into a thumbs-up
   const ON = .16, thumbUp = () => hand.phase === 'down' || (hand.phase === 'cheer' && (reduce || hand.t > ON));
   const popScale = () => { if (hand.phase !== 'cheer' || reduce) return 1; const t = Math.min(1, Math.max(0, (hand.t - ON) / .28));
@@ -171,6 +185,10 @@
     hand.down = dur.down(); hand.gap = .9;
   }
   function wear(b){   // dropped on the hand: it puts the glove on, gives a thumbs-up, and leaves with it; a new glove falls to replace it
+    if (b.k !== want) {   // not its pair: a shake of the head, and the glove is tossed back onto the pile
+      hand.no = .6; nope = 1.1; const sg = b.x < hand.x ? -1 : 1;
+      b.vx = sg * (420 + Math.random() * 200); b.vy = -780; b.w = sg * 6; return;
+    }
     bodies.splice(bodies.indexOf(b), 1); worn = b; loadThumb(b.k);
     game.streak++; game.msg = '';
     if (game.streak > game.best) { game.best = game.streak; try { localStorage.setItem('lg-glove-best', game.best); } catch (e) {} }
@@ -197,7 +215,8 @@
       // the arm: the wrist sits a little above the pivot, the sleeve runs on down past the floor
       ctx.save(); ctx.translate(0, -HS * .1); const k = HS * 1.22 / WRIST;   // a bit bigger than the glove, so it reads as the hand that fills it
       ctx.scale(k, k); ctx.translate(-MID, -WRIST);
-      if (worn) { ctx.beginPath(); ctx.rect(-200, CUT, 1000, 2000); ctx.clip(); }   // gloved: only the sleeve shows under the glove
+      const gl = worn || (want != null && imgs[want]);
+      if (gl) { ctx.beginPath(); ctx.rect(-200, CUT, 1000, 2000); ctx.clip(); }   // gloved: only the sleeve shows under the glove
       ctx.drawImage(bake(ARM, ARM_VB[2] * k, ARM_VB[3] * k) || ARM, ARM_VB[0], ARM_VB[1], ARM_VB[2], ARM_VB[3]); ctx.restore();
       ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
       if (th && th.complete) {   // the fist about as wide as the glove's palm; the cuff's hem just over the top of the sleeve
@@ -205,23 +224,34 @@
         ctx.drawImage(bake(th, tw * k * 1.2, tht * k * 1.2) || th, tx, ty, tw, tht); ctx.restore();
       }
       else if (worn && worn.img.complete) { const gh = HS * 1.2 * palm[worn.k], gw = gh * aspect[worn.k]; ctx.drawImage(bake(worn.img, gw * 1.2, gh * 1.2) || worn.img, -gw / 2, -HS * 1.2 * .52, gw, gh); }   // fingertips in place; a long cuff runs down the arm
+      else if (want != null && imgs[want].complete) {   // the glove it came with, the mirror of its pair in the pile
+        const im = imgs[want], gh = HS * 1.2 * palm[want], gw = gh * aspect[want]; ctx.scale(wantFlip, 1);
+        ctx.drawImage(bake(im, gw * 1.2, gh * 1.2) || im, -gw / 2, -HS * 1.2 * .52, gw, gh); }
       ctx.restore();
     }
     if (held) drawGlove(held);   // the one in your hand is drawn on top
     // a small pill above the hand (so the pile never hides it): what to do, the score, or the miss; a bar for the time left
     const label = hand.phase === 'miss' || (hand.phase === 'down' && !worn) ? game.msg
+      : nope > 0 && hand.phase === 'up' ? T.nope
       : hand.phase === 'up' || hand.phase === 'rise' ? (game.streak ? T.row(game.streak) : game.msg || T.try) : '';
     if (label && hand.y < H) {
+      // while it waits, the pill also shows the glove it wears, so you know which pair to look for in the yellow pile
+      const show = (hand.phase === 'up' || hand.phase === 'rise') && want != null && imgs[want].complete;
+      const ih = 36, im = show && imgs[want], iw = show ? Math.min(40, ih * aspect[want] * palm[want]) : 0, pad = show ? iw + 8 : 0;
       ctx.font = '500 13px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const tw = ctx.measureText(label).width + 24, lx = Math.min(W - tw / 2 - 8, Math.max(tw / 2 + 8, hand.x)), ly = hand.y - HS * .9 - 22;
-      const pill = () => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx - tw / 2, ly - 14, tw, 28, 14) : ctx.rect(lx - tw / 2, ly - 14, tw, 28); };
+      const ph = show ? 46 : 28, tw = ctx.measureText(label).width + 24 + pad, lx = Math.min(W - tw / 2 - 8, Math.max(tw / 2 + 8, hand.x)), ly = hand.y - HS * .9 - 22 - (show ? 9 : 0);
+      const pill = () => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx - tw / 2, ly - ph / 2, tw, ph, ph / 2) : ctx.rect(lx - tw / 2, ly - ph / 2, tw, ph); };
       ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,.12)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 2; pill(); ctx.fill();
       ctx.shadowColor = 'transparent';
       if (game.limit && hand.phase === 'up') {   // time left: a yellow bar along the bottom of the pill, running out
         ctx.save(); pill(); ctx.clip(); ctx.fillStyle = '#ffd400';
-        ctx.fillRect(lx - tw / 2, ly + 10, tw * Math.max(0, 1 - hand.t / game.limit), 4); ctx.restore();
+        ctx.fillRect(lx - tw / 2, ly + ph / 2 - 4, tw * Math.max(0, 1 - hand.t / game.limit), 4); ctx.restore();
       }
-      ctx.fillStyle = '#111'; ctx.fillText(label, lx, ly);
+      if (show) {   // the glove, upright and as the hand wears it
+        const gh = ih, gw = gh * aspect[want], k = Math.min(1, iw / gw), x0 = lx - tw / 2 + 12 + iw / 2;
+        ctx.save(); ctx.translate(x0, ly); ctx.scale(wantFlip * k, k); ctx.drawImage(bake(im, gw, gh) || im, -gw / 2, -gh / 2, gw, gh); ctx.restore();
+      }
+      ctx.fillStyle = '#111'; ctx.fillText(label, lx + pad / 2, ly);
     }
   }
 
@@ -232,7 +262,9 @@
     draw();
     const moving = !!held || !(hand.phase === 'up' && !game.limit) || bodies.some(b => Math.abs(b.vx) + Math.abs(b.vy) > 6 || Math.abs(b.w) > .05);
     still = moving ? 0 : still + dt;
-    if (still < .6) requestAnimationFrame(tick); else running = false;   // everything at rest: stop
+    if (still < .6) requestAnimationFrame(tick);
+    else { running = false;   // everything at rest: stop, and wake up again when the next hint is due
+      if (hand.phase === 'up' && !reduce) { clearTimeout(hintTimer); hintTimer = setTimeout(wake, Math.max(50, (hintAt - performance.now() / 1000) * 1000 + 30)); } }
   }
 
   function drop(){
