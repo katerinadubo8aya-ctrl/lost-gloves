@@ -16,6 +16,7 @@ window.introLang = L => {
   S = STR[L] || STR.en;
   phrases.forEach((el, i) => el.innerHTML = S.say[i]);
   note.innerHTML = S.note; hint.querySelector('span').textContent = S.hint; skip.textContent = S.skip;
+  sec.style.setProperty('--skip-w', skip.offsetWidth + 'px');   // the footnote sits beside the Skip button on phones, as wide as the room it leaves
   draw();
 };
 // the map's palettes (index.html PAL): land is the map background, water a step darker
