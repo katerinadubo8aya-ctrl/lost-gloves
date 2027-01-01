@@ -46,9 +46,12 @@
       return `<path class="o" d="${pts(side.concat(other))}"/>`;
     }).join('');
   }
+  // an invisible box bigger than anything the glove draws (shadows, fingers, the marks around it): the browser then
+  // repaints the whole logo on every frame; without it Safari left the soft edges of earlier shadows behind as thin lines
+  const PAINT = '<rect x="-60" y="-140" width="1060" height="1040" fill="#000" fill-opacity="0"/>';
   function art(k, tr = '', deg){
     const f = F[k];
-    return shadow(f) + `<g transform="${tr}">` + (k === 7 ? splitArt(deg)
+    return PAINT + shadow(f) + `<g transform="${tr}">` + (k === 7 ? splitArt(deg)
       : `<g transform="${padT(f.P)}"><path class="o" d="${f.out}"/></g><g transform="translate(0 904) scale(.05 -.05)"><path class="y" d="${f.yel}"/></g>`)
       + knit(k) + '</g>';
   }
