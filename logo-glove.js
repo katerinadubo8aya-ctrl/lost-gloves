@@ -147,7 +147,8 @@
         } else g.acc = 0;
       }
       const key = g.wave >= 0 ? 'w' + g.wave.toFixed(3) : String(g.k);
-      if (key !== g.shown) { g.svg.innerHTML = g.wave >= 0 ? waveArt(g.wave) : art(g.k); g.shown = key; }
+      if (key !== g.shown) {   // a fresh drawing for each frame: Safari could leave bits of the last frame (a stray shadow) when one was redrawn in place
+        const n = g.svg.cloneNode(false); n.innerHTML = g.wave >= 0 ? waveArt(g.wave) : art(g.k); g.svg.replaceWith(n); g.svg = n; g.shown = key; }
       if (g.wave >= 0 || g.k !== (g.want ? 7 : 0) || (g.want && !g.waved)) busy = true;
     }
     if (busy) raf = requestAnimationFrame(tick);
