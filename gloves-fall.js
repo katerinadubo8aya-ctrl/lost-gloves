@@ -43,23 +43,28 @@
   const FIT = [[1,0],[1,0.067],[1,-0.026],[1,0.189],[1,0.069],[1,-0.094],[1,-0.115],[1,-0.007],[1,0.057],[1,-0.008],[1,0.002],[1,0.154],[1,0.006],[1,-0.18],[1,0.03],[1,0.09],[1,0.096],[1,-0.031],[1,-0.211],[1,0],[1,0.003],[1,-0.031],[1,-0.018],[1,-0.037],[1,0.024],[1,-0.067],[1,-0.022],[1,0.045],[1,0.021],[1,-0.065],[1,-0.078],[1,0.068],[1,0.059],[1,-0.066],[1,0.071],[1,-0.04],[1,-0.14],[1,-0.044],[1,-0.074],[1,-0.067],[1,0.066],[1,0.052],[1,-0.035],[1,0.014],[1,-0.006],[1,0.082],[1,-0.013],[1,0.049],[1,-0.098]];
   const SLEEVE_X = -.042;   // the sleeve's middle, as a share of the hand's size, from the pivot
   const UPSIDE = {0: 1};   // drawn fingers-down (the fur-cuffed one): turned the right way up on the arm
-  // fingerless gloves: where a bare fingertip comes out, in shares of the drawing's width / height:
-  // [opening's middle x, y, opening's width, how far the finger sticks out (× its width), lean in degrees]
-  const TIPS = {
-    40: [[.095, .36, .13, .75, -52], [.343, .096, .13, .8, -8], [.52, .044, .165, .8, -3], [.713, .08, .165, .75, 4], [.9, .176, .14, .7, 18]],
-    47: [[.107, .30, .145, .75, -52], [.348, .124, .17, .8, -6], [.545, .056, .19, .8, -4], [.73, .05, .19, .75, 2], [.904, .16, .16, .7, 18]],
-    35: [[.104, .104, .14, .7, -15], [.285, .036, .175, .8, -3], [.479, .036, .158, .8, 2], [.648, .064, .135, .7, 8]],
-  };
-  function tips(k, x, y, gw, gh){   // bare fingers out of a fingerless glove, in the hand's own yellow and the drawings' outline
-    const T = TIPS[k]; if (!T) return;
-    ctx.save(); ctx.fillStyle = '#f7cb0f'; ctx.strokeStyle = '#000'; ctx.lineJoin = ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, gw * .022);
-    for (const [fx, fy, fw, fl, deg] of T) {
-      const hw = fw * gw * .44, L = fl * fw * gw + hw * .2, r = hw;
-      ctx.save(); ctx.translate(x + fx * gw, y + fy * gh); ctx.rotate(deg * Math.PI / 180);
-      ctx.beginPath(); ctx.moveTo(-hw, 0); ctx.lineTo(-hw * .96, -L + r); ctx.arc(0, -L + r, hw * .96, Math.PI, 0); ctx.lineTo(hw, 0);
-      ctx.fill(); ctx.stroke();                 // the finger, from the middle of the opening
-      ctx.restore();
+  // fingerless gloves: a bare hand drawn for each (img/hands/<n>.svg, in the glove drawing's own units, with room
+  // added around it: [share of width on each side, share of height on top]); it shows only where a finger comes out.
+  // Each opening: [middle x, y (shares of the drawing), width (share of width), lean in degrees]
+  const HANDS = {
+    40: [[.095, .36, .13, -52], [.343, .096, .13, -8], [.52, .044, .165, -3], [.713, .08, .165, 4], [.9, .176, .14, 18]],
+    47: [[.107, .30, .145, -52], [.348, .124, .17, -6], [.545, .056, .19, -4], [.73, .05, .19, 2], [.904, .16, .16, 18]],
+    35: [[.104, .104, .14, -15], [.285, .036, .175, -3], [.479, .036, .158, 2], [.648, .064, .135, 8]],
+  }, HAND_PAD = [.12, .3], handImg = [];
+  function tips(k, x, y, gw, gh){   // the fingertips out of the openings: the hand drawn over the glove, only above each opening's middle
+    const T = HANDS[k]; if (!T) return;
+    const im = handImg[k] || (handImg[k] = Object.assign(new Image(), {src:`img/hands/${k + 1}.svg?v=1`}));
+    if (!im.complete || !im.naturalWidth) return;
+    ctx.save(); ctx.beginPath();
+    for (const [fx, fy, fw, deg] of T) {
+      const w = fw * gw, a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), ox = x + fx * gw, oy = y + fy * gh;
+      const P = (u, v) => [ox + u * c - v * s, oy + u * s + v * c];
+      [[-w, 0], [-w, -w * 3], [w, -w * 3], [w, 0]].forEach(([u, v], n) => ctx[n ? 'lineTo' : 'moveTo'](...P(u, v)));
+      ctx.closePath();
     }
+    ctx.clip();
+    const [sx, sy] = HAND_PAD, hw = gw * (1 + 2 * sx), hh = gh * (1 + sy);
+    ctx.drawImage(bake(im, hw * 1.2, hh * 1.2) || im, x - sx * gw, y - sy * gh, hw, hh);
     ctx.restore();
   }
   function wearGlove(k, im, flip){   // the glove on the arm (mirrored when it's the other hand), with fingertips where it has none
