@@ -7,6 +7,9 @@
 <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<script>/* day or night before the first paint, so the page never flashes light first */
+try { const m = localStorage.getItem('gm-mode'), h = new Date().getHours();
+  document.documentElement.dataset.mode = m === 'day' || m === 'night' ? m : (h >= 7 && h < 19 ? 'day' : 'night'); } catch(e){}</script>
 <meta name="description" content="Сколько перчаток нашли, какие и где. Левые или правые, какого цвета, на чём их оставляют.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Потерянная перчатка">

@@ -7,6 +7,9 @@
 <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<script>/* day or night before the first paint, so the page never flashes light first; the map refines it by the sun once it loads */
+try { const m = localStorage.getItem('gm-mode'), h = new Date().getHours();
+  document.documentElement.dataset.mode = m === 'day' || m === 'night' ? m : (h >= 7 && h < 19 ? 'day' : 'night'); } catch(e){}</script>
 <meta name="description" content="У каждой перчатки есть пара. Карта найденных перчаток: отметьте находку или найдите свою.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Потерянная перчатка">
@@ -610,12 +613,21 @@ const last = mine[mine.length - 1];
 const initial = last
   ? {center:[last.lng, last.lat], zoom:12}
   : {bounds:[[-170,-55],[190,72]], fitBoundsOptions:{padding:16}};
-const map = new maplibregl.Map({container:'map', style:style(PAL.day), ...initial, minZoom:0.5, attributionControl:{compact:true,customAttribution:'© OpenStreetMap · OpenFreeMap'}, dragRotate:false, pitchWithRotate:false});
+// the first colours are already the right ones: the same choice applyMode makes, from where the map opens
+const firstMode = (() => {
+  let m = 'auto'; try { m = localStorage.getItem('gm-mode') || 'auto'; } catch(e){}
+  if (m === 'day' || m === 'night') return m;
+  if (initial.center && initial.zoom >= 4 && window.SunCalc)
+    return SunCalc.getPosition(new Date(), initial.center[1], initial.center[0]).altitude > -0.05 ? 'day' : 'night';
+  const h = new Date().getHours(); return h >= 7 && h < 19 ? 'day' : 'night';
+})();
+document.documentElement.dataset.mode = firstMode;
+const map = new maplibregl.Map({container:'map', style:style(PAL[firstMode]), ...initial, minZoom:0.5, attributionControl:{compact:true,customAttribution:'© OpenStreetMap · OpenFreeMap'}, dragRotate:false, pitchWithRotate:false});
 map.touchZoomRotate.disableRotation();
 
 /* ---------- day / night ---------- */
 const MODES = ['auto','day','night'];
-let modeIdx = 0, current = null;
+let modeIdx = 0, current = firstMode;
 try { modeIdx = Math.max(0, MODES.indexOf(localStorage.getItem('gm-mode'))); } catch(e){}
 function sunMode(){
   // zoomed out to continents, "the map centre" means nothing: follow the visitor's own clock
