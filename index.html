@@ -389,6 +389,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
 <script src="search.js"></script>
+<script src="place.js?v=1"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -1062,13 +1063,7 @@ $('del').onclick = async () => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('card').classList.contains('min')) return setMin(false); if (!$('more').hidden) return $('moreSkip').click(); closeDraft(); closeView(); ['ask','where'].forEach(id => $(id).hidden = true); pendingPhoto = null; $('results').innerHTML = ''; } });
 async function placeLabel(lat, lng){
   // street + neighbourhood + city, never a house number
-  try {
-    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 5000);
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&lat=${lat}&lon=${lng}`, {signal:ctl.signal, headers:{'Accept-Language':L}});
-    const a = (await r.json()).address || {};
-    const parts = [a.road || a.pedestrian || a.footway || a.park, a.suburb || a.city_district || a.neighbourhood, a.city || a.town || a.village || a.county, a.country];
-    return [...new Set(parts.filter(Boolean))].slice(0, 3).join(', ').slice(0, 120) || null;
-  } catch(e) { return null; }
+  try { return await lgPlace.ask(lat, lng, L); } catch(e) { return null; }
 }
 const toBlob = dataUrl => fetch(dataUrl).then(r => r.blob());
 async function thumb(dataUrl){   // small copy kept in this browser for "my pending gloves"
@@ -1222,7 +1217,9 @@ function openView(p){
   fillKey(k); $('viewEdit').hidden = !k; $('viewKey').hidden = !k;
   const det = detailsText(p); $('viewDet').hidden = !det; $('viewDet').textContent = det;
   $('viewTitle').textContent = nameOf(p);
-  $('viewLL').textContent = [p.num && p.title ? t('num') + p.num : '', p.label, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
+  const ll = place => [p.num && p.title ? t('num') + p.num : '', place, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
+  $('viewLL').textContent = ll(lgPlace.show(p.label, p.lat, p.lng, L));   // the place in the page's language: at once as saved, then as OpenStreetMap names it
+  lgPlace.fetchIn(p.label, p.lat, p.lng, L).then(s => { if (s && selected === p.id && !$('view').hidden) $('viewLL').textContent = ll(s); });
   $('viewYours').hidden = !!(p.pending || k); $('viewYours').href = nearHref(p.lat, p.lng);
   $('viewCap').hidden = !p.caption; $('viewCap').textContent = p.caption ? (L === 'ru' ? `«${p.caption}»` : `“${p.caption}”`) : '';
   $('view').hidden = false;

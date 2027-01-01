@@ -207,6 +207,7 @@ body:has(#sheet:not([hidden])) .on{display:none}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
 <script src="search.js"></script>
+<script src="place.js?v=1"></script>
 <script src="logo-glove.js?v=3" data-wave="load" defer></script>
 <script>
 {
@@ -440,8 +441,11 @@ function build(){
     b.type = 'button'; b.className = 'tile'; b.dataset.k = k;
     const near = origin ? dist(g.d) : '';
     b.innerHTML = `<span class="ph"><img alt="">${near ? `<span class="dist">${near}</span>` : ''}</span>`
-      + `<span class="cap"><b>${esc(nameOf(g))}</b>${esc([dateText(g.discovery_date), g.location_label].filter(Boolean).join(' · '))}</span>`;
-    b.setAttribute('aria-label', [nameOf(g), near && t('away', {d:near}), dateText(g.discovery_date), g.location_label].filter(Boolean).join(', '));
+      + `<span class="cap"><b>${esc(nameOf(g))}</b><span class="pl"></span></span>`;
+    const placeIs = pl => { b.querySelector('.pl').textContent = [dateText(g.discovery_date), pl].filter(Boolean).join(' · ');
+      b.setAttribute('aria-label', [nameOf(g), near && t('away', {d:near}), dateText(g.discovery_date), pl].filter(Boolean).join(', ')); };
+    placeIs(lgPlace.show(g.location_label, g.lat, g.lng, L));   // the place in the page's language: at once as saved, then as OpenStreetMap names it
+    lgPlace.fetchIn(g.location_label, g.lat, g.lng, L).then(s => { if (s && b.isConnected) placeIs(s); });
     field.appendChild(b);
     const img = b.querySelector('img'); const tl = {el:b, ph:b.firstChild, img, g, x:0, y:0, src:false, r:RATIO[g.id]};
     img.onload = () => { tl.r = RATIO[g.id] = img.naturalWidth / img.naturalHeight; shape(tl); img.classList.add('ok'); };
@@ -703,7 +707,9 @@ let cur = -1;
 function fill(g){
   $('oneTitle').textContent = nameOf(g);
   const d = origin ? t('away', {d:dist(metres(origin, g))}) : '';
-  $('oneMeta').textContent = [g.title ? t('num') + g.id : '', g.location_label, d].filter(Boolean).join(' · ');
+  const meta = pl => [g.title ? t('num') + g.id : '', pl, d].filter(Boolean).join(' · ');
+  $('oneMeta').textContent = meta(lgPlace.show(g.location_label, g.lat, g.lng, L));
+  lgPlace.fetchIn(g.location_label, g.lat, g.lng, L).then(s => { if (s && $('oneTitle').textContent === nameOf(g)) $('oneMeta').textContent = meta(s); });
   const det = detailsText(g); $('oneDet').hidden = !det; $('oneDet').textContent = det;
   $('oneCap').hidden = !g.caption; $('oneCap').textContent = g.caption ? (L === 'ru' ? `«${g.caption}»` : `“${g.caption}”`) : '';
   $('oneSeen').textContent = t('seen', {d:dateText(g.discovery_date, true)});
