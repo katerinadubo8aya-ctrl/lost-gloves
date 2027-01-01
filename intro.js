@@ -20,7 +20,7 @@ window.introLang = L => {
 };
 // the map's palettes (index.html PAL): land is the map background, water a step darker
 const PAL = {day:{land:'#f1f1ee', water:'#dfe1e1', pin:'#111', ring:'rgba(0,0,0,.35)', halo:'#f1f1ee'},
-             night:{land:'#303030', water:'#1c1c1c', pin:'#fff', ring:'rgba(255,255,255,.55)', halo:'#0a0a0a'}};
+             night:{land:'#0a0a0a', water:'#151616', pin:'#fff', ring:'rgba(255,255,255,.55)', halo:'#0a0a0a'}};
 const pal = () => PAL[document.documentElement.dataset.mode === 'night' ? 'night' : 'day'];
 
 /* ---- land: Natural Earth 1:110m outlines, delta-packed in tenths of a degree ---- */
@@ -117,6 +117,10 @@ function draw(now = performance.now()){
   const R0 = Math.max(W * .62, H * .78);
   const e = ease(out), R = R0 * (1 + p * .06) * (1 + 9 * Math.pow(out, 2.2));
   const cx = W / 2, cy = (R0 + H * (W > H ? .78 : .62)) * (1 - e) + (H / 2 + R * .3) * e;   // the horizon sits below the words
+  // a thin glow of atmosphere on the rim
+  const g = c.createRadialGradient(cx, cy, R * .985, cx, cy, R * 1.06);
+  g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R * 1.06, 0, 7); c.fill();
   // the globe: water disc with a soft lift off the page
   c.fillStyle = P.water; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill();
   // turn: slow spin plus a turn with the scroll; starts on Europe and Africa, ends on Russia
