@@ -85,7 +85,13 @@
   const ARM = Object.assign(new Image(), {src:'img/hand.svg?v=2'});
   const ARM_VB = [-17, -17, 538.72, 1724.22], WRIST = 880, CUT = 858, MID = 250;   // in the drawing's units
   // the sleeve, drawn again over the glove: everything below the front edge of its opening
-  const SLEEVE = [[-40, 860], [62, 860], [78, 884], [133, 904], [203, 910], [283, 901], [330, 889], [362, 869], [372, 852], [440, 852], [440, 1750], [-40, 1750]];
+  const RIM = [[58, 866], [78, 886], [133, 905], [203, 911], [283, 902], [330, 890], [362, 870], [384, 858]];   // the front edge of the sleeve's opening
+  const SLEEVE = [[-40, 850], [50, 850], ...RIM, [440, 850], [440, 1750], [-40, 1750]];
+  function rimPath(){   // a smooth line through the rim's points
+    ctx.beginPath(); ctx.moveTo(...RIM[0]);
+    for (let i = 1; i < RIM.length - 1; i++) ctx.quadraticCurveTo(...RIM[i], (RIM[i][0] + RIM[i + 1][0]) / 2, (RIM[i][1] + RIM[i + 1][1]) / 2);
+    ctx.lineTo(...RIM[RIM.length - 1]);
+  }
   const RU = document.documentElement.lang === 'ru';
   const T = {try:RU ? 'Найдите пару' : 'Find my pair', nope:RU ? 'Не моя' : 'Not mine', row:n => RU ? `${n} подряд` : `${n} in a row`,
              miss:RU ? 'Время вышло' : 'Time’s up', again:b => RU ? `Заново! Рекорд: ${b}` : `Start again · Best: ${b}`};
@@ -272,7 +278,10 @@
       else if (worn && worn.img.complete) wearGlove(worn.k, worn.img, 1);   // fingertips in place
       else if (want != null && imgs[want].complete) wearGlove(want, imgs[want], wantFlip);   // the glove it came with, the mirror of its pair in the pile
       ctx.restore();
-      if (gl) { ctx.save(); armSpace(); ctx.beginPath(); SLEEVE.forEach(([a, b], n) => n ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.clip(); drawArm(); ctx.restore(); }   // a long cuff tucks into the sleeve
+      if (gl) {   // a long cuff tucks into the sleeve: the sleeve drawn again over it, with an outlined edge where the glove goes in
+        ctx.save(); armSpace(); ctx.beginPath(); SLEEVE.forEach(([a, b], n) => n ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.clip(); drawArm(); ctx.restore();
+        ctx.save(); armSpace(); rimPath(); ctx.strokeStyle = '#000'; ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore();
+      }
       ctx.restore();
     }
     if (held) drawGlove(held);   // the one in your hand is drawn on top
