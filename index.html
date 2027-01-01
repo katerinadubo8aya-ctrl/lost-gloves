@@ -178,8 +178,26 @@ html:not([data-mode=night]) .yours .ico{background:#fff}
 /* the phone draws date fields in its own region's language, so the site draws the text and keeps the native picker on top, invisible */
 .dateBox svg{flex:none;width:18px;height:18px;margin-right:8px;stroke:var(--muted);fill:none;stroke-width:1.6;stroke-linecap:round}
 .dateBox{position:relative;display:flex;align-items:center;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:var(--fs-body);cursor:pointer}
-.dateBox:focus-within{outline:2px solid var(--yellow);outline-offset:2px}
-.card .dateBox input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+
+.dateBox{background:transparent;font:inherit;font-size:var(--fs-body);color:var(--ink)}
+.dateBox:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+/* our own calendar, opened inside the card: big days, the future faded and out of reach */
+.cal{margin-top:8px;padding:8px 0 4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cal[hidden]{display:none}
+.cal .ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.cal .ch b{font-size:var(--fs-body);font-weight:600;text-transform:capitalize}
+.cal .ch button{width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.cal .ch button:disabled{opacity:.25;cursor:default}
+.cal .ch svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cal .cg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.cal .wd{height:28px;line-height:28px;font-size:var(--fs-micro);color:var(--muted);text-transform:capitalize}
+.cal .d{height:44px;margin:0 auto;width:44px;max-width:100%;border:0;border-radius:50%;background:transparent;color:var(--ink);font:inherit;font-size:var(--fs-body);font-variant-numeric:tabular-nums;cursor:pointer}
+.cal .d:hover:not(:disabled){background:var(--soft)}
+.cal .d.now{font-weight:700}
+.cal .d.now::after{content:"";display:block;width:4px;height:4px;margin:-2px auto 0;border-radius:50%;background:currentColor}
+.cal .d[aria-pressed=true]{background:var(--yellow);color:#111;font-weight:600}
+.cal .d:disabled{color:var(--muted);opacity:.4;cursor:default}
+.cal .d:focus-visible{outline:2px solid var(--yellow);outline-offset:1px}
 .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .btn:disabled{opacity:.6;cursor:progress}
 .pin.mine i{background:transparent;box-shadow:inset 0 0 0 2px var(--pin)}
@@ -258,7 +276,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 #card.editing > *{flex:none}
 #card.editing .cardHead{order:0}
 #card.editing .drop.has{height:clamp(96px,calc(100dvh - 523px),340px)!important}   /* as big as fits with the details heading still in view */#card.editing .photoWrap{order:2}
-#card.editing .note{order:4}#card.editing .dateRow{order:5}#card.editing .edet{order:6}#card.editing .trap{order:7}
+#card.editing .note{order:4}#card.editing .dateRow,#card.editing .cal{order:5}#card.editing .edet{order:6}#card.editing .trap{order:7}
 /* editing rhythm (8px steps): 4 ties a control to its photo, 12 inside a group, 16 between groups; a hairline sets the optional details apart */
 #card.editing #cardName{margin:16px 0 0}
 #card.editing .photoWrap{margin-top:16px}#card.editing .drop{margin-top:0}
@@ -332,7 +350,8 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   <div class="photoActs" id="photoActs" hidden><button type="button" class="pa change" id="photoChange"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="18" height="13.5" rx="2.5"/><circle cx="12" cy="13.2" r="3.4"/><path d="M8.5 6.5 10 4.3h4l1.5 2.2"/></svg><span data-t="change"></span></button><button type="button" class="pa bin" id="photoRemove"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M10 7V4.8h4V7M6.5 7l.9 12.2a1.8 1.8 0 0 0 1.8 1.6h5.6a1.8 1.8 0 0 0 1.8-1.6L17.5 7M10 11v6M14 11v6"/></svg><span data-t="removePhoto"></span></button><button type="button" class="pa bin" id="del" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M10 7V4.8h4V7M6.5 7l.9 12.2a1.8 1.8 0 0 0 1.8 1.6h5.6a1.8 1.8 0 0 0 1.8-1.6L17.5 7M10 11v6M14 11v6"/></svg><span id="delTxt"></span></button></div>
   </div>
   <div class="note" id="geoNote" hidden aria-live="polite"></div>
-  <label class="dateRow"><span data-t="foundOn"></span><span class="dateBox"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span id="dateShown" aria-hidden="true"></span><input type="date" id="cardDate" required></span></label>
+  <div class="dateRow"><span data-t="foundOn"></span><button type="button" class="dateBox" id="dateBtn" aria-expanded="false" aria-controls="cal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span id="dateShown"></span></button><input type="hidden" id="cardDate"></div>
+  <div class="cal" id="cal" hidden></div>
   <input id="cardName" maxlength="80" data-t-ph="namePh" data-t-aria="nameAria">
   <details class="more edet" id="eDet" hidden>
     <summary data-t="detHead"></summary>
@@ -463,7 +482,7 @@ en:{
   reading:'Reading photo…', gpsPlaced:'Placed where the photo was taken. Adjust if needed.',
   searchHint:'Search for the street, then pick it from the list', tapHint:'Tap where you found it',
   searching:'Searching…', nothing:'Nothing found. Try a street or a landmark.',
-  searchNA:'Search is unavailable right now. You can still click the map.', today:'Today', yesterday:'Yesterday'
+  searchNA:'Search is unavailable right now. You can still click the map.', today:'Today', yesterday:'Yesterday', calPrev:'Previous month', calNext:'Next month'
 },
 ru:{
   title:'Потерянная перчатка', mark:'Потерянная перчатка', about:'О проекте', mapAria:'Карта. Нажмите на карту или Enter, чтобы поставить метку в центре.',
@@ -522,7 +541,7 @@ ru:{
   reading:'Читаем фото…', gpsPlaced:'Метка стоит там, где снято фото. Поправьте, если нужно.',
   searchHint:'Найдите улицу и выберите её в списке', tapHint:'Нажмите там, где нашли перчатку',
   searching:'Ищем…', nothing:'Ничего не нашлось. Попробуйте улицу или ориентир.',
-  searchNA:'Поиск сейчас недоступен. Можно просто нажать на карту.', today:'Сегодня', yesterday:'Вчера'
+  searchNA:'Поиск сейчас недоступен. Можно просто нажать на карту.', today:'Сегодня', yesterday:'Вчера', calPrev:'Предыдущий месяц', calNext:'Следующий месяц'
 }};
 /* messages written by the database (supabase/*.sql) */
 const SRV_RU = {
@@ -971,7 +990,7 @@ function openDraft(lng,lat,name='',source='tap',zoom){
   draft.on('drag', updateCard);
   draft.on('dragend', () => { draftDragged = true; });
   $('cardName').value = name;
-  $('cardDate').max = today(); setDate(pendingDate || today()); pendingDate = null;
+  setDate(pendingDate || today()); pendingDate = null; calClose();
   setPhoto(null);
   $('where').hidden = true;
   if (pendingPhoto) { setPhoto(pendingPhoto); pendingPhoto = null; }
@@ -1044,10 +1063,35 @@ function showDate(){
   const short = dateText(v).replace(/[\s,]*\d{4}$/, '');   // "4 December 2026" -> "4 December"
   $('dateShown').textContent = v === today() ? `${t('today')}, ${short}` : v === yest ? `${t('yesterday')}, ${short}` : dateText(v);
 }
-$('cardDate').addEventListener('input', showDate);
-$('cardDate').addEventListener('change', showDate);
-// some browsers open the calendar only from their own icon, which is hidden here
-$('cardDate').addEventListener('click', e => { try { e.target.showPicker(); } catch(err){} });
+// the calendar: a month at a time, Monday first, in the page's language; days after today can't be picked
+let calMonth = null;   // [year, month] shown
+const iso = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+const calLoc = () => (navigator.languages || []).find(l => l.toLowerCase().startsWith(L)) || L;
+const ARROW = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+function calDraw(){
+  const [y, m] = calMonth, now = today(), pick = $('cardDate').value || now, first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
+  const lead = (first.getDay() + 6) % 7, thisMonth = now.slice(0, 7) === iso(y, m, 1).slice(0, 7);
+  const wd = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(calLoc(), {weekday:'short'}).replace('.', ''));
+  let h = `<div class="ch"><button type="button" class="prev" aria-label="${esc(t('calPrev'))}">${ARROW('M15 5l-7 7 7 7')}</button>`
+    + `<b aria-live="polite">${esc(first.toLocaleDateString(calLoc(), {month:'long', year:'numeric'}).replace(/\s*г\.$/, ''))}</b>`
+    + `<button type="button" class="next" aria-label="${esc(t('calNext'))}"${thisMonth ? ' disabled' : ''}>${ARROW('M9 5l7 7-7 7')}</button></div>`
+    + `<div class="cg">` + wd.map(w => `<span class="wd" aria-hidden="true">${esc(w)}</span>`).join('') + '<span></span>'.repeat(lead);
+  for (let d = 1; d <= days; d++) { const v = iso(y, m, d);
+    h += `<button type="button" class="d${v === now ? ' now' : ''}" data-v="${v}" aria-pressed="${v === pick}" aria-label="${esc(dateText(v))}"${v > now ? ' disabled' : ''}>${d}</button>`; }
+  $('cal').innerHTML = h + '</div>';
+  $('cal').querySelector('.prev').onclick = () => { calMonth = m ? [y, m - 1] : [y - 1, 11]; calDraw(); };
+  $('cal').querySelector('.next').onclick = () => { calMonth = m < 11 ? [y, m + 1] : [y + 1, 0]; calDraw(); };
+  $('cal').querySelectorAll('.d').forEach(b => b.onclick = () => { setDate(b.dataset.v); calClose(); $('dateBtn').focus(); });
+}
+function calOpen(){
+  const v = $('cardDate').value || today(); calMonth = [+v.slice(0, 4), +v.slice(5, 7) - 1];
+  calDraw(); $('cal').hidden = false; $('dateBtn').setAttribute('aria-expanded', 'true');
+  $('cal').scrollIntoView({block:'nearest', behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+  ($('cal').querySelector('.d[aria-pressed=true]') || $('cal').querySelector('.d:not(:disabled)'))?.focus({preventScroll:true});
+}
+function calClose(){ $('cal').hidden = true; $('dateBtn').setAttribute('aria-expanded', 'false'); }
+$('dateBtn').onclick = () => $('cal').hidden ? calOpen() : calClose();
+$('cal').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); calClose(); $('dateBtn').focus(); } });
 map.on('click', e => {
   if (peekId && !canHover) { hidePeek(); return; }   // a tap on empty map just closes the preview
   if (spread && !selected) { spread = null; renderPins(); return; }   // …or folds a fan of gloves back into its number
