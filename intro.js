@@ -154,7 +154,7 @@ function draw(now = performance.now()){
   c.globalAlpha = 1;
   // the orbiting gloves: each on its own ring and pace, turning as it goes; they leave with the globe at the end.
   // They can be grabbed and thrown: off its orbit a glove flies, knocks others, bounces off the edges,
-  // then a soft spring brings it home to its place on the ring.
+  // then settles into the ring wherever it ended up and circles on from there.
   const t = reduce ? 0 : now / 1000, gs = Math.min(80, Math.max(56, W * .16));
   for (const o of orbiters) {
     const a = o.a + t * o.v + p * 1.4, rr = R + gs * (.75 + o.r * 1.1);   // a glove or two above the rim, under the words
@@ -166,8 +166,15 @@ function draw(now = performance.now()){
       o.dx = nx; o.dy = ny; o.dr += (o.vx * .0004 - o.dr * .1) * (dt ? 1 : 0);
     } else if (o.free && dt) {
       const k = 7, d = 3.6;   // spring home, a little under-damped so it settles without bouncing back and forth
-      o.vx += (-k * o.dx - d * o.vx) * dt; o.vy += (-k * o.dy - d * o.vy) * dt; o.vr += (-5 * o.dr - 3.2 * o.vr) * dt;
+      o.vx += (-k * o.dx - d * o.vx) * dt; o.vy += (-k * o.dy - d * o.vy) * dt; o.vr -= 2.2 * o.vr * dt;   // the spin just dies down, keeping the angle it reached
       o.dx += o.vx * dt; o.dy += o.vy * dt; o.dr += o.vr * dt;
+      // it stays where it was thrown: its place on the ring moves to it (angle, height above the globe, tilt),
+      // so the spring only eases it into the band of orbits and friction lets it fall in step with the others
+      { const x = o.tx + o.dx, y = o.ty + o.dy, ex = x - cx, ey = y - cy, dist = Math.hypot(ex, ey) || 1;
+        o.a = Math.atan2(ex, -ey) - t * o.v - p * 1.4; o.r = clamp(((dist - R) / gs - .75) / 1.1);
+        const a2 = o.a + t * o.v + p * 1.4, rr2 = R + gs * (.75 + o.r * 1.1);
+        o.tx = cx + Math.sin(a2) * rr2; o.ty = cy - Math.cos(a2) * rr2; o.dx = x - o.tx; o.dy = y - o.ty;
+        o.tilt += o.dr; o.tr += o.dr; o.dr = 0; }
       const x = o.tx + o.dx, y = o.ty + o.dy, m = Math.min(o.zw, o.zh) * .4;   // the screen edges push back
       if (x < m && o.vx < 0 || x > W - m && o.vx > 0) { o.vx *= -.55; o.vr += o.vy * .002; }
       if (y < m && o.vy < 0 || y > H - m && o.vy > 0) { o.vy *= -.55; o.vr -= o.vx * .002; }
