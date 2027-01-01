@@ -400,6 +400,7 @@ function shape(tl){
   tl.el.style.setProperty('--h', Math.round(Math.sqrt(A / tl.r) * s) + 'px');
 }
 // cells sorted by distance from the middle: the first glove sits in the centre, the rest in rings around it
+const DROP = 32;   // the field sits a little lower than the middle, for air under the search bar
 function layout(){
   geo = sizes();
   const {cw, ch} = geo, n = tiles.length, W = innerWidth, H = innerHeight;
@@ -466,7 +467,7 @@ function build(){
 function screenPos(tl){
   let x = tl.x - cam.x, y = tl.y - cam.y;
   if (loop) { x = wrap(x, geo.W); y = wrap(y, geo.H); }
-  return {x:x + innerWidth / 2 - geo.B / 2, y:y + innerHeight / 2 - geo.B / 2};
+  return {x:x + innerWidth / 2 - geo.B / 2, y:y + innerHeight / 2 + DROP - geo.B / 2};
 }
 function draw(){
   const W = innerWidth, H = innerHeight;
@@ -571,7 +572,7 @@ addEventListener('resize', () => {
     if (!tiles.length) return;
     // keep the glove nearest the centre in the centre
     let best = tiles[0], bd = Infinity;
-    for (const tl of tiles) { const p = screenPos(tl), d = Math.hypot(p.x + geo.B / 2 - innerWidth / 2, p.y + geo.B / 2 - innerHeight / 2); if (d < bd) { bd = d; best = tl; } }
+    for (const tl of tiles) { const p = screenPos(tl), d = Math.hypot(p.x + geo.B / 2 - innerWidth / 2, p.y + geo.B / 2 - innerHeight / 2 - DROP); if (d < bd) { bd = d; best = tl; } }
     layout(); cam = {x:best.x, y:best.y}; draw();
   }, 150);
 });

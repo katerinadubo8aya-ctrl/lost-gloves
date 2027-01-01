@@ -235,6 +235,8 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 /* the title and Skip/Save stay put; only the options between them scroll, with a scroll bar that is always visible
    (phones hide the normal one until you're already scrolling) */
 .more{display:flex;flex-direction:column;overflow:hidden;background:var(--solid)}
+.more[hidden]{display:none}
+.edet{display:block;overflow:visible;background:none}   /* the details inside the draft card: a plain block, shown only while editing */
 .more .mbody{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -16px;padding:0 22px 12px 16px;scrollbar-width:none}
 .more .mbody::-webkit-scrollbar{display:none}
 .more .row{flex:none;margin:0 -16px;padding:12px 16px 0;border-top:1px solid var(--line)}   /* a plain line above Skip and Save */
