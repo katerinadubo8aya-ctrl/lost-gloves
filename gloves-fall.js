@@ -82,16 +82,9 @@
   const loadThumb = k => { if (THUMBS[k] && !thumbImg[k]) thumbImg[k] = Object.assign(new Image(), {src:`img/thumbs/${k + 1}.svg?v=2`}); };
 
   // the drawn arm (hand and sleeve in one, fingers up) rises out of the floor and waits: drop a glove on it and it puts the glove on
-  const ARM = Object.assign(new Image(), {src:'img/hand.svg?v=2'});
+  // the arm, in two layers: sleeve, forearm and hand under the glove; the front of the knit cuff over it, so a glove's cuff goes into the sleeve
+  const ARM = Object.assign(new Image(), {src:'img/arm-back.svg?v=2'}), ARM_FRONT = Object.assign(new Image(), {src:'img/arm-front.svg?v=2'});
   const ARM_VB = [-17, -17, 538.72, 1724.22], WRIST = 880, CUT = 858, MID = 250;   // in the drawing's units
-  // the sleeve, drawn again over the glove: everything below the front edge of its opening
-  const RIM = [[58, 866], [78, 886], [133, 905], [203, 911], [283, 902], [330, 890], [362, 870], [384, 858]];   // the front edge of the sleeve's opening
-  const SLEEVE = [[-40, 850], [50, 850], ...RIM, [440, 850], [440, 1750], [-40, 1750]];
-  function rimPath(){   // a smooth line through the rim's points
-    ctx.beginPath(); ctx.moveTo(...RIM[0]);
-    for (let i = 1; i < RIM.length - 1; i++) ctx.quadraticCurveTo(...RIM[i], (RIM[i][0] + RIM[i + 1][0]) / 2, (RIM[i][1] + RIM[i + 1][1]) / 2);
-    ctx.lineTo(...RIM[RIM.length - 1]);
-  }
   const RU = document.documentElement.lang === 'ru';
   const T = {try:RU ? 'Найдите пару' : 'Find my pair', nope:RU ? 'Не моя' : 'Not mine', row:n => RU ? `${n} подряд` : `${n} in a row`,
              miss:RU ? 'Время вышло' : 'Time’s up', again:b => RU ? `Заново! Рекорд: ${b}` : `Start again · Best: ${b}`};
@@ -262,7 +255,7 @@
       // the arm: the wrist sits a little above the pivot, the sleeve runs on down past the floor
       const k = HS * 1.22 / WRIST;   // a bit bigger than the glove, so it reads as the hand that fills it
       const armSpace = () => { ctx.translate(0, -HS * .1); ctx.scale(k, k); ctx.translate(-MID, -WRIST); };
-      const drawArm = () => ctx.drawImage(bake(ARM, ARM_VB[2] * k, ARM_VB[3] * k) || ARM, ARM_VB[0], ARM_VB[1], ARM_VB[2], ARM_VB[3]);
+      const drawArm = (im = ARM) => ctx.drawImage(bake(im, ARM_VB[2] * k, ARM_VB[3] * k) || im, ARM_VB[0], ARM_VB[1], ARM_VB[2], ARM_VB[3]);
       const gk = worn ? worn.k : want, gl = worn || (want != null && imgs[want]);
       // gloved: the bare forearm shows from just inside the glove's cuff down to the sleeve
       let fore = CUT;
@@ -278,10 +271,7 @@
       else if (worn && worn.img.complete) wearGlove(worn.k, worn.img, 1);   // fingertips in place
       else if (want != null && imgs[want].complete) wearGlove(want, imgs[want], wantFlip);   // the glove it came with, the mirror of its pair in the pile
       ctx.restore();
-      if (gl) {   // a long cuff tucks into the sleeve: the sleeve drawn again over it, with an outlined edge where the glove goes in
-        ctx.save(); armSpace(); ctx.beginPath(); SLEEVE.forEach(([a, b], n) => n ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.clip(); drawArm(); ctx.restore();
-        ctx.save(); armSpace(); rimPath(); ctx.strokeStyle = '#000'; ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore();
-      }
+      if (ARM_FRONT.complete) { ctx.save(); armSpace(); drawArm(ARM_FRONT); ctx.restore(); }   // the front of the cuff, over the glove
       ctx.restore();
     }
     if (held) drawGlove(held);   // the one in your hand is drawn on top
