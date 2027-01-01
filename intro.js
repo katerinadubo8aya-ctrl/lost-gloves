@@ -20,7 +20,7 @@ window.introLang = L => {
 };
 // the map's palettes (index.html PAL): land is the map background, water a step darker
 const PAL = {day:{land:'#f1f1ee', water:'#dfe1e1', pin:'#111', ring:'rgba(0,0,0,.35)', halo:'#f1f1ee'},
-             night:{land:'#1a1a1a', water:'#0f1010', pin:'#fff', ring:'rgba(255,255,255,.55)', halo:'#0a0a0a'}};
+             night:{land:'#2f302d', water:'#1a1c1e', pin:'#fff', ring:'rgba(255,255,255,.55)', halo:'#0a0a0a'}};
 const pal = () => PAL[document.documentElement.dataset.mode === 'night' ? 'night' : 'day'];
 
 /* ---- land: Natural Earth 1:110m outlines, delta-packed in tenths of a degree ---- */
@@ -54,8 +54,8 @@ const GLOVES = [[363.35, 779.71], [384.66, 738.77], [356, 663.51], [411.01, 605.
 window.lgGloves = {gloves:GLOVES};   // the footer pile uses the same gloves
 const orbiters = GLOVES.map((g, i) => {   // each glove circles once
   const n = GLOVES.length, img = new Image(); img.src = g.src;
-  return {img, aspect:g.aspect, k:g.k, a:i / n * Math.PI * 2 + rnd() * .25, r:rnd(), v:.06 + rnd() * .035,
-          spin:(rnd() < .5 ? -1 : 1) * (.4 + rnd() * .5), tilt:rnd() * 6, s:.85 + rnd() * .35};
+  return {img, aspect:g.aspect, k:g.k, a:i / n * Math.PI * 2 + rnd() * .25, r:rnd(), v:.025 + rnd() * .015,
+          spin:(rnd() < .5 ? -1 : 1) * (.15 + rnd() * .2), tilt:rnd() * 6, s:.85 + rnd() * .35};
 });
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W = 0, H = 0, DPR = 1, p = 0, spin = 0, prevT = 0, live = true;
