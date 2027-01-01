@@ -278,6 +278,6 @@
   addEventListener('touchmove', e => { if (held) e.preventDefault(); }, {passive:false});
 
   // start just before the very bottom of the page comes into view
-  new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); drop(); } }, {rootMargin:'0px 0px 40% 0px'}).observe(box);   // a little before the very end, so there is no wait
+  new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); drop(); } }, {rootMargin:'0px 0px 8px 0px'}).observe(box);   // only at the very end of the page, so the whole pile and the hand land in view
   addEventListener('resize', () => { if (!started) return; const oldW = W; size(); bodies.forEach(b => b.x = Math.min(W - b.r, b.x * W / oldW)); wake(); });
 })();
