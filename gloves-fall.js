@@ -54,7 +54,7 @@
   const ARM_VB = [-17, -17, 538.72, 1724.22], WRIST = 880, CUT = 858, MID = 250;   // in the drawing's units
   const RU = document.documentElement.lang === 'ru';
   const T = {try:RU ? 'Найдите пару' : 'Find my pair', nope:RU ? 'Не моя' : 'Not mine', row:n => RU ? `${n} подряд` : `${n} in a row`,
-             miss:b => RU ? `Мимо! Рекорд: ${b}` : `Missed! Best: ${b}`};
+             miss:RU ? 'Время вышло' : 'Time’s up', again:b => RU ? `Заново! Рекорд: ${b}` : `Start again · Best: ${b}`};
   // a little game: hands come up one after another at different spots; each glove you give makes the next one quicker
   // and less patient; miss one and it all starts again, slow. The first hand of a round waits for as long as it takes.
   // wait → rise → up (waits for a glove) → cheer (puts it on, thumbs up) → down (leaves with it) → gap → the next person rises
@@ -128,7 +128,7 @@
     else if (ph === 'miss') { hand.y = hand.ty; if (hand.t > .6) setPhase('down'); }
     else if (ph === 'down') { const t = Math.min(1, hand.t / hand.down); hand.y = hand.ty + (low - hand.ty) * t * t;
       if (t === 1) { worn = null; hand.who++; newSpot(); setPhase('gap'); } }   // off it goes, glove and all (or none)
-    else if (ph === 'gap') { hand.y = low; if (hand.t >= hand.gap) { hand.rise = dur.rise(); game.limit = game.streak ? dur.wait() : 0; pickWant(); setPhase('rise'); } }
+    else if (ph === 'gap') { hand.y = low; if (hand.t >= hand.gap) { hand.rise = dur.rise(); game.limit = game.streak ? dur.wait() : 0; pickWant(); if (game.msg === T.miss) game.msg = T.again(game.best); setPhase('rise'); } }   // after a miss the next person says: start again
     else hand.y = low;
     if (hand.no > 0) hand.no = Math.max(0, hand.no - dt);
     if (nope > 0) nope = Math.max(0, nope - dt);
@@ -188,7 +188,7 @@
   const popScale = () => { if (hand.phase !== 'cheer' || reduce) return 1; const t = Math.min(1, Math.max(0, (hand.t - ON) / .28));
     return t <= 0 ? 1 : 1 + .22 * Math.sin(t * Math.PI) * (1 - t * .4); };
   function miss(){
-    game.msg = T.miss(game.best); game.streak = 0; setPhase('miss');
+    game.msg = T.miss; game.streak = 0; setPhase('miss');
     hand.down = dur.down(); hand.gap = .9;
   }
   function wear(b){   // dropped on the hand: it puts the glove on, gives a thumbs-up, and leaves with it; a new glove falls to replace it
