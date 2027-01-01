@@ -19,6 +19,8 @@ create table if not exists public.gloves (
 
   title            text check (char_length(title) <= 80),
   caption          text check (char_length(caption) <= 140),
+  title_ru         text check (char_length(title_ru) <= 80),      -- the Russian site's name and caption (update 009)
+  caption_ru       text check (char_length(caption_ru) <= 140),
   colour           text check (char_length(colour) <= 30),
   material         text check (char_length(material) <= 40),
   glove_type       text check (glove_type in ('knitted','leather','ski','work','kids','mitten','other')),
@@ -117,7 +119,8 @@ create view public.public_gloves as
          round((lat / 0.0002)::numeric) * 0.0002 as lat,
          round((lng / 0.0002)::numeric) * 0.0002 as lng,
          photo_path, discovery_date, location_label, title, caption, colour, material,
-         glove_type, found_on, hand, contributor_name, approved_at
+         glove_type, found_on, hand, contributor_name, approved_at,
+         title_ru, caption_ru
   from public.gloves
   where status = 'approved';
 grant select on public.public_gloves to anon, authenticated;
