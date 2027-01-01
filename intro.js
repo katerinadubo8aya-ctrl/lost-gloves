@@ -62,7 +62,16 @@ let W = 0, H = 0, DPR = 1, p = 0, spin = 0, prevT = 0, live = true;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const outQ = t => 1 - Math.pow(1 - t, 3);
-function size(){ DPR = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR; }
+// each glove is turned into pixels once at its shown size, then only moved (vector art every frame is slow)
+const baked = new Map();
+function bake(img, w, h){
+  if (!img.complete || !img.naturalWidth) return null;
+  const pw = Math.max(1, Math.round(w * DPR)), ph = Math.max(1, Math.round(h * DPR)), key = img.src + '|' + pw + 'x' + ph;
+  let b = baked.get(key);
+  if (!b) { b = document.createElement('canvas'); b.width = pw; b.height = ph; b.getContext('2d').drawImage(img, 0, 0, pw, ph); baked.set(key, b); }
+  return b;
+}
+function size(){ baked.clear(); DPR = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR; }
 
 // timeline: one phrase at a time slides in from the left, holds, leaves to the right;
 // the last one stays, then the globe flies in until its land becomes the page
@@ -153,7 +162,7 @@ function draw(now = performance.now()){
     c.save(); c.translate(x, y); c.rotate(o.tilt + t * o.spin);
     c.globalAlpha = 1 - clamp(out * 2);
     const zh = z * 1.4 * o.k, zw = zh * o.aspect;   // as tall as the old square gloves were wide, give or take
-    c.drawImage(o.img, -zw / 2, -zh / 2, zw, zh); c.restore();
+    c.drawImage(bake(o.img, zw, zh) || o.img, -zw / 2, -zh / 2, zw, zh); c.restore();
   }
   c.globalAlpha = 1;
 }

@@ -17,6 +17,16 @@
   cv.style.cssText = 'position:absolute;left:0;bottom:0;width:100%;pointer-events:none';
   box.appendChild(cv); document.body.appendChild(box);   // last on the page, so the pile is drawn over anything else down there
   const ctx = cv.getContext('2d');
+  // each drawing is turned into pixels once, at the size it is shown, and then only moved: redrawing the vector
+  // art of 49 gloves every frame is what made the fall stutter on big screens
+  const baked = new Map();
+  const bake = (img, w, h) => {
+    if (!img.complete || !img.naturalWidth) return null;
+    const pw = Math.max(1, Math.round(w * DPR)), ph = Math.max(1, Math.round(h * DPR)), key = img.src + '|' + pw + 'x' + ph;
+    let c = baked.get(key);
+    if (!c) { c = document.createElement('canvas'); c.width = pw; c.height = ph; c.getContext('2d').drawImage(img, 0, 0, pw, ph); baked.set(key, c); }
+    return c;
+  };
 
   const RR = (x, y, w, h, r, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"${t ? ` transform="${t}"` : ''}/>`;
   // the drawn gloves, the same ones that circle the globe; each keeps its own proportions
@@ -63,7 +73,7 @@
     W = document.documentElement.clientWidth; H = Math.round(innerHeight * 1.5);
     const S0 = W >= 900 ? 92 : Math.min(72, Math.max(52, W * .14));   // bigger on desktop
     S = S0 * Math.min(1, Math.sqrt(24 / imgs.length) * (W >= 900 ? 1.15 : 1.3));   // with many kinds of glove, each a little smaller, so the pile stays low
-    cv.style.height = H + 'px'; cv.width = W * DPR; cv.height = H * DPR;
+    cv.style.height = H + 'px'; cv.width = W * DPR; cv.height = H * DPR; baked.clear();
     HS = S * 1.35; hand.ty = H - HS * 1.15;   // the hand keeps to the gloves' size
     hand.x = hand.x ? Math.min(W - HS * .5, Math.max(HS * .5, hand.x)) : W - HS * .5;   // the first one at the right edge
   }
@@ -173,7 +183,7 @@
     if (!b.img.complete || b.y < -S) return;
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.scale(b.flip, 1);
     const h = S * 1.45 * palm[b.k], w = h * aspect[b.k];   // tall drawings: about as tall as the old square gloves, narrower
-    ctx.drawImage(b.img, -w / 2, -h / 2, w, h); ctx.restore();
+    ctx.drawImage(bake(b.img, w, h) || b.img, -w / 2, -h / 2, w, h); ctx.restore();
   }
   function draw(){
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
@@ -188,13 +198,13 @@
       ctx.save(); ctx.translate(0, -HS * .1); const k = HS * 1.22 / WRIST;   // a bit bigger than the glove, so it reads as the hand that fills it
       ctx.scale(k, k); ctx.translate(-MID, -WRIST);
       if (worn) { ctx.beginPath(); ctx.rect(-200, CUT, 1000, 2000); ctx.clip(); }   // gloved: only the sleeve shows under the glove
-      ctx.drawImage(ARM, ARM_VB[0], ARM_VB[1], ARM_VB[2], ARM_VB[3]); ctx.restore();
+      ctx.drawImage(bake(ARM, ARM_VB[2] * k, ARM_VB[3] * k) || ARM, ARM_VB[0], ARM_VB[1], ARM_VB[2], ARM_VB[3]); ctx.restore();
       ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
       if (th && th.complete) {   // the fist about as wide as the glove's palm; the cuff's hem just over the top of the sleeve
         const k = HS * .55 / tfist; ctx.save(); ctx.translate(0, HS * .52); ctx.scale(k, k); ctx.translate(-tmid, -tcuff);
-        ctx.drawImage(th, tx, ty, tw, tht); ctx.restore();
+        ctx.drawImage(bake(th, tw * k * 1.2, tht * k * 1.2) || th, tx, ty, tw, tht); ctx.restore();
       }
-      else if (worn && worn.img.complete) { const gh = HS * 1.2 * palm[worn.k], gw = gh * aspect[worn.k]; ctx.drawImage(worn.img, -gw / 2, -HS * 1.2 * .52, gw, gh); }   // fingertips in place; a long cuff runs down the arm
+      else if (worn && worn.img.complete) { const gh = HS * 1.2 * palm[worn.k], gw = gh * aspect[worn.k]; ctx.drawImage(bake(worn.img, gw * 1.2, gh * 1.2) || worn.img, -gw / 2, -HS * 1.2 * .52, gw, gh); }   // fingertips in place; a long cuff runs down the arm
       ctx.restore();
     }
     if (held) drawGlove(held);   // the one in your hand is drawn on top
