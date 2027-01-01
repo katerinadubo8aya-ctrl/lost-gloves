@@ -55,7 +55,8 @@ window.lgGloves = {gloves:GLOVES};   // the footer pile uses the same gloves
 const orbiters = GLOVES.map((g, i) => {   // each glove circles once
   const n = GLOVES.length, img = new Image(); img.src = g.src;
   return {img, aspect:g.aspect, k:g.k, a:i / n * Math.PI * 2 + rnd() * .25, r:rnd(), v:.025 + rnd() * .015,
-          spin:(rnd() < .5 ? -1 : 1) * (.15 + rnd() * .2), tilt:rnd() * 6, s:.85 + rnd() * .35};
+          spin:(rnd() < .5 ? -1 : 1) * (.15 + rnd() * .2), tilt:rnd() * 6, s:.85 + rnd() * .35,
+          dx:0, dy:0, vx:0, vy:0, dr:0, vr:0, free:false, drawn:null};   // dx/dy/dr: how far a hand has pushed it off its orbit
 });
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W = 0, H = 0, DPR = 1, p = 0, spin = 0, prevT = 0, live = true;
@@ -151,21 +152,93 @@ function draw(now = performance.now()){
     c.strokeStyle = '#ffd400'; c.globalAlpha *= 1 - ph / .6;
     c.beginPath(); c.arc(px, py, 6 + ph * 22, 0, 7); c.stroke(); }
   c.globalAlpha = 1;
-  // the orbiting gloves: each on its own ring and pace, turning as it goes; they leave with the globe at the end
+  // the orbiting gloves: each on its own ring and pace, turning as it goes; they leave with the globe at the end.
+  // They can be grabbed and thrown: off its orbit a glove flies, knocks others, bounces off the edges,
+  // then a soft spring brings it home to its place on the ring.
   const t = reduce ? 0 : now / 1000, gs = Math.min(80, Math.max(56, W * .16));
   for (const o of orbiters) {
-    if (!o.img.complete) continue;
     const a = o.a + t * o.v + p * 1.4, rr = R + gs * (.75 + o.r * 1.1);   // a glove or two above the rim, under the words
-    const x = cx + Math.sin(a) * rr, y = cy - Math.cos(a) * rr;
-    if (x < -gs || x > W + gs || y < -gs || y > H + gs) continue;
-    const z = gs * o.s;
-    c.save(); c.translate(x, y); c.rotate(o.tilt + t * o.spin);
-    c.globalAlpha = 1 - clamp(out * 2);
-    const zh = z * 1.4 * o.k, zw = zh * o.aspect;   // as tall as the old square gloves were wide, give or take
-    c.drawImage(bake(o.img, zw, zh) || o.img, -zw / 2, -zh / 2, zw, zh); c.restore();
+    o.tx = cx + Math.sin(a) * rr; o.ty = cy - Math.cos(a) * rr; o.tr = o.tilt + t * o.spin;
+    const zh = gs * o.s * 1.4 * o.k; o.zh = zh; o.zw = zh * o.aspect;   // as tall as the old square gloves were wide, give or take
+    if (o === drag.o) {
+      const nx = drag.x - o.tx, ny = drag.y - o.ty;
+      if (dt) { o.vx = o.vx * .6 + (nx - o.dx) / dt * .4; o.vy = o.vy * .6 + (ny - o.dy) / dt * .4; }
+      o.dx = nx; o.dy = ny; o.dr += (o.vx * .0004 - o.dr * .1) * (dt ? 1 : 0);
+    } else if (o.free && dt) {
+      const k = 7, d = 3.6;   // spring home, a little under-damped so it settles without bouncing back and forth
+      o.vx += (-k * o.dx - d * o.vx) * dt; o.vy += (-k * o.dy - d * o.vy) * dt; o.vr += (-5 * o.dr - 3.2 * o.vr) * dt;
+      o.dx += o.vx * dt; o.dy += o.vy * dt; o.dr += o.vr * dt;
+      const x = o.tx + o.dx, y = o.ty + o.dy, m = Math.min(o.zw, o.zh) * .4;   // the screen edges push back
+      if (x < m && o.vx < 0 || x > W - m && o.vx > 0) { o.vx *= -.55; o.vr += o.vy * .002; }
+      if (y < m && o.vy < 0 || y > H - m && o.vy > 0) { o.vy *= -.55; o.vr -= o.vx * .002; }
+      if (Math.hypot(o.dx, o.dy) < .5 && Math.hypot(o.vx, o.vy) < 5 && Math.abs(o.dr) < .005 && Math.abs(o.vr) < .02)
+        { o.free = false; o.dx = o.dy = o.vx = o.vy = o.dr = o.vr = 0; }
+    }
+  }
+  // knocks: a glove moving fast bumps the ones it meets, and they fly off and come home too
+  if (dt) for (let i = 0; i < orbiters.length; i++) for (let j = i + 1; j < orbiters.length; j++) {
+    const A = orbiters[i], B = orbiters[j];
+    if (!A.free && !B.free && A !== drag.o && B !== drag.o) continue;
+    const ax = A.tx + A.dx, ay = A.ty + A.dy, bx = B.tx + B.dx, by = B.ty + B.dy;
+    const ex = bx - ax, ey = by - ay, dist = Math.hypot(ex, ey) || 1, min = (Math.min(A.zw, A.zh) + Math.min(B.zw, B.zh)) * .4;
+    if (dist >= min) continue;
+    const nx = ex / dist, ny = ey / dist, rv = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny;
+    if (rv > -60) continue;   // only a real hit, not two gloves resting side by side
+    const J = -rv * .85;
+    const hA = A === drag.o, hB = B === drag.o;   // the glove in hand is not pushed away from the hand
+    if (!hA) { A.vx -= nx * J * (hB ? 1.2 : .5); A.vy -= ny * J * (hB ? 1.2 : .5); A.vr -= (nx * ey - ny * ex) * .0006 * J / dist; A.free = true; }
+    if (!hB) { B.vx += nx * J * (hA ? 1.2 : .5); B.vy += ny * J * (hA ? 1.2 : .5); B.vr += (nx * ey - ny * ex) * .0006 * J / dist; B.free = true; }
+  }
+  const fade = 1 - clamp(out * 2);
+  for (const o of [...orbiters.filter(o => o !== drag.o), ...(drag.o ? [drag.o] : [])]) {   // the glove in hand on top
+    o.drawn = null;
+    if (!o.img.complete || !fade) continue;
+    const x = o.tx + o.dx, y = o.ty + o.dy, zw = o.zw, zh = o.zh, lift = o === drag.o ? 1.08 : 1;
+    if (x < -zw || x > W + zw || y < -zh || y > H + zh) continue;
+    const r = o.tr + o.dr;
+    o.drawn = {x, y, r, w:zw * lift, h:zh * lift};
+    c.save(); c.translate(x, y); c.rotate(r); c.globalAlpha = fade;
+    c.drawImage(bake(o.img, zw, zh) || o.img, -zw * lift / 2, -zh * lift / 2, zw * lift, zh * lift); c.restore();
   }
   c.globalAlpha = 1;
 }
+
+// grabbing: find the glove under the finger (topmost first), hold it while the pointer moves, throw on release
+const drag = {o:null, id:null, x:0, y:0};
+const stage = sec.querySelector('.stage') || sec;
+function hit(px, py){
+  const order = [...orbiters.filter(o => o !== drag.o), ...(drag.o ? [drag.o] : [])];
+  for (let i = order.length - 1; i >= 0; i--) { const d = order[i].drawn; if (!d) continue;
+    const ex = px - d.x, ey = py - d.y, c = Math.cos(-d.r), s = Math.sin(-d.r), lx = ex * c - ey * s, ly = ex * s + ey * c;
+    if (Math.abs(lx) < d.w * .45 + 6 && Math.abs(ly) < d.h * .45 + 6) return order[i]; }   // a little extra room for fingers
+  return null;
+}
+const at = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+const mine = e => !e.target.closest('button, a');
+stage.addEventListener('touchstart', e => {   // a finger on a glove holds it instead of scrolling the story
+  const b = cv.getBoundingClientRect(), tt = e.touches[0];
+  if (e.touches.length === 1 && mine(e) && hit(tt.clientX - b.left, tt.clientY - b.top)) e.preventDefault();
+}, {passive:false});
+stage.addEventListener('pointerdown', e => {
+  if (drag.o || !mine(e) || e.button > 0) return;
+  const [x, y] = at(e), o = hit(x, y); if (!o) return;
+  drag.o = o; drag.id = e.pointerId; drag.x = x; drag.y = y; o.free = true; o.vx = o.vy = o.vr = 0;
+  try { stage.setPointerCapture(e.pointerId); } catch(_){}
+  stage.style.cursor = 'grabbing'; e.preventDefault();
+});
+stage.addEventListener('pointermove', e => {
+  const [x, y] = at(e);
+  if (drag.o && e.pointerId === drag.id) { drag.x = x; drag.y = y; return; }
+  if (e.pointerType === 'mouse') stage.style.cursor = mine(e) && hit(x, y) ? 'grab' : '';
+});
+const drop = e => {
+  if (!drag.o || e.pointerId !== drag.id) return;
+  const o = drag.o, sp = Math.hypot(o.vx, o.vy), cap = 2600;   // a flick is a throw, with a spin from its sideways speed
+  if (sp > cap) { o.vx *= cap / sp; o.vy *= cap / sp; }
+  o.vr = clamp(o.vx / 400, -7, 7);
+  drag.o = null; drag.id = null; stage.style.cursor = '';
+};
+stage.addEventListener('pointerup', drop); stage.addEventListener('pointercancel', drop);
 
 function loop(now){
   if (live) { const r = sec.getBoundingClientRect(); p = clamp(-r.top / Math.max(1, r.height - innerHeight)); draw(now); }
