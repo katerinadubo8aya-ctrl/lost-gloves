@@ -74,12 +74,12 @@
     ctx.drawImage(bake(im, hw * 1.2, hh * 1.2) || im, x - sx * gw, y - sy * gh, hw, hh);
     ctx.restore();
   }
-  function wearGlove(k, im, flip){   // the glove on the arm (mirrored when it's the other hand), with fingertips where it has none
+  function wearGlove(k, im, flip, dry){   // dry: only work out where its outline is   // the glove on the arm (mirrored when it's the other hand), with fingertips where it has none
     const [x, y, gw, gh] = onArm(k, flip); ctx.save(); ctx.scale(flip, 1);
     if (UPSIDE[k]) { const cx = x + gw / 2, cy = y + gh / 2; ctx.translate(cx, cy); ctx.rotate(Math.PI); ctx.translate(-cx, -cy); }
-    ctx.drawImage(bake(im, gw * 1.2, gh * 1.2) || im, x, y, gw, gh);
+    if (!dry) ctx.drawImage(bake(im, gw * 1.2, gh * 1.2) || im, x, y, gw, gh);
     const m = ctx.getTransform(); edgePts = (EDGE[k] || []).flatMap(([a, b], i) => [m.transformPoint({x: x + a * gw, y: y + i / 24 * gh}), m.transformPoint({x: x + b * gw, y: y + i / 24 * gh})]);
-    if (!UPSIDE[k]) tips(k, x, y, gw, gh);
+    if (!UPSIDE[k] && !dry) tips(k, x, y, gw, gh);
     ctx.restore(); return y + gh;
   }
   function onArm(k, flip){   // size and place a glove drawn on the arm: [x, top, width, height], in the drawing's own (maybe mirrored) space
@@ -92,7 +92,7 @@
   // the drawn arm (hand and sleeve in one, fingers up) rises out of the floor and waits: drop a glove on it and it puts the glove on
   // the arm, in two layers: sleeve, forearm and hand under the glove; the front of the knit cuff over it, so a glove's cuff goes into the sleeve
   const ARM = Object.assign(new Image(), {src:'img/arm-back.svg?v=3'}), ARM_FRONT = Object.assign(new Image(), {src:'img/arm-front.svg?v=2'}),
-    ARM_INSIDE = Object.assign(new Image(), {src:'img/arm-inside.svg?v=2'});   // the cuff's oval opening, always behind the glove
+    ARM_INSIDE = Object.assign(new Image(), {src:'img/arm-inside.svg?v=3'});   // the cuff's oval opening, always behind the glove
   const ARM_VB = [-17, -17, 538.72, 1724.22], WRIST = 880, CUT = 858, MID = 250;   // in the drawing's units
   const CUFF = [226, 880, 170];   // the knit cuff's opening in the arm drawing: middle x, y, half its width
   const RU = document.documentElement.lang === 'ru';
@@ -270,20 +270,19 @@
       // gloved: the bare forearm shows from just inside the glove's cuff down to the sleeve
       let fore = CUT;
       if (gl && !th) { const [, y, , gh] = onArm(gk, 1); fore = Math.min(CUT, ((y + gh - HS * .48) * sc + HS * .1) / k + WRIST - 25); }
-      if (ARM_INSIDE.complete) { ctx.save(); armSpace(); drawArm(ARM_INSIDE); ctx.restore(); }
+      edgePts = []; const over = th || (gl && OVER.has(gk));   // the thumbs-up always sits over the sleeve
+      if (gl && !over) { ctx.save(); ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08); wearGlove(gk, worn ? worn.img : imgs[gk], worn ? 1 : wantFlip, true); ctx.restore(); }
+      // a glove wider than the cuff where it goes in: the cuff (its oval opening and the sleeve) a little wider too, so it covers it
+      let sx = 1;
+      { ctx.save(); armSpace(); const inv = ctx.getTransform().inverse(); let need = 0;
+        for (const q of edgePts) { const a = inv.transformPoint(q); if (a.y > CUFF[1] - 30 && a.y < CUFF[1] + 130) need = Math.max(need, Math.abs(a.x - CUFF[0]) + 8); }
+        sx = Math.min(1.45, Math.max(1, need / CUFF[2])); ctx.restore(); }
+      const widen = () => { ctx.translate(CUFF[0], 0); ctx.scale(sx, 1); ctx.translate(-CUFF[0], 0); };
+      if (ARM_INSIDE.complete) { ctx.save(); armSpace(); widen(); drawArm(ARM_INSIDE); ctx.restore(); }
       ctx.save(); armSpace();
       if (gl) { ctx.beginPath(); ctx.rect(-200, fore, 1000, 2000); ctx.clip(); }
       drawArm(); ctx.restore();
-      edgePts = []; const over = th || (gl && OVER.has(gk)),   // the thumbs-up always sits over the sleeve
-         front = () => {
-          if (!ARM_FRONT.complete) return;
-          ctx.save(); armSpace();
-          // a glove wider than the cuff: the sleeve a little wider too, so the cuff covers it where it goes in
-          const inv = ctx.getTransform().inverse(); let need = 0;
-          for (const q of edgePts) { const a = inv.transformPoint(q); if (a.y > CUFF[1] - 30 && a.y < CUFF[1] + 130) need = Math.max(need, Math.abs(a.x - CUFF[0]) + 8); }
-          const sx = Math.min(1.45, Math.max(1, need / CUFF[2]));
-          ctx.translate(CUFF[0], 0); ctx.scale(sx, 1); ctx.translate(-CUFF[0], 0); drawArm(ARM_FRONT); ctx.restore();
-        };
+      const front = () => { if (ARM_FRONT.complete) { ctx.save(); armSpace(); widen(); drawArm(ARM_FRONT); ctx.restore(); } };
       if (over) front();   // a glove worn over the sleeve: the sleeve first
       ctx.save(); ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
       if (th && th.complete) {   // the fist about as wide as the glove's palm; the cuff's hem just over the top of the sleeve
