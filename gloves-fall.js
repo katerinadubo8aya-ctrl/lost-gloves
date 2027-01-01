@@ -67,14 +67,14 @@
   }
   const backOut = t => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
 
-  let held = null, grab = {x:0, y:0}, W = 0, H = 0, FL = 0, DPR = 1, S = 56, bodies = [], running = false, started = false, still = 0, last = 0;
+  let held = null, grab = {x:0, y:0}, W = 0, H = 0, DPR = 1, S = 56, bodies = [], running = false, started = false, still = 0, last = 0;
   function size(){
     DPR = Math.min(2, devicePixelRatio || 1);
     W = document.documentElement.clientWidth; H = Math.round(innerHeight * 1.5);
     const S0 = W >= 900 ? 92 : Math.min(72, Math.max(52, W * .14));   // bigger on desktop
     S = S0 * Math.min(1, Math.sqrt(24 / imgs.length) * (W >= 900 ? 1.15 : 1.3));   // with many kinds of glove, each a little smaller, so the pile stays low
     cv.style.height = H + 'px'; cv.width = W * DPR; cv.height = H * DPR; baked.clear();
-    HS = S * 1.35; FL = H - 2; hand.ty = H - S * .4 - HS * 1.15;   // the hand keeps to the gloves' size and stands a little up, so more of the arm shows
+    HS = S * 1.35; hand.ty = H - HS * 1.15;   // the hand keeps to the gloves' size
     hand.x = hand.x ? Math.min(W - HS * .5, Math.max(HS * .5, hand.x)) : W - HS * .5;   // the first one at the right edge
   }
 
@@ -97,7 +97,7 @@
     clock += dt;
     for (const b of bodies) {
       b.vy += GRAV * dt; b.vx *= AIR; b.w *= .995;
-      if (b.y < FL - b.r - 4) { b.vy *= .9985; b.vx += Math.sin(clock * 3.2 + b.ph) * 260 * dt; }   // light things: air drag and a little flutter on the way down
+      if (b.y < H - b.r - 4) { b.vy *= .9985; b.vx += Math.sin(clock * 3.2 + b.ph) * 260 * dt; }   // light things: air drag and a little flutter on the way down
       b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
     }
     // the hand: hidden under the floor, then it rises with a little overshoot; a thumbs-up when it gets a glove
@@ -147,14 +147,13 @@
       }
       // floor and walls
       for (const b of bodies) {
-        const ext = reach(b);   // how far the drawing reaches down at its angle: it rests on the page's end, never cut off by it
-        if (b.y > FL - ext) {
-          b.y = FL - ext;
+        if (b.y > H - b.r) {
+          b.y = H - b.r;
           if (b.vy > 0) b.vy = b.vy > 120 ? -b.vy * BOUNCE : 0;
           b.vx *= FRICTION; b.w *= .5;   // they spin only in the air: on the floor the turning stops at once, no rolling
         }
         // one that comes to rest high on top of the pile slides down its side, so the pile never reaches the links
-        if (k === 0 && b !== held && b.y < FL - S * 1.7 && Math.abs(b.vy) < 60) b.vx += (b.x < W / 2 ? -1 : 1) * 900 * dt;
+        if (k === 0 && b !== held && b.y < H - S * 1.7 && Math.abs(b.vy) < 60) b.vx += (b.x < W / 2 ? -1 : 1) * 900 * dt;
         if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * .4; }
         if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * .4; }
       }
@@ -180,7 +179,6 @@
     bodies.push({img:imgs[k], k, r:S * .48 * Math.sqrt(palm[k]), x:S + Math.random() * (W - 2 * S), y:H - innerHeight - S,
       vx:(Math.random() - .5) * 160, vy:0, a:Math.random() * 6.28, flip:Math.random() < .5 ? -1 : 1, w:(Math.random() - .5) * 8, ph:Math.random() * 6.28});
   }
-  function reach(b){ const h = S * 1.45 * palm[b.k] * .5, w = h * aspect[b.k]; return Math.max(b.r, Math.abs(Math.cos(b.a)) * h * .92 + Math.abs(Math.sin(b.a)) * w * .92); }   // .92: the drawing's empty margin
   function drawGlove(b){
     if (!b.img.complete || b.y < -S) return;
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.scale(b.flip, 1);
@@ -261,7 +259,7 @@
     document.documentElement.style.cursor = 'grabbing'; wake();
   });
   addEventListener('pointermove', e => {
-    if (held) { const h = at(e); moved += Math.hypot(h.x - grab.x, h.y - grab.y); grab = {x:Math.max(S / 2, Math.min(W - S / 2, h.x)), y:Math.max(S / 2, Math.min(FL - held.r, h.y))}; return; }
+    if (held) { const h = at(e); moved += Math.hypot(h.x - grab.x, h.y - grab.y); grab = {x:Math.max(S / 2, Math.min(W - S / 2, h.x)), y:Math.max(S / 2, Math.min(H - held.r, h.y))}; return; }
     if (started && e.pointerType === 'mouse') document.documentElement.style.cursor = at(e).b ? 'grab' : '';
   });
   const letGo = () => {

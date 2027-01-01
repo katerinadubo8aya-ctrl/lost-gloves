@@ -142,7 +142,7 @@ html[lang=en] .intro .say .noun{display:inline-block;margin-top:.14em}   /* Engl
 
   <h2>Если нужно что-то поправить</h2>
   <div class="accs">
-    <details class="acc" name="fix-ru" open><summary>На этом устройстве</summary><div class="body">Сайт помнит ваши находки. Откройте свою на карте и нажмите «Изменить»: можно поправить место, дату и название, сменить фото, добавить детали или удалить находку.</div></details>
+    <details class="acc" name="fix-ru"><summary>На этом устройстве</summary><div class="body">Сайт помнит ваши находки. Откройте свою на карте и нажмите «Изменить»: можно поправить место, дату и название, сменить фото, добавить детали или удалить находку.</div></details>
     <details class="acc" name="fix-ru"><summary>С другого телефона или компьютера</summary><div class="body">
       <ol class="mini">
         <li>На телефоне, с которого вы отправили перчатку, откройте её на карте.</li>
@@ -179,7 +179,7 @@ html[lang=en] .intro .say .noun{display:inline-block;margin-top:.14em}   /* Engl
 
   <h2>Changing your find</h2>
   <div class="accs">
-    <details class="acc" name="fix-en" open><summary>On this device</summary><div class="body">The site remembers your finds. Open yours on the map and tap “Edit” to fix the place, date or name, change the photo, add details, or delete it.</div></details>
+    <details class="acc" name="fix-en"><summary>On this device</summary><div class="body">The site remembers your finds. Open yours on the map and tap “Edit” to fix the place, date or name, change the photo, add details, or delete it.</div></details>
     <details class="acc" name="fix-en"><summary>From another phone or computer</summary><div class="body">
       <ol class="mini">
         <li>On the phone you sent the glove from, open it on the map.</li>
@@ -230,12 +230,20 @@ fetch('https://wytflkbjwkwifldjjumy.supabase.co/rest/v1/public_gloves?select=id'
   .then(r => { const n = +((r.headers.get('content-range') || '').split('/')[1]); if (!r.ok || !isFinite(n)) return;
     document.querySelectorAll('.tally').forEach(el => { el.querySelector('.n').textContent = String(n).padStart(6, '0').replace(/\B(?=(\d{3})+$)/g, '\u00a0'); el.hidden = false; }); })
   .catch(() => {});
+// the first question opens by itself the first time the list scrolls into view
+if ('IntersectionObserver' in window) {
+  const seen = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return; seen.unobserve(e.target);
+    if (!e.target.querySelector('.acc[open]')) e.target.querySelector('.acc').open = true;
+  }), {threshold:.6});
+  document.querySelectorAll('.accs').forEach(a => seen.observe(a));
+}
 }
 </script>
 <script src="lib/d3-array.min.js" defer></script>
 <script src="lib/d3-geo.min.js" defer></script>
 <script src="intro.js?v=26" defer></script>
-<script src="gloves-fall.js?v=41" defer></script>
+<script src="gloves-fall.js?v=40" defer></script>
 <script src="logo-glove.js?v=3" defer></script>
 </body>
 </html>
