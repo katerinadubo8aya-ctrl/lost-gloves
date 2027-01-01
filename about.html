@@ -101,6 +101,7 @@ html[lang=en] .intro .say .noun{display:inline-block;margin-top:.14em}   /* Engl
 .intro .say .hang{margin-right:-.27em}   /* the full stop hangs outside, so the letters themselves are centred */
 .intro .say sup{font-size:.4em;vertical-align:top;position:relative;top:.15em;margin-left:.04em;color:var(--yellow)}
 .intro .note{position:absolute;left:20px;top:22px;max-width:min(440px,calc(100% - 170px));margin:0;font-size:13px;line-height:1.45;color:#c4c4bf;opacity:0}   /* lighter than muted: small text on near-black needs more contrast */
+.intro .note span{display:block;text-wrap:balance}   /* each sentence on its own lines, wrapped evenly */
 .intro .hint{position:absolute;left:50%;top:calc(36% + 90px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 .intro .hint i{width:1px;height:40px;background:linear-gradient(#f2f2f2,transparent);animation:drip 1.6s ease-in-out infinite}
 @keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
@@ -261,7 +262,7 @@ if ('IntersectionObserver' in window) {
 </script>
 <script src="lib/d3-array.min.js" defer></script>
 <script src="lib/d3-geo.min.js" defer></script>
-<script src="intro.js?v=31" defer></script>
+<script src="intro.js?v=33" defer></script>
 <script src="gloves-fall.js?v=40" defer></script>
 <script src="logo-glove.js?v=3" defer></script>
 </body>

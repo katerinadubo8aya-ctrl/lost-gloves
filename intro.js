@@ -7,15 +7,15 @@ const phrases = [...sec.querySelectorAll('.say')], note = sec.querySelector('.no
 const N = 1274900;
 const STR = {
   ru:{say:['Каждый день','люди теряют','<b class="num">0</b><sup>*</sup><br><span class="noun">перчаток</span>','Это надо<br>остановить<span class="hang">.</span>'],
-      note:'* Число выдумано для драматизма. Сколько перчаток теряют на самом деле, никто не считал. Но много.', hint:'Листайте', skip:'Пропустить', loc:'ru'},
+      note:'<span>* Число выдумано для драматизма.</span><span>Сколько перчаток теряют на самом деле, никто не считал. Но&nbsp;много.</span>', hint:'Листайте', skip:'Пропустить', loc:'ru'},
   en:{say:['Every day','people lose','<b class="num">0</b><sup>*</sup><br><span class="noun">gloves</span>','This has<br>to stop<span class="hang">.</span>'],
-      note:'* We made this number up for dramatic effect. Nobody has actually counted. But it’s a lot.', hint:'Scroll', skip:'Skip', loc:'en'}
+      note:'<span>* We made this number up for dramatic effect.</span><span>Nobody has actually counted. But it’s a lot.</span>', hint:'Scroll', skip:'Skip', loc:'en'}
 };
 let S = STR.en;
 window.introLang = L => {
   S = STR[L] || STR.en;
   phrases.forEach((el, i) => el.innerHTML = S.say[i]);
-  note.textContent = S.note; hint.querySelector('span').textContent = S.hint; skip.textContent = S.skip;
+  note.innerHTML = S.note; hint.querySelector('span').textContent = S.hint; skip.textContent = S.skip;
   draw();
 };
 // the map's palettes (index.html PAL): land is the map background, water a step darker
