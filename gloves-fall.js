@@ -39,9 +39,36 @@
   const THUMB_VB = [-10.8, -10.8, 328.61, 631.14], THUMB_MID = 165, THUMB_CUFF = 600, THUMB_FIST = 215;   // in the drawing's units
   // each glove's own thumbs-up drawing, where there is one: [viewBox x, y, w, h, fist middle, cuff hem, fist width], 0 = none yet
   const THUMBS = [[-10.8,-10.8,350.56,631.55,154.7,600.5,216.0],[-10.8,-10.8,354.77,638.11,179.5,607.0,230.4],[-10.6,-10.6,321.01,616.76,153.7,585.7,209.3],[-10.8,-10.8,336.24,631.33,170.1,600.0,216.7],[-10.9,-10.9,336.74,642.4,158.9,610.9,216.7],[-10.9,-10.9,346.95,639.17,171.9,607.9,227.4],[-10.9,-10.9,339.35,639.08,161.2,607.9,219.3],[-10.7,-10.7,351.04,626.92,169.9,595.6,230.4],[-10.8,-10.8,344.81,631.47,183.5,600.0,223.0],[-12.5,-12.5,332.59,742.42,160.7,709.3,218.0],[-10.8,-10.8,341.68,631.76,167.5,600.5,224.0],[-11.7,-11.7,351.42,692.54,179,660.6,230.0],[-10.5,-10.5,322.08,616.29,152.7,585.3,210.3],[-10.7,-10.7,335.69,628.55,169.7,597.6,216.7],[-11.1,-11.1,346.44,654.83,174.4,623.2,223.7],[-11.8,-11.8,345.13,701.94,168,669.5,226.0],[-11.1,-11.1,356.46,650.29,169.5,618.7,233.4],[-11.8,-11.8,348.75,694.85,167.9,662.5,228.7],[-11.1,-11.1,331.06,654.6,153.4,623.2,213.0],[-11.3,-11.3,333.72,667.25,153.5,635.5,216.7],[-11,-11,339.56,648.44,162,616.8,219.7],[-10.7,-10.7,321.21,626.17,155.9,595.1,209.7],[-10.7,-10.7,322.19,628.74,154.2,597.6,209.7],[-10.2,-10.2,337.57,592.17,159.5,561.6,221.3],[-11.2,-11.2,338.99,657.96,164.1,626.1,222.0],[-12.5,-12.5,342.82,743.58,150.6,710.8,220.0],[-10.9,-10.9,328,644,161.4,612.4,214.7],[-11.2,-11.2,335.86,658.73,167.9,627.1,220.0],[-10.4,-10.4,328.44,608.28,160.7,577.4,213.0],[-10.8,-10.8,342.17,634.48,160,603.0,223.0],[-11.1,-11.1,335.16,650.65,162.9,619.2,219.0],[-11.1,-11.1,335.42,649.78,164.4,618.2,218.0],[-11.2,-11.2,371.31,664.34,184.8,632.6,219.7],[-12,-12,396.92,711.44,188,598.8,228.4],[-11.2,-11.2,360.54,662.51,183,622.6,225.7],[-11.4,-11.4,391.98,676.75,208.1,636.4,245.0],[-10.6,-10.6,367.66,620.12,177,581.7,230.4],[-13.3,-13.3,307.54,799.35,140.8,756.5,220.3],[-11.7,-11.7,354.58,693.71,168.9,653.1,219.7],[-10.8,-10.8,324.08,635.14,155.2,604.0,211.7],[-10.3,-10.3,332.06,601.72,166.2,571.0,216.0],[-10.2,-10.2,301.57,592.01,142.9,561.6,195.6],[-10.2,-10.2,366.35,592.34,200.3,561.6,226.0],[-10.8,-10.8,362.43,630.34,180.9,599.0,236.7],[-10.9,-10.9,337.77,641.66,163.2,610.4,214.7],[-11.3,-11.3,354.99,667.13,177,627.0,220.0],[-12.4,-12.4,359.69,736.79,163.3,694.9,211.0],[-10.9,-10.9,367,643.56,178.8,604.4,220.3],[-10.8,-10.8,366.5,632.07,179.1,593.0,229.7]];
-  // a glove on the arm: [scale, cuff centre] so its cuff covers the sleeve and sits on it (cuff centre as a share of the drawing's width)
-  const FIT = [[1.241,0.059],[1,0.067],[1.114,-0.026],[1.294,0.189],[1.229,0.069],[1.322,-0.094],[1.081,-0.115],[1.294,-0.007],[1.161,0.057],[1,-0.008],[1.35,0.002],[1.162,0.154],[1.242,0.006],[1.309,-0.18],[1,0.03],[1.02,0.09],[1.286,0.096],[1,-0.031],[1.245,-0.211],[1,0],[1.094,0.003],[1.151,-0.031],[1.225,-0.018],[1.335,-0.037],[1.207,0.024],[1,-0.067],[1.111,-0.022],[1.31,0.045],[1,0.021],[1.072,-0.065],[1.302,-0.078],[1.02,0.068],[1,0.059],[1.23,-0.066],[1.054,0.071],[1,-0.04],[1.207,-0.14],[1.046,-0.044],[1.177,-0.074],[1.149,-0.067],[1.055,0.066],[1,0.052],[1,-0.035],[1.301,0.014],[1.052,-0.006],[1.154,0.082],[1.067,-0.013],[1,0.049],[1,-0.098]];
+  // a glove on the arm: [scale, cuff centre], so it sits centred on the forearm (cuff centre as a share of the drawing's width)
+  const FIT = [[1,0],[1,0.067],[1,-0.026],[1,0.189],[1,0.069],[1,-0.094],[1,-0.115],[1,-0.007],[1,0.057],[1,-0.008],[1,0.002],[1,0.154],[1,0.006],[1,-0.18],[1,0.03],[1,0.09],[1,0.096],[1,-0.031],[1,-0.211],[1,0],[1,0.003],[1,-0.031],[1,-0.018],[1,-0.037],[1,0.024],[1,-0.067],[1,-0.022],[1,0.045],[1,0.021],[1,-0.065],[1,-0.078],[1,0.068],[1,0.059],[1,-0.066],[1,0.071],[1,-0.04],[1,-0.14],[1,-0.044],[1,-0.074],[1,-0.067],[1,0.066],[1,0.052],[1,-0.035],[1,0.014],[1,-0.006],[1,0.082],[1,-0.013],[1,0.049],[1,-0.098]];
   const SLEEVE_X = -.042;   // the sleeve's middle, as a share of the hand's size, from the pivot
+  const UPSIDE = {0: 1};   // drawn fingers-down (the fur-cuffed one): turned the right way up on the arm
+  // fingerless gloves: where a bare fingertip comes out, in shares of the drawing's width / height:
+  // [opening's middle x, y, opening's width, how far the finger sticks out (× its width), lean in degrees]
+  const TIPS = {
+    40: [[.095, .36, .13, .75, -52], [.343, .096, .13, .8, -8], [.52, .044, .165, .8, -3], [.713, .08, .165, .75, 4], [.9, .176, .14, .7, 18]],
+    47: [[.107, .30, .145, .75, -52], [.348, .124, .17, .8, -6], [.545, .056, .19, .8, -4], [.73, .05, .19, .75, 2], [.904, .16, .16, .7, 18]],
+    35: [[.104, .104, .14, .7, -15], [.285, .036, .175, .8, -3], [.479, .036, .158, .8, 2], [.648, .064, .135, .7, 8]],
+  };
+  function tips(k, x, y, gw, gh){   // bare fingers out of a fingerless glove, in the hand's own yellow and the drawings' outline
+    const T = TIPS[k]; if (!T) return;
+    ctx.save(); ctx.fillStyle = '#f7cb0f'; ctx.strokeStyle = '#000'; ctx.lineJoin = ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, gw * .022);
+    for (const [fx, fy, fw, fl, deg] of T) {
+      const hw = fw * gw * .44, L = fl * fw * gw + hw * .2, r = hw;
+      ctx.save(); ctx.translate(x + fx * gw, y + fy * gh); ctx.rotate(deg * Math.PI / 180);
+      ctx.beginPath(); ctx.moveTo(-hw, 0); ctx.lineTo(-hw * .96, -L + r); ctx.arc(0, -L + r, hw * .96, Math.PI, 0); ctx.lineTo(hw, 0);
+      ctx.fill(); ctx.stroke();                 // the finger, from the middle of the opening
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  function wearGlove(k, im, flip){   // the glove on the arm (mirrored when it's the other hand), with fingertips where it has none
+    const [x, y, gw, gh] = onArm(k, flip); ctx.save(); ctx.scale(flip, 1);
+    if (UPSIDE[k]) { const cx = x + gw / 2, cy = y + gh / 2; ctx.translate(cx, cy); ctx.rotate(Math.PI); ctx.translate(-cx, -cy); }
+    ctx.drawImage(bake(im, gw * 1.2, gh * 1.2) || im, x, y, gw, gh);
+    if (!UPSIDE[k]) tips(k, x, y, gw, gh);
+    ctx.restore(); return y + gh;
+  }
   function onArm(k, flip){   // size and place a glove drawn on the arm: [x, top, width, height], in the drawing's own (maybe mirrored) space
     const [sc, cx] = FIT[k] || [1, 0], gh = HS * 1.2 * palm[k] * sc, gw = gh * aspect[k];
     return [HS * SLEEVE_X * flip - cx * gw - gw / 2, -HS * 1.2 * .52, gw, gh];   // fingertips stay put; a bigger glove reaches further down the sleeve
@@ -52,6 +79,8 @@
   // the drawn arm (hand and sleeve in one, fingers up) rises out of the floor and waits: drop a glove on it and it puts the glove on
   const ARM = Object.assign(new Image(), {src:'img/hand.svg?v=2'});
   const ARM_VB = [-17, -17, 538.72, 1724.22], WRIST = 880, CUT = 858, MID = 250;   // in the drawing's units
+  // the sleeve, drawn again over the glove: everything below the front edge of its opening
+  const SLEEVE = [[-40, 860], [62, 860], [78, 884], [133, 904], [203, 910], [283, 901], [330, 889], [362, 869], [372, 852], [440, 852], [440, 1750], [-40, 1750]];
   const RU = document.documentElement.lang === 'ru';
   const T = {try:RU ? 'Найдите пару' : 'Find my pair', nope:RU ? 'Не моя' : 'Not mine', row:n => RU ? `${n} подряд` : `${n} in a row`,
              miss:RU ? 'Время вышло' : 'Time’s up', again:b => RU ? `Заново! Рекорд: ${b}` : `Start again · Best: ${b}`};
@@ -220,20 +249,25 @@
       const [tx, ty, tw, tht, tmid, tcuff, tfist] = mine ? THUMBS[worn.k] : [...THUMB_VB, THUMB_MID, THUMB_CUFF, THUMB_FIST];
       ctx.save(); ctx.translate(px, py); ctx.rotate(handAngle()); const sc = popScale();
       // the arm: the wrist sits a little above the pivot, the sleeve runs on down past the floor
-      ctx.save(); ctx.translate(0, -HS * .1); const k = HS * 1.22 / WRIST;   // a bit bigger than the glove, so it reads as the hand that fills it
-      ctx.scale(k, k); ctx.translate(-MID, -WRIST);
-      const gl = worn || (want != null && imgs[want]);
-      if (gl) { ctx.beginPath(); ctx.rect(-200, CUT, 1000, 2000); ctx.clip(); }   // gloved: only the sleeve shows under the glove
-      ctx.drawImage(bake(ARM, ARM_VB[2] * k, ARM_VB[3] * k) || ARM, ARM_VB[0], ARM_VB[1], ARM_VB[2], ARM_VB[3]); ctx.restore();
-      ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
+      const k = HS * 1.22 / WRIST;   // a bit bigger than the glove, so it reads as the hand that fills it
+      const armSpace = () => { ctx.translate(0, -HS * .1); ctx.scale(k, k); ctx.translate(-MID, -WRIST); };
+      const drawArm = () => ctx.drawImage(bake(ARM, ARM_VB[2] * k, ARM_VB[3] * k) || ARM, ARM_VB[0], ARM_VB[1], ARM_VB[2], ARM_VB[3]);
+      const gk = worn ? worn.k : want, gl = worn || (want != null && imgs[want]);
+      // gloved: the bare forearm shows from just inside the glove's cuff down to the sleeve
+      let fore = CUT;
+      if (gl && !th) { const [, y, , gh] = onArm(gk, 1); fore = Math.min(CUT, ((y + gh - HS * .48) * sc + HS * .1) / k + WRIST - 25); }
+      ctx.save(); armSpace();
+      if (gl) { ctx.beginPath(); ctx.rect(-200, fore, 1000, 2000); ctx.clip(); }
+      drawArm(); ctx.restore();
+      ctx.save(); ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
       if (th && th.complete) {   // the fist about as wide as the glove's palm; the cuff's hem just over the top of the sleeve
         const k = HS * .55 / tfist; ctx.save(); ctx.translate(0, HS * .52); ctx.scale(k, k); ctx.translate(-tmid, -tcuff);
         ctx.drawImage(bake(th, tw * k * 1.2, tht * k * 1.2) || th, tx, ty, tw, tht); ctx.restore();
       }
-      else if (worn && worn.img.complete) { const [x, y, gw, gh] = onArm(worn.k, 1); ctx.drawImage(bake(worn.img, gw * 1.2, gh * 1.2) || worn.img, x, y, gw, gh); }   // fingertips in place; a long cuff runs down the arm
-      else if (want != null && imgs[want].complete) {   // the glove it came with, the mirror of its pair in the pile
-        const im = imgs[want], [x, y, gw, gh] = onArm(want, wantFlip); ctx.scale(wantFlip, 1);
-        ctx.drawImage(bake(im, gw * 1.2, gh * 1.2) || im, x, y, gw, gh); }
+      else if (worn && worn.img.complete) wearGlove(worn.k, worn.img, 1);   // fingertips in place
+      else if (want != null && imgs[want].complete) wearGlove(want, imgs[want], wantFlip);   // the glove it came with, the mirror of its pair in the pile
+      ctx.restore();
+      if (gl) { ctx.save(); armSpace(); ctx.beginPath(); SLEEVE.forEach(([a, b], n) => n ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.clip(); drawArm(); ctx.restore(); }   // a long cuff tucks into the sleeve
       ctx.restore();
     }
     if (held) drawGlove(held);   // the one in your hand is drawn on top
