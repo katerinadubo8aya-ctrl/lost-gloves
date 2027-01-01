@@ -42,6 +42,9 @@
   // a glove on the arm: [scale, cuff centre], so it sits centred on the forearm (cuff centre as a share of the drawing's width)
   const FIT = [[1,0],[1,0.067],[1,-0.026],[1,0.189],[1,0.069],[1,-0.094],[1,-0.115],[1,-0.007],[1,0.057],[1,-0.008],[1,0.002],[1,0.154],[1,0.006],[1,-0.18],[1,0.03],[1,0.09],[1,0.096],[1,-0.031],[1,-0.211],[1,0],[1,0.003],[1,-0.031],[1,-0.018],[1,-0.037],[1,0.024],[1,-0.067],[1,-0.022],[1,0.045],[1,0.021],[1,-0.065],[1,-0.078],[1,0.068],[1,0.059],[1,-0.066],[1,0.071],[1,-0.04],[1,-0.14],[1,-0.044],[1,-0.074],[1,-0.067],[1,0.066],[1,0.052],[1,-0.035],[1,0.014],[1,-0.006],[1,0.082],[1,-0.013],[1,0.049],[1,-0.098]];
   const SLEEVE_X = -.042;   // the sleeve's middle, as a share of the hand's size, from the pivot
+  // how each glove sits on the arm. The layers, bottom to top: inside of the cuff, forearm and hand, glove, sleeve, bare fingertips.
+  // OVER: gloves whose cuff is the pretty part (ruffles, fur, fringe, pompoms): the sleeve goes under the glove instead of over it
+  const OVER = new Set([0, 23, 25, 28, 32, 33, 36, 38, 40, 46, 47, 48]);   // glove numbers minus one: fur, baseball, bubbles, paw, fringe, pompoms, ruffles, zigzag, strap, frills, fishnet, fluffy
   const UPSIDE = {0: 1};   // drawn fingers-down (the fur-cuffed one): turned the right way up on the arm
   // fingerless gloves: a bare hand drawn for each (img/hands/<n>.svg, in the glove drawing's own units, with room
   // added around it: [share of width on each side, share of height on top]); it shows only where a finger comes out.
@@ -263,6 +266,8 @@
       ctx.save(); armSpace();
       if (gl) { ctx.beginPath(); ctx.rect(-200, fore, 1000, 2000); ctx.clip(); }
       drawArm(); ctx.restore();
+      const over = gl && !th && OVER.has(gk), front = () => { if (ARM_FRONT.complete) { ctx.save(); armSpace(); drawArm(ARM_FRONT); ctx.restore(); } };
+      if (over) front();   // a glove worn over the sleeve: the sleeve first
       ctx.save(); ctx.scale(sc, sc); ctx.translate(0, -HS * .4 - HS * .08);
       if (th && th.complete) {   // the fist about as wide as the glove's palm; the cuff's hem just over the top of the sleeve
         const k = HS * .55 / tfist; ctx.save(); ctx.translate(0, HS * .52); ctx.scale(k, k); ctx.translate(-tmid, -tcuff);
@@ -271,7 +276,7 @@
       else if (worn && worn.img.complete) wearGlove(worn.k, worn.img, 1);   // fingertips in place
       else if (want != null && imgs[want].complete) wearGlove(want, imgs[want], wantFlip);   // the glove it came with, the mirror of its pair in the pile
       ctx.restore();
-      if (ARM_FRONT.complete) { ctx.save(); armSpace(); drawArm(ARM_FRONT); ctx.restore(); }   // the front of the cuff, over the glove
+      if (!over) front();   // the sleeve over the glove: its cuff goes in
       ctx.restore();
     }
     if (held) drawGlove(held);   // the one in your hand is drawn on top
