@@ -92,7 +92,7 @@
   // the drawn arm (hand and sleeve in one, fingers up) rises out of the floor and waits: drop a glove on it and it puts the glove on
   // the arm, in two layers: sleeve, forearm and hand under the glove; the front of the knit cuff over it, so a glove's cuff goes into the sleeve
   const ARM = Object.assign(new Image(), {src:'img/arm-back.svg?v=3'}), ARM_FRONT = Object.assign(new Image(), {src:'img/arm-front.svg?v=2'}),
-    ARM_INSIDE = Object.assign(new Image(), {src:'img/arm-inside.svg?v=1'});   // the cuff's oval opening, always behind the glove
+    ARM_INSIDE = Object.assign(new Image(), {src:'img/arm-inside.svg?v=2'});   // the cuff's oval opening, always behind the glove
   const ARM_VB = [-17, -17, 538.72, 1724.22], WRIST = 880, CUT = 858, MID = 250;   // in the drawing's units
   const CUFF = [226, 880, 170];   // the knit cuff's opening in the arm drawing: middle x, y, half its width
   const RU = document.documentElement.lang === 'ru';
