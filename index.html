@@ -146,13 +146,13 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .link:hover{color:var(--ink)}
 .fly{position:fixed;left:0;top:0;z-index:20;object-fit:cover;transform-origin:0 0;pointer-events:none;margin:0;will-change:transform}
 .card.calm{backdrop-filter:none;-webkit-backdrop-filter:none}
-.view #viewPhoto img{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:12px}
+.view #viewPhoto img{display:block;width:100%;max-height:clamp(150px,32vh,260px);object-fit:cover;border-radius:12px}
 /* the card: a small photo beside the name and date, then two actions. Tapping the map closes it. */
-.vmain{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);gap:12px;align-items:start}   /* the photo takes a little over half */
+.vmain{display:flex;flex-direction:column;gap:10px}   /* photo on top, then the name and date */
 .vtext h2{margin:0;font-size:var(--fs-title, 18px);line-height:1.25;overflow-wrap:anywhere}
 .vdate{display:block;margin-top:4px;font-size:var(--fs-small);color:var(--muted)}.vdate:empty{display:none}
-.vbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.vbtns .btn{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 16px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.vbtns{display:flex;gap:8px;margin-top:12px}   /* both actions on one row */
+.vbtns .btn{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;color:var(--ink);text-decoration:none;white-space:nowrap}
 .vbtns .btn.primary{color:#111}.vbtns .btn[hidden]{display:none}
 .vbtns svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .view.min{padding:8px}
@@ -467,7 +467,7 @@ en:{
     'Cold hands. Warm hearts.', 'Seen better days. And better hands.', 'Somebody’s winter just got colder.',
     'The left one always gets away.', 'Every glove deserves a hand.', 'Hanging in there.',
     'Last seen on a branch.', 'No hand left behind.', 'Lost in winter. Found by you.', 'Please return to owner.'],
-  yours:'Lost a glove here?', seeNearby:'See all found nearby',
+  yours:'Lost a glove here?', seeNearby:'Found nearby',
   hintDesk:'Click the map to place a pin', hintMob:'Tap where you found a glove',
   minbar:'Drag the pin or tap the map', done:'Done',
   newGlove:'New glove', editGlove:'Edit your glove', suggest:'Suggest changes',
@@ -526,7 +526,7 @@ ru:{
     'Холодные руки. Тёплые сердца.', 'Знавала лучшие дни. И руки.', 'Чья-то зима стала холоднее.',
     'Левая вечно убегает.', 'Каждой перчатке нужна рука.', 'Висит, но держится.',
     'В последний раз видели на ветке.', 'Ни одной руки без пары.', 'Потеряна зимой. Найдена вами.', 'Просьба вернуть владельцу.'],
-  yours:'Потеряли здесь перчатку?', seeNearby:'Все находки рядом',
+  yours:'Потеряли здесь перчатку?', seeNearby:'Находки рядом',
   hintDesk:'Нажмите на карту, чтобы поставить метку', hintMob:'Нажмите там, где нашли перчатку',
   minbar:'Перетащите метку или нажмите на карту', done:'Готово',
   newGlove:'Новая перчатка', editGlove:'Изменить перчатку', suggest:'Предложить изменения',
@@ -539,7 +539,7 @@ ru:{
   askYes:'Да, определить местоположение', askNo:'Нет, найду на карте',
   whereTitle:'Где вы её нашли?', whereP:'В этом фото нет данных о месте съёмки.',
   whereHere:'Я сейчас там', whereSearch:'Найти улицу', whereTap:'Отметить на карте',
-  waiting:'Ждёт проверки', changesWaiting:'Ваши изменения ждут проверки', edit:'Изменить', close:'Закрыть', showOnMap:'Показать на карте', openCard:'Открыть карточку', openBig:'Открыть фото крупно',
+  waiting:'Ждёт проверки', changesWaiting:'Ваши изменения ждут проверки', edit:'Изменить', close:'Закрыть', showOnMap:'На карте', openCard:'Открыть карточку', openBig:'Открыть фото крупно',
   offline:'Карта здесь не загрузилась. Откройте страницу в Chrome или Safari.',
   loadFail:'Не удалось загрузить перчатки. Проверьте подключение.',
   num:'№', gloveN:'Перчатка №{n}', yourGlove:'Ваша перчатка', untitled:'Без имени', noPhotoYet:'Пока без фото', noPhoto:'Нет фото',
