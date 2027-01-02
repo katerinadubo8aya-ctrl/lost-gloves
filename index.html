@@ -155,11 +155,6 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .vbtns .btn{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;color:var(--ink);text-decoration:none;white-space:nowrap}
 .vbtns .btn.primary{color:#111}.vbtns .btn[hidden]{display:none}
 .vbtns svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.view.min{padding:8px}
-.vbar{width:100%;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.vbar #viewThumb img{display:block;width:56px;height:48px;object-fit:cover;border-radius:8px}
-.vbar .txt b{display:block;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.vbar .chev{flex:none;width:44px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .view .nophoto{height:96px;text-align:center;padding:0 6px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;margin-bottom:12px;color:var(--muted);font-size:var(--fs-small)}
 .view .row{margin-top:16px}   /* the buttons close the card */
 .view .btn[hidden]{display:none}
@@ -409,8 +404,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 </div>
 <div class="card view" id="view" hidden role="dialog" aria-labelledby="viewTitle">
   <div class="vmain"><div id="viewPhoto"></div><div class="vtext"><span class="badge" id="viewBadge" hidden></span><h2 id="viewTitle"></h2><span class="vdate" id="viewDate"></span></div></div>
-  <div class="vbtns"><button type="button" class="btn primary" id="viewShow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg><span data-t="showOnMap"></span></button><a class="btn" id="viewYours" hidden data-t="seeNearby"></a></div>
-  <button type="button" class="minbar vbar" id="viewBar" data-t-aria="openCard"><span id="viewThumb"></span><span class="txt"><b id="viewBarTitle"></b><span id="viewBarDate"></span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+  <div class="vbtns"><a class="btn primary" id="viewMore" data-t="details"></a><a class="btn" id="viewYours" hidden data-t="seeNearby"></a></div>
   <p class="keyRow" id="viewKey" hidden><span class="q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span data-t="keyHint"></span></span><span class="keyBox"><button type="button" class="keyIco" id="keyShare" data-t-aria="shareLink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16"/></svg></button><input id="keyUrl" readonly data-t-aria="saveKey"><button type="button" class="keyIco" id="keyCopy" data-t-aria="copyLink" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg></button></span></p>
   <div class="row" id="viewEditRow" hidden><button class="btn primary" id="viewEdit" data-t="edit"></button></div>
 </div>
@@ -480,7 +474,7 @@ en:{
   askYes:'Yes, use my location', askNo:'No, I’ll find it on the map',
   whereTitle:'Where did you find it?', whereP:'This photo doesn’t say where it was taken.',
   whereHere:'I’m there now', whereSearch:'Search for a street', whereTap:'Tap it on the map',
-  waiting:'Waiting for approval', changesWaiting:'Your changes are waiting for review', edit:'Edit', close:'Close', showOnMap:'Show on map', openCard:'Open the card', openBig:'Open the photo big',
+  waiting:'Waiting for approval', changesWaiting:'Your changes are waiting for review', edit:'Edit', close:'Close', details:'Show details', openBig:'Open the photo big',
   offline:'The map couldn’t load here. Open this page in Chrome or Safari.',
   loadFail:'Couldn’t load the gloves. Check your connection.',
   num:'#', gloveN:'Glove #{n}', yourGlove:'Your glove', untitled:'Untitled', noPhotoYet:'No photo yet', noPhoto:'No photo',
@@ -539,7 +533,7 @@ ru:{
   askYes:'Да, определить местоположение', askNo:'Нет, найду на карте',
   whereTitle:'Где вы её нашли?', whereP:'В этом фото нет данных о месте съёмки.',
   whereHere:'Я сейчас там', whereSearch:'Найти улицу', whereTap:'Отметить на карте',
-  waiting:'Ждёт проверки', changesWaiting:'Ваши изменения ждут проверки', edit:'Изменить', close:'Закрыть', showOnMap:'На карте', openCard:'Открыть карточку', openBig:'Открыть фото крупно',
+  waiting:'Ждёт проверки', changesWaiting:'Ваши изменения ждут проверки', edit:'Изменить', close:'Закрыть', details:'Подробнее', openBig:'Открыть фото крупно',
   offline:'Карта здесь не загрузилась. Откройте страницу в Chrome или Safari.',
   loadFail:'Не удалось загрузить перчатки. Проверьте подключение.',
   num:'№', gloveN:'Перчатка №{n}', yourGlove:'Ваша перчатка', untitled:'Без имени', noPhotoYet:'Пока без фото', noPhoto:'Нет фото',
@@ -1299,30 +1293,29 @@ function openView(p){
   $('viewBadge').textContent = t(p.pending ? 'waiting' : 'changesWaiting');
   $('viewBadge').hidden = !(p.pending || k?.proposal);
   fillKey(k); $('viewEditRow').hidden = !k; $('viewKey').hidden = !k;
-  $('viewTitle').textContent = $('viewBarTitle').textContent = nameOf(p);
-  $('viewDate').textContent = $('viewBarDate').textContent = dateText(p.date) || '';
-  $('viewThumb').innerHTML = p.photo ? `<img src="${esc(p.small || p.photo)}" alt="">` : '';
+  $('viewTitle').textContent = nameOf(p);
+  $('viewDate').textContent = dateText(p.date) || '';
   $('viewYours').hidden = !!(p.pending || k); $('viewYours').href = nearHref(p.lat, p.lng);
-  $('view').classList.remove('min');
+  const big = !!p.num && !p.pending && approved.some(a => a.num === p.num);   // only approved gloves have a page in the archive
+  $('viewMore').hidden = !big; if (big) $('viewMore').href = `archive.html?from=map#${p.num}`;
   $('view').hidden = false;
   focusAt = [p.lng, p.lat];
   frame();
-  $('viewShow').focus({preventScroll:true});
+  $('viewMore').focus({preventScroll:true});
 }
-function closeView(){ if ($('view').hidden && !selected) return; $('view').hidden = true; $('view').classList.remove('min'); dropReturn(); selected = null; focusAt = null; renderPins(); if (!draft) frame(); }
-// Show on map: the card folds into a slim bar and the map comes close to the glove; the bar opens the card again
-$('viewShow').onclick = () => { $('view').classList.add('min'); frame(Math.max(map.getZoom(), 17)); $('viewBar').focus({preventScroll:true}); };
-$('viewBar').onclick = () => { $('view').classList.remove('min'); frame(); $('viewShow').focus({preventScroll:true}); };
+function closeView(){ if ($('view').hidden && !selected) return; $('view').hidden = true; dropReturn(); selected = null; focusAt = null; renderPins(); if (!draft) frame(); }
 // before leaving for the archive, keep this glove and this exact view in the address, so coming back lands on the same spot
-$('viewPhoto').addEventListener('click', e => {
-  const a = e.target.closest('a.toBig'), p = a && pins.find(x => x.id === selected); if (!p) return;
+function leaveForArchive(){
+  const a = $('viewPhoto').querySelector('a.toBig'), p = pins.find(x => x.id === selected); if (!p) return;
   const c = map.getCenter(), q = new URLSearchParams(location.search);
   q.set('glove', p.num); q.set('at', [c.lng.toFixed(6), c.lat.toFixed(6), map.getZoom().toFixed(2)].join(','));
   history.replaceState(null, '', '?' + q);
   // hand the photo's place on screen to the archive, so its big photo grows out of this one
-  const im = a.querySelector('img'), r = im && im.getBoundingClientRect();
+  const im = a && a.querySelector('img'), r = im && im.getBoundingClientRect();
   try { if (r) sessionStorage.setItem('gm-fly', JSON.stringify({id:p.num, src:im.currentSrc || im.src, rect:{left:r.left, top:r.top, width:r.width, height:r.height}, at:Date.now()})); } catch(e) {}
-});
+}
+$('viewPhoto').addEventListener('click', e => { if (e.target.closest('a.toBig')) leaveForArchive(); });
+$('viewMore').addEventListener('click', leaveForArchive);
 // back from the archive's big photo: the card's photo shrinks back into place from where the big one was
 function flyBack(){
   let h = null; try { h = JSON.parse(sessionStorage.getItem('gm-flyback')); sessionStorage.removeItem('gm-flyback'); } catch(e) {}
