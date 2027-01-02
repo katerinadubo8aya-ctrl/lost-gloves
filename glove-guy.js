@@ -47,16 +47,24 @@
   function tryAppear(){
     if (state !== 'off') return;
     const quiet = Date.now() - lastInput;
-    if (busy() || quiet < 6000) return schedule(4000 + Math.random() * 4000);
+    if (busy() || quiet < 3000) return schedule(2000 + Math.random() * 2000);
     side = Math.random() < .5 ? 'left' : 'right';
     el.classList.toggle('left', side === 'right');      // walking in from the right means facing left
     const vw = innerWidth, vh = innerHeight, w = W();
-    y = vh * (.24 + Math.random() * .3);
+    y = vh * (.4 + Math.random() * .15) - el.offsetHeight / 2;
     x = side === 'left' ? -w - 4 : vw + 4;
-    const reach = Math.min(vw * .3, 70 + Math.random() * 110);
-    target = side === 'left' ? reach - w * .4 : vw - reach - w * .6;
+    target = vw / 2 - w / 2 + (Math.random() - .5) * 60;   // all the way to the middle of the screen
     el.hidden = false; place();
-    go('in', 45);
+    walked = 0; nextStop = stopAfter();
+    go('in', CREEP * wide());
+  }
+  // it creeps: slow steps, and every so often it stops, looks around, and only then dares a little further
+  const wide = () => Math.min(1.6, Math.max(1, innerWidth / 700));   // on big screens the way is longer: slightly bigger steps, fewer stops
+  const CREEP = 30, stopAfter = () => (70 + Math.random() * 90) * wide();
+  let walked = 0, nextStop = 0;
+  function pause(){
+    state = 'pause'; set('look'); show(0);
+    setTimeout(() => { if (state === 'pause') { walked = 0; nextStop = stopAfter(); go('in', CREEP * wide()); } }, 900 + Math.random() * 1100);
   }
   function go(s, v){ state = s; speed = v; set(s === 'flee' ? 'run' : null, 'walk'); then = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(step); }
   function step(now){
@@ -64,14 +72,15 @@
     const home = side === 'left' ? -W() - 8 : innerWidth + 8;
     const goal = state === 'in' ? target : home;
     const d = goal - x, move = Math.sign(d) * Math.min(Math.abs(d), speed * dt);
-    x += move; place();
-    const every = state === 'flee' ? 35 : 80;   // ms per drawing: a brisk walk, a scurry when it runs
+    x += move; place(); walked += Math.abs(move);
+    const every = state === 'flee' ? 35 : state === 'in' ? 130 / wide() : 90;   // ms per drawing: tiptoeing in, a bit quicker out, a scurry when it runs
     if (now - frameAt >= every) { frameAt = now; show(frame + 1); }
+    if (state === 'in' && walked >= nextStop && Math.abs(goal - x) > 40) return pause();
     if (Math.abs(goal - x) > .5) { raf = requestAnimationFrame(step); return; }
     if (state === 'in') return linger();
     // back home
     state = 'off'; el.hidden = true; set();
-    schedule(preview ? 8000 : 45000 + Math.random() * 75000);
+    schedule(preview ? 8000 : 15000 + Math.random() * 15000);   // back again in 15–30 s
   }
   function linger(){
     state = 'wait'; set('look'); show(0);   // stands still on its first drawing while it looks around
@@ -98,8 +107,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && state !== 'off') { cancelAnimationFrame(raf); state = 'off'; el.hidden = true; set(); schedule(30000); } });
   addEventListener('resize', () => { if (state !== 'off') flee(); });
 
-  // first visit: not straight away, let people meet the map first
   const preview = /[?&]shy\b/.test(location.search);   // ?shy: comes out soon, for trying it
-  schedule(preview ? 2000 : 18000 + Math.random() * 14000);
+  schedule(preview ? 2000 : 5000 + Math.random() * 4000);   // first visit: after 5–9 s of quiet
   window.__shyGlove = {appear:() => { lastInput = 0; state = 'off'; tryAppear(); }};   // for testing
 })();
