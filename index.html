@@ -87,8 +87,12 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .pin{position:relative;--hit:11px}.maplibregl-marker.pin{position:absolute}   /* keep the map library's placement: relative would stack markers one under another */.pin::after{content:"";position:absolute;inset:calc(-1 * var(--hit));border-radius:50%}   /* 44px tap area around a 22px pin */
 .pin i{width:8px;height:8px;border-radius:50%;background:var(--pin);transition:transform .2s}
 .pin:hover i{transform:scale(1.4)}
-.pin.on i{background:var(--yellow);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
-.pin.on::before{content:"";position:absolute;width:26px;height:26px;border-radius:50%;border:1px solid var(--yellow);animation:pulse 2s ease-out infinite}
+.pin.on i{width:16px;height:16px;background:var(--yellow);box-shadow:0 0 0 2px var(--ink)}   /* the open glove: a bold dot in a yellow ring */
+.pin.on::before{content:"";position:absolute;width:40px;height:40px;border-radius:50%;border:2px solid var(--yellow);box-sizing:border-box}
+.pin.on:hover i{transform:none}
+.pin>i,.fanHub{transition:opacity .3s,transform .2s}
+html.pinFocus .pin:not(.on):not(.draft)>i,html.pinFocus .fanHub{opacity:.25}   /* while a glove is open, the others step back (the dot fades: the map sets the marker's own opacity) */
+html.pinFocus .pin:not(.on):hover>i,html.pinFocus .pin:not(.on):focus-visible>i{opacity:1}
 /* hover preview */
 .peek{pointer-events:none;z-index:4}
 .peek.tap{pointer-events:auto;cursor:pointer}
@@ -112,7 +116,7 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .peek span{display:block;text-align:center;padding:0 4px 3px;font-size:var(--fs-micro);color:var(--muted)}
 .pin.draft i{width:12px;height:12px;background:var(--yellow);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--ink)}
 @keyframes pulse{from{transform:scale(.6);opacity:1}to{transform:scale(1.6);opacity:0}}
-@media (prefers-reduced-motion:reduce){.pin.on::before{animation:none;opacity:.8}*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* card */
 .card{position:fixed;z-index:6;left:50%;bottom:44px;transform:translateX(-50%);width:min(340px,calc(100% - 32px));padding:16px;border:0;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.12);background:var(--panel);backdrop-filter:blur(14px)}
@@ -209,6 +213,7 @@ html:not([data-mode=night]) .yours .ico{background:#fff}
 .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .btn:disabled{opacity:.6;cursor:progress}
 .pin.mine i{background:transparent;box-shadow:inset 0 0 0 2px var(--pin)}
+.pin.mine.on i{background:var(--yellow);box-shadow:0 0 0 2px var(--ink)}
 .danger{display:block;margin:12px auto 0;border:0;background:none;padding:8px 4px;color:#c4352b;font-size:var(--fs-small);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 html[data-mode=night] .danger{color:#ff7a6e}
 .danger[hidden]{display:none}
@@ -955,6 +960,7 @@ function renderPins(){
     el.setAttribute('aria-label', `${plural(g.length)}. ${t((tight ? 'All' : 'Zoom').replace(/^/, canHover ? 'click' : 'tap'))}`);
     return m;
   })).concat(single.map(p => pinMarker(p)));
+  document.documentElement.classList.toggle('pinFocus', !!selected);
 }
 function pinMarker(p, at, off){
     const el = document.createElement('button');
@@ -971,6 +977,7 @@ function pinMarker(p, at, off){
     if (canHover) { el.addEventListener('focus', () => showPeek(p, off)); el.addEventListener('blur', hidePeek); }
     const m = new maplibregl.Marker({element:el, offset:off || [0, 0]}).setLngLat(at || [p.lng,p.lat]).addTo(map);
     if (off) m.getElement().style.zIndex = 3;
+    if (p.id === selected) m.getElement().style.zIndex = 4;   // the open glove sits above everything
     el.setAttribute('aria-label', nameOf(p) + (p.pending ? t('pinWaiting') : ''));   // after: MapLibre sets a generic label
     return m;
 }
