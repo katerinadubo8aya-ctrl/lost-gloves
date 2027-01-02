@@ -25,7 +25,7 @@ create table if not exists public.gloves (
   material         text check (char_length(material) <= 40),
   glove_type       text check (glove_type in ('knitted','leather','ski','work','kids','mitten','other')),
   found_on         text check (found_on in ('ground','fence','branch','railing','bench','wall','transport','other')),
-  hand             text check (hand in ('left','right','unknown')),
+  hand             text check (hand in ('left','right','both','unknown')),
   contributor_name text check (char_length(contributor_name) <= 60),             -- optional public credit
 
   submitter_hash   text,                   -- hashed network address, only for rate limiting; never exposed

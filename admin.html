@@ -184,7 +184,7 @@ async function counts(){
 const CHOICES = {
   colour:['black','grey','white','beige','brown','red','pink','orange','yellow','green','blue','purple','multi'],
   found_on:['fence','branch','railing','bench','ground','wall','transport','other'],
-  hand:['left','right','unknown'], glove_type:['knitted','leather','mitten','ski','work','kids','other']};
+  hand:['left','right','both','unknown'], glove_type:['knitted','leather','mitten','ski','work','kids','other']};
 const pick = (k, label, v) => `<label class="f">${label}<select data-k="${k}"><option value="">(none)</option>${
   CHOICES[k].map(o => `<option value="${o}"${o === v ? ' selected' : ''}>${o}</option>`).join('')}${
   v && !CHOICES[k].includes(v) ? `<option value="${esc(v)}" selected>${esc(v)}</option>` : ''}</select></label>`;
