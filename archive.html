@@ -232,7 +232,7 @@ const STR = {
 en:{
   title:'Lost a glove? · Lost glove', mark:'Lost glove', about:'About', auto:'Auto', day:'Day', night:'Night', modeAria:'Lighting: {m}{now}. Change', dayNow:' (day now)', nightNow:' (night now)', stats:'Gloves in numbers', map:'Map', langBtn:'RU', langAria:'Русский',
   h1:'Lost a glove?', lede:'These are gloves people found and pinned. Start with where you lost yours.',
-  wherePh:'Where did you lose it?', nearMe:'Near me', clearPlace:'Clear place', filtersOn:'Filters on', rmFilter:'Remove filter: {f}', here:'Near you',
+  wherePh:'Where did you lose it?', wherePhS:'Where?', nearMe:'Near me', clearPlace:'Clear place', filtersOn:'Filters on', rmFilter:'Remove filter: {f}', here:'Near you',
   whenAria:'Found', any:'Any time', week:'Past week', month:'Past month', months3:'Past 3 months',
   looksAria:'Looks like', left:'Left hand', right:'Right hand', f_hand:'Hand', f_glove_type:'Kind', f_colour:'Colour',
   k_knitted:'Knitted', k_leather:'Leather', k_mitten:'Mitten', k_ski:'Ski', k_work:'Work', k_kids:'Kids’', k_other:'Other',
@@ -254,7 +254,7 @@ en:{
 ru:{
   title:'Потеряли перчатку? · Потерянная перчатка', mark:'Потерянная перчатка', about:'О проекте', auto:'Авто', day:'День', night:'Ночь', modeAria:'Освещение: {m}{now}. Сменить', dayNow:' (сейчас день)', nightNow:' (сейчас ночь)', stats:'Перчатки в цифрах', map:'Карта', langBtn:'EN', langAria:'English',
   h1:'Потеряли перчатку?', lede:'Здесь перчатки, которые нашли и отметили прохожие. Начните с места, где потеряли свою.',
-  wherePh:'Где вы её потеряли?', nearMe:'Рядом', clearPlace:'Сбросить место', filtersOn:'Включённые фильтры', rmFilter:'Убрать фильтр: {f}', here:'Рядом с вами',
+  wherePh:'Где вы её потеряли?', wherePhS:'Где?', nearMe:'Рядом', clearPlace:'Сбросить место', filtersOn:'Включённые фильтры', rmFilter:'Убрать фильтр: {f}', here:'Рядом с вами',
   whenAria:'Когда найдена', any:'За всё время', week:'За неделю', month:'За месяц', months3:'За 3 месяца',
   looksAria:'Как выглядит', left:'Левая', right:'Правая', f_hand:'Рука', f_glove_type:'Какая', f_colour:'Цвет',
   k_knitted:'Вязаная', k_leather:'Кожаная', k_mitten:'Варежка', k_ski:'Лыжная', k_work:'Рабочая', k_kids:'Детская', k_other:'Другая',
@@ -287,10 +287,12 @@ const plural = n => {   // Russian has three forms: 1 перчатка, 2 пер
   const r = new Intl.PluralRules('ru').select(n);
   return t(r === 'one' ? 'count1' : r === 'few' ? 'count2' : 'countN', {n});
 };
+const narrow = matchMedia('(max-width:520px)');   // same width at which the bar drops its button labels
+narrow.addEventListener?.('change', () => translatePage());
 function translatePage(){
   document.documentElement.lang = L; document.title = t('title');
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
-  document.querySelectorAll('[data-t-ph]').forEach(el => el.placeholder = t(el.dataset.tPh));
+  document.querySelectorAll('[data-t-ph]').forEach(el => el.placeholder = t(el.dataset.tPh + (narrow.matches && STR[L][el.dataset.tPh + 'S'] ? 'S' : '')));   // phones: the short version, so it isn't cut off
   document.querySelectorAll('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
   const b = $('lang'); b.textContent = t('langBtn'); b.setAttribute('aria-label', t('langAria')); b.lang = L === 'en' ? 'ru' : 'en';
 }
