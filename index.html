@@ -90,9 +90,6 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .pin.on i{width:16px;height:16px;background:var(--yellow);box-shadow:0 0 0 2px var(--ink)}   /* the open glove: a bold dot in a yellow ring */
 .pin.on::before{content:"";position:absolute;width:40px;height:40px;border-radius:50%;border:2px solid var(--yellow);box-sizing:border-box}
 .pin.on:hover i{transform:none}
-.pin>i,.fanHub{transition:opacity .3s,transform .2s}
-html.pinFocus .pin:not(.on):not(.draft)>i,html.pinFocus .fanHub{opacity:.25}   /* while a glove is open, the others step back (the dot fades: the map sets the marker's own opacity) */
-html.pinFocus .pin:not(.on):hover>i,html.pinFocus .pin:not(.on):focus-visible>i{opacity:1}
 /* hover preview */
 .peek{pointer-events:none;z-index:4}
 .peek.tap{pointer-events:auto;cursor:pointer}
@@ -960,7 +957,6 @@ function renderPins(){
     el.setAttribute('aria-label', `${plural(g.length)}. ${t((tight ? 'All' : 'Zoom').replace(/^/, canHover ? 'click' : 'tap'))}`);
     return m;
   })).concat(single.map(p => pinMarker(p)));
-  document.documentElement.classList.toggle('pinFocus', !!selected);
 }
 function pinMarker(p, at, off){
     const el = document.createElement('button');
