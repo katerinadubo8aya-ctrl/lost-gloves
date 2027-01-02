@@ -153,6 +153,8 @@ body:has(#sheet:not([hidden])) .on{display:none}
 .whenwhere .wi svg{display:block;width:16px;height:16px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .whenwhere [hidden]{display:none}
 .info .seen{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:13px;color:var(--muted)}
+.info .near{display:inline-block;margin-top:2px;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.ib[hidden]{display:none}
 .info .acts{display:flex;gap:8px;margin-top:16px}
 .info .acts .btn{flex:1}
 .viewing .top,.viewing .msg{opacity:0;pointer-events:none}
@@ -198,6 +200,7 @@ body:has(#sheet:not([hidden])) .on{display:none}
 <div class="view" id="view" hidden role="dialog" aria-modal="true" aria-labelledby="oneTitle">
   <div class="vbar glass">
     <button type="button" class="ib" id="oneX" data-t-aria="backAll"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span class="mark-t" data-t="all">All gloves</span></button>
+    <button type="button" class="ib" id="oneAll" hidden data-t-aria="backAll"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span class="mark-t" data-t="all">All gloves</span></button>
     <button type="button" class="ib" id="prev" data-t-aria="prev"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <span class="pos" id="pos"></span>
     <button type="button" class="ib" id="next" data-t-aria="next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -209,7 +212,7 @@ body:has(#sheet:not([hidden])) .on{display:none}
       <p class="cap" id="oneCap" hidden></p>
       <div class="tags" id="oneDet" hidden></div>
       <div class="whenwhere"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg></span><span id="oneMeta"></span><span class="wi" id="oneDateIco"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span id="oneDate"></span></div>
-      <p class="seen" id="oneSeen"></p>
+      <p class="seen"><span id="oneSeen"></span> <a class="near" id="oneNear" data-t="seeNearby">See all found nearby</a></p>
       <div class="acts">
         <a class="btn primary" id="oneDir" target="_blank" rel="noopener" data-t="directions">Directions</a>
         <a class="btn" id="oneMap" data-t="showMap">Show on map</a>
@@ -247,7 +250,7 @@ en:{
   searching:'Searching…', nothing:'Nothing found. Try a street or a landmark.', searchNA:'Search is unavailable right now.',
   locNA:'Location isn’t available here. Type a place instead.', locOff:'Location is turned off for this site. Type a place instead.',
   finding:'Finding you…', mapArea:'Map area',
-  seen:'Gloves often get moved or picked up, so look around nearby too.',
+  seen:'Gloves often get moved or picked up, so look around nearby too.', seeNearby:'See all found nearby →',
   filters:'Filters', reset:'Reset', done:'Done', prev:'Previous glove', next:'Next glove', of:'{i} of {n}', all:'All gloves', backAll:'Back to all gloves', toMap:'Map', backMap:'Back to the map',
   directions:'Directions', showMap:'Show on map', close:'Close', m:'m', km:'km', away:'{d} away'
 },
@@ -269,14 +272,14 @@ ru:{
   searching:'Ищем…', nothing:'Ничего не нашлось. Попробуйте улицу или ориентир.', searchNA:'Поиск сейчас недоступен.',
   locNA:'Местоположение здесь недоступно. Введите место.', locOff:'Для этого сайта отключено местоположение. Введите место.',
   finding:'Ищем вас…', mapArea:'Область карты',
-  seen:'Перчатки часто перевешивают или забирают, так что поищите и рядом.',
+  seen:'Перчатки часто перевешивают или забирают, так что поищите и рядом.', seeNearby:'Все находки рядом →',
   filters:'Фильтры', reset:'Сбросить', done:'Готово', prev:'Предыдущая перчатка', next:'Следующая перчатка', of:'{i} из {n}', all:'Все перчатки', backAll:'Ко всем перчаткам', toMap:'Карта', backMap:'Назад к карте',
   directions:'Маршрут', showMap:'На карте', close:'Закрыть', m:'м', km:'км', away:'{d} от вас'
 }};
 let L = new URLSearchParams(location.search).get('lang');
 // opened from a glove's photo on the map: the way out of the big view goes back there, to the same spot
-const fromMap = new URLSearchParams(location.search).get('from') === 'map';
-if (fromMap) { const x = document.getElementById('oneX'); x.dataset.tAria = 'backMap'; x.querySelector('span').dataset.t = 'toMap';
+let fromMap = new URLSearchParams(location.search).get('from') === 'map';
+if (fromMap) { document.getElementById('oneAll').hidden = false; const x = document.getElementById('oneX'); x.dataset.tAria = 'backMap'; x.querySelector('span').dataset.t = 'toMap';
   x.querySelector('svg').innerHTML = '<path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>'; }   // a folded map, not an arrow: the arrows here step between gloves
 try { if (!STR[L]) L = localStorage.getItem('gm-lang'); } catch(e){}
 if (!STR[L]) L = (navigator.languages || [navigator.language]).some(l => /^ru\b/i.test(l)) ? 'ru' : 'en';
@@ -746,6 +749,7 @@ function fill(g){
   const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
   $('oneDir').href = apple ? `https://maps.apple.com/?daddr=${g.lat},${g.lng}` : `https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lng}`;
   $('oneMap').href = `./?glove=${g.id}`;
+  $('oneNear').href = `archive.html?near=${(+g.lat).toFixed(4)},${(+g.lng).toFixed(4)}`;   // the gallery, nearest to this glove first
   $('oneImg').alt = nameOf(g);
   $('pos').textContent = cur >= 0 ? t('of', {i:cur + 1, n:list.length}) : '';
   $('prev').disabled = cur <= 0; $('next').disabled = cur < 0 || cur >= list.length - 1;
@@ -807,6 +811,13 @@ function step(d){
   img.src = g.photo;
   const tl = tiles[k]; if (tl) { cam = {x:tl.x, y:tl.y}; goal = null; draw(); }   // closing lands on this glove
 }
+// from the map: stay here and show every glove; from now on this is an ordinary gallery visit
+$('oneAll').onclick = () => {
+  fromMap = false; $('oneAll').hidden = true;
+  const x = $('oneX'); x.dataset.tAria = 'backAll'; x.querySelector('span').dataset.t = 'all'; x.querySelector('svg').innerHTML = $('oneAll').querySelector('svg').innerHTML;
+  history.replaceState(null, '', location.pathname + location.search.replace(/([?&])from=map&?/, '$1').replace(/[?&]$/, ''));
+  translatePage(); close();
+};
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 $('oneX').onclick = () => fromMap ? (handBack(), history.length > 1 ? history.back() : location.replace('index.html?glove=' + parseInt(location.hash.slice(1)))) : history.state?.one ? history.back() : close();
