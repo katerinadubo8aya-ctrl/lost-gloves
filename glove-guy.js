@@ -1,6 +1,6 @@
 /* The shy glove.
    A yellow glove walks on two fingers. It only comes out when the visitor goes quiet,
-   creeps in from a side edge, looks around, and leaves. Any sign of attention
+   creeps in from a side edge to the middle, freezing now and then, and leaves. Any sign of attention
    (pointer coming close, a tap, a key, a scroll) and it runs back the way it came.
    Decorative only: aria-hidden, never catches clicks, and skipped entirely for reduced motion. */
 (() => {
@@ -14,10 +14,6 @@
 .gg .body img{position:absolute;left:0;top:0;height:auto;visibility:hidden}
 .gg .body img.on{visibility:visible}
 .gg .shadow{position:absolute;left:30%;bottom:-3px;width:62%;height:7px;border-radius:50%;background:rgba(0,0,0,.12)}
-.gg.peek .body{animation:gg-peek 1.3s ease-in-out}
-.gg.hop .body{animation:gg-hop .9s ease-out}
-@keyframes gg-peek{0%,100%{transform:translateY(0)}30%,70%{transform:translateY(-5px)}}   /* up on its fingertips, a look, and down */
-@keyframes gg-hop{0%,40%,100%{transform:translateY(0)}20%{transform:translateY(-9px)}60%{transform:translateY(-5px)}80%{transform:translateY(0)}}   /* a small happy hop, twice */
 @media(max-width:600px){.gg{width:48px;height:74px}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -41,7 +37,7 @@
 
   const place = () => { el.style.transform = `translate(${x}px, ${y}px)`; };
   const busy = () => document.hidden || document.querySelector('.card:not([hidden]), #more:not([hidden]), #view:not([hidden]), .results:not(:empty), dialog[open]');
-  const set = (...c) => { el.classList.remove('walk', 'run', 'peek', 'hop'); el.classList.add(...c.filter(Boolean)); };
+  const set = (...c) => { el.classList.remove('walk', 'run'); el.classList.add(...c.filter(Boolean)); };
 
   function schedule(ms){ clearTimeout(timer); timer = setTimeout(tryAppear, ms); }
   function tryAppear(){
@@ -62,22 +58,10 @@
   const wide = () => Math.min(1.6, Math.max(1, innerWidth / 700));   // on big screens the way is longer: slightly bigger steps, fewer stops
   const CREEP = 30, stopAfter = () => (70 + Math.random() * 90) * wide();
   let walked = 0, nextStop = 0;
-  // standing still: drawing 7 (index 6) has both fingers together on the ground; drawing 8 (index 7) lifts one a little
-  const STAND = 6, LIFT = 7;
-  const faceIn = () => el.classList.toggle('left', side === 'right');
-  function tap(st){   // taps one finger a few times, as if thinking
-    let n = 0;
-    const t = () => { if (state !== st) return; show(n % 2 ? STAND : LIFT); if (++n < 6) setTimeout(t, n % 2 ? 160 : 230); };
-    t();
-  }
-  function lookBack(st){   // turns to glance behind it, then back
-    setTimeout(() => { if (state === st) el.classList.toggle('left'); }, 200);
-    setTimeout(() => { if (state === st) el.classList.toggle('left'); }, 1100);
-  }
-  function fidget(st){ const r = Math.random(); if (r < .4) tap(st); else if (r < .75) lookBack(st); else set('peek'); }
+  // when it stops it simply freezes mid-step, the way a cautious creature holds still, then carries on
   function pause(){
-    state = 'pause'; set(); show(STAND); fidget('pause');
-    setTimeout(() => { if (state === 'pause') { faceIn(); walked = 0; nextStop = stopAfter(); go('in', CREEP * wide()); } }, 1500 + Math.random() * 900);
+    state = 'pause'; set();
+    setTimeout(() => { if (state === 'pause') { walked = 0; nextStop = stopAfter(); go('in', CREEP * wide()); } }, 1100 + Math.random() * 1300);
   }
   function go(s, v){ state = s; speed = v; set(s === 'flee' ? 'run' : null, 'walk'); then = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(step); }
   function step(now){
@@ -96,10 +80,8 @@
     schedule(preview ? 8000 : 15000 + Math.random() * 15000);   // back again in 15–30 s
   }
   function linger(){
-    state = 'wait'; set(); show(STAND); fidget('wait');   // made it to the middle: stands, fidgets
-    // then another little thing, and sometimes a moment of courage: a small hop, as if saying hello
-    setTimeout(() => { if (state === 'wait') { faceIn(); set(); show(STAND); Math.random() < .4 ? set('hop') : fidget('wait'); } }, 1900);
-    setTimeout(() => { if (state === 'wait') { faceIn(); leave(); } }, 4200 + Math.random() * 2000);
+    state = 'wait'; set();   // made it to the middle: holds still for a moment, then heads back
+    setTimeout(() => { if (state === 'wait') leave(); }, 2600 + Math.random() * 1800);
   }
   function leave(){ el.classList.toggle('left', side === 'left'); go('out', 40); }
   function flee(){
