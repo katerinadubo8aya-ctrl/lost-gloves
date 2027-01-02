@@ -146,9 +146,9 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .link:hover{color:var(--ink)}
 .fly{position:fixed;left:0;top:0;z-index:20;object-fit:cover;transform-origin:0 0;pointer-events:none;margin:0;will-change:transform}
 .card.calm{backdrop-filter:none;-webkit-backdrop-filter:none}
-.view #viewPhoto img{display:block;width:100%;max-height:168px;object-fit:cover;border-radius:10px}
+.view #viewPhoto img{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:12px}
 /* the card: a small photo beside the name and date, then two actions. Tapping the map closes it. */
-.vmain{display:grid;grid-template-columns:128px 1fr;gap:12px;align-items:start}
+.vmain{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);gap:12px;align-items:start}   /* the photo takes a little over half */
 .vtext h2{margin:0;font-size:var(--fs-title, 18px);line-height:1.25;overflow-wrap:anywhere}
 .vdate{display:block;margin-top:4px;font-size:var(--fs-small);color:var(--muted)}.vdate:empty{display:none}
 .vbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
