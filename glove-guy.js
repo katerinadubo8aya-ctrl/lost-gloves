@@ -11,23 +11,31 @@
 .gg .flip{position:relative;width:100%;height:100%;transform-origin:50% 100%}
 .gg.left .flip{transform:scaleX(-1)}
 .gg .body{position:absolute;inset:0;transform-origin:60% 100%}
-.gg .body img{position:absolute;left:0;top:0;height:auto;visibility:hidden}
+.gg .body img{position:absolute;height:auto;visibility:hidden}
 .gg .body img.on{visibility:visible}
 .gg .shadow{position:absolute;left:30%;bottom:-3px;width:62%;height:7px;border-radius:50%;background:rgba(0,0,0,.12)}
 @media(max-width:600px){.gg{width:48px;height:74px}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
-  // eight hand-drawn frames of a glove walking on two fingers, facing right; flipped with .left.
-  // Each file is trimmed to its own drawing, but the cuff sits at the same top-left spot in all of them,
-  // so they line up when drawn from the top-left corner at one shared scale (the widest frame fills the box).
-  const FRAMES = [[476.61,726.05],[469.97,721.88],[476.61,741.11],[482.94,731.67],[476.61,726.23],[469.97,721.81],[476.61,741.46],[482.94,731.72]];
-  const MAXW = Math.max(...FRAMES.map(f => f[0]));
+  // hand-drawn frames, facing right; flipped with .left. 0–7: the walk. 8–12: standing poses (tap, look around).
+  // All share one scale. Walk and tap files line up by their top-left corner; the look files are trimmed
+  // differently, so each carries its shift [dx, dy] (in drawing units) that puts its legs where the tap legs are.
+  const FRAMES = [
+    ['1',476.61],['2',469.97],['3',476.61],['4',482.94],['5',476.61],['6',469.97],['7',476.61],['8',482.94],
+    ['tap-1',476.61],['tap-2',533.15],['look-1',418.81,84.36,31.08],['look-2',353.29,159.51,10.24],['look-3',458.63,.77,73.88]];
+  const UNITS = 482.94;   // the widest walk drawing fills the box
+  const TAP = 8, UP = 9, VIEWER = 10, SIDE = 11, BACK = 12;
   const el = document.createElement('div');
   el.className = 'gg'; el.setAttribute('aria-hidden', 'true'); el.hidden = true;
   el.innerHTML = `<div class="flip"><span class="shadow"></span><div class="body">${FRAMES.map((f, i) =>
-    `<img src="img/walk/${i + 1}.svg?v=1" alt="" draggable="false" style="width:${(f[0] / MAXW * 100).toFixed(2)}%"${i ? '' : ' class="on"'}>`).join('')}</div></div>`;
+    `<img src="img/walk/${f[0]}.svg?v=1" alt="" draggable="false"${i ? '' : ' class="on"'}>`).join('')}</div></div>`;
   const imgs = el.querySelectorAll('img');
   let frame = 0, frameAt = 0;
+  const fit = () => {   // size and place every drawing for the current box size (it is smaller on phones)
+    const k = el.offsetWidth / UNITS;
+    imgs.forEach((im, i) => { const [, w, dx = 0, dy = 0] = FRAMES[i];
+      im.style.width = w * k + 'px'; im.style.left = dx * k + 'px'; im.style.top = dy * k + 'px'; });
+  };
   const show = k => { imgs[frame].classList.remove('on'); frame = k % imgs.length; imgs[frame].classList.add('on'); };
   document.body.appendChild(el);
 
@@ -50,7 +58,7 @@
     y = vh * (.4 + Math.random() * .15) - el.offsetHeight / 2;
     x = side === 'left' ? -w - 4 : vw + 4;
     target = vw / 2 - w / 2 + (Math.random() - .5) * 60;   // all the way to the middle of the screen
-    el.hidden = false; place();
+    el.hidden = false; fit(); place();
     walked = 0; nextStop = stopAfter();
     go('in', CREEP * wide());
   }
@@ -58,10 +66,22 @@
   const wide = () => Math.min(1.6, Math.max(1, innerWidth / 700));   // on big screens the way is longer: slightly bigger steps, fewer stops
   const CREEP = 30, stopAfter = () => (70 + Math.random() * 90) * wide();
   let walked = 0, nextStop = 0;
-  // when it stops it simply freezes mid-step, the way a cautious creature holds still, then carries on
+  // standing routines, timed after the designer's recording: quick taps (~0.2 s) and looks held 0.5–1 s. [pose, ms]
+  const TAPS = [[TAP,400],[UP,200],[TAP,250],[UP,200],[TAP,500]];
+  const LOOKS = [[TAP,250],[SIDE,900],[TAP,150],[BACK,800],[TAP,400]];
+  const LOOKS2 = [[TAP,250],[VIEWER,800],[SIDE,900],[TAP,400]];
+  const MIDDLE = [[SIDE,1000],[TAP,150],[BACK,800],[TAP,600],[UP,250],[TAP,900],[VIEWER,700],[SIDE,900],
+                  [VIEWER,150],[BACK,800],[TAP,600],[UP,200],[TAP,300],[UP,150],[TAP,500]];
+  function play(seq, st, done){
+    let n = 0;
+    const next = () => { if (state !== st) return; if (n >= seq.length) return done();
+      const [k, ms] = seq[n++]; show(k); setTimeout(next, ms); };
+    next();
+  }
   function pause(){
     state = 'pause'; set();
-    setTimeout(() => { if (state === 'pause') { walked = 0; nextStop = stopAfter(); go('in', CREEP * wide()); } }, 1100 + Math.random() * 1300);
+    const r = Math.random(), seq = r < .45 ? TAPS : r < .75 ? LOOKS : LOOKS2;
+    play(seq, 'pause', () => { walked = 0; nextStop = stopAfter(); go('in', CREEP * wide()); });
   }
   function go(s, v){ state = s; speed = v; set(s === 'flee' ? 'run' : null, 'walk'); then = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(step); }
   function step(now){
@@ -71,7 +91,7 @@
     const d = goal - x, move = Math.sign(d) * Math.min(Math.abs(d), speed * dt);
     x += move; place(); walked += Math.abs(move);
     const every = state === 'flee' ? 35 : state === 'in' ? 130 / wide() : 90;   // ms per drawing: tiptoeing in, a bit quicker out, a scurry when it runs
-    if (now - frameAt >= every) { frameAt = now; show(frame + 1); }
+    if (now - frameAt >= every) { frameAt = now; show(frame >= 7 ? 0 : frame + 1); }
     if (state === 'in' && walked >= nextStop && Math.abs(goal - x) > 40) return pause();
     if (Math.abs(goal - x) > .5) { raf = requestAnimationFrame(step); return; }
     if (state === 'in') return linger();
@@ -80,8 +100,8 @@
     schedule(preview ? 8000 : 15000 + Math.random() * 15000);   // back again in 15–30 s
   }
   function linger(){
-    state = 'wait'; set();   // made it to the middle: holds still for a moment, then heads back
-    setTimeout(() => { if (state === 'wait') leave(); }, 2600 + Math.random() * 1800);
+    state = 'wait'; set();   // made it to the middle: taps and looks around, then heads back
+    play(MIDDLE, 'wait', leave);
   }
   function leave(){ el.classList.toggle('left', side === 'left'); go('out', 40); }
   function flee(){
@@ -100,7 +120,7 @@
   for (const ev of ['pointerdown', 'wheel', 'keydown', 'touchstart'])
     addEventListener(ev, () => { lastInput = Date.now(); flee(); }, {passive:true, capture:true});
   document.addEventListener('visibilitychange', () => { if (document.hidden && state !== 'off') { cancelAnimationFrame(raf); state = 'off'; el.hidden = true; set(); schedule(30000); } });
-  addEventListener('resize', () => { if (state !== 'off') flee(); });
+  addEventListener('resize', () => { if (state !== 'off') { fit(); flee(); } });
 
   const preview = /[?&]shy\b/.test(location.search);   // ?shy: comes out soon, for trying it
   schedule(preview ? 2000 : 5000 + Math.random() * 4000);   // first visit: after 5–9 s of quiet
