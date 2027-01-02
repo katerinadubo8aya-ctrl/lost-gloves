@@ -313,9 +313,9 @@
         ctx.save(); pill(); ctx.clip(); ctx.fillStyle = '#ffd400';
         ctx.fillRect(lx - tw / 2, ly + ph / 2 - 4, tw * Math.max(0, 1 - hand.t / game.limit), 4); ctx.restore();
       }
-      if (show) {   // the glove, upright and as the hand wears it
-        const gh = ih, gw = gh * aspect[want], k = Math.min(1, iw / gw), x0 = lx - tw / 2 + 12 + iw / 2;
-        ctx.save(); ctx.translate(x0, ly); ctx.scale(wantFlip * k, k); ctx.drawImage(bake(im, gw, gh) || im, -gw / 2, -gh / 2, gw, gh); ctx.restore();
+      if (show) {   // the glove to find: its pair, the mirror of the one the hand wears (as it lies in the pile)
+        const gh = ih, gw = gh * aspect[want], k = Math.min(1, iw / gw), x0 = lx - tw / 2 + 12 + iw / 2, f = NO_MIRROR.has(want) ? 1 : -wantFlip;
+        ctx.save(); ctx.translate(x0, ly); ctx.scale(f * k, k); ctx.drawImage(bake(im, gw, gh) || im, -gw / 2, -gh / 2, gw, gh); ctx.restore();
       }
       ctx.fillStyle = '#111'; ctx.fillText(label, lx + pad / 2, ly);
     }
