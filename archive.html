@@ -496,6 +496,13 @@ function draw(){
 const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
 const clampX = x => loop ? x : Math.min(lim.x1, Math.max(lim.x0, x));
 const clampY = y => loop ? y : Math.min(lim.y1, Math.max(lim.y0, y));
+// is any glove still on screen? The field roams freely and only comes back once the view is completely empty
+function anyInView(){
+  if (loop) return true;
+  const W = innerWidth, H = innerHeight, tw = geo.tw || geo.B, th = geo.th || geo.B;
+  return tiles.some(tl => { const p = screenPos(tl), x = p.x + (geo.B - tw) / 2, y = p.y + (geo.B - th) / 2; return x + tw > 0 && x < W && y + th > 0 && y < H; });
+}
+let homing = false;   // gliding back to the gloves after the view went empty
 function tick(){
   raf = 0; let moving = false;
   if (!drag) {
@@ -504,11 +511,12 @@ function tick(){
       if (Math.hypot(goal.x - cam.x, goal.y - cam.y) < .5) { cam.x = goal.x; cam.y = goal.y; goal = null; } else moving = true;
     } else {
       if (Math.abs(vel.x) + Math.abs(vel.y) > .01) { cam.x -= vel.x * 16; cam.y -= vel.y * 16; vel.x *= .94; vel.y *= .94; moving = true; }
-      const cx = clampX(cam.x), cy = clampY(cam.y);   // past the edge: spring back
-      if (Math.abs(cx - cam.x) + Math.abs(cy - cam.y) > .5) {
-        if (cx !== cam.x) vel.x *= .5; if (cy !== cam.y) vel.y *= .5;
-        cam.x += (cx - cam.x) * .2; cam.y += (cy - cam.y) * .2; moving = true;
-      } else if (!moving) { cam.x = cx; cam.y = cy; }
+      const cx = clampX(cam.x), cy = clampY(cam.y), out = Math.abs(cx - cam.x) + Math.abs(cy - cam.y) > .5;
+      if (out && !homing && !anyInView()) homing = true;   // nothing left on screen: head back to the nearest gloves
+      if (homing && out) {
+        vel.x *= .5; vel.y *= .5;
+        cam.x += (cx - cam.x) * .12; cam.y += (cy - cam.y) * .12; moving = true;
+      } else if (homing) { cam.x = cx; cam.y = cy; homing = false; }
     }
   }
   draw(); if (moving) kick();
@@ -516,14 +524,14 @@ function tick(){
 // past the edge, movement meets resistance
 const resist = (v, d, lo, hi) => (v < lo && d < 0) || (v > hi && d > 0) ? d * .3 : d;
 function nudge(dx, dy){
-  if (!loop) { dx = resist(cam.x, dx, lim.x0, lim.x1); dy = resist(cam.y, dy, lim.y0, lim.y1); }
+  if (!loop && !anyInView()) { dx = resist(cam.x, dx, lim.x0, lim.x1); dy = resist(cam.y, dy, lim.y0, lim.y1); }   // heavier only once the view is empty
   cam.x += dx; cam.y += dy;
 }
 let drag = null, dragged = false;
 field.addEventListener('pointerdown', e => {
   if (e.button || !tiles.length) return;
   drag = {id:e.pointerId, x:e.clientX, y:e.clientY, sx:e.clientX, sy:e.clientY, t:performance.now(), cap:false};
-  vel = {x:0, y:0}; goal = null; dragged = false;
+  vel = {x:0, y:0}; goal = null; dragged = false; homing = false;
 });
 field.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
@@ -549,7 +557,7 @@ field.addEventListener('click', e => {
   const b = e.target.closest('.tile'); if (b) open(list[+b.dataset.k]);
 });
 field.addEventListener('wheel', e => {
-  e.preventDefault(); goal = null; vel = {x:0, y:0};
+  e.preventDefault(); goal = null; vel = {x:0, y:0}; homing = false;
   const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
   nudge((e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * k, (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * k);
   draw(); clearTimeout(field.settle); field.settle = setTimeout(kick, 120);   // spring back once the wheel stops
