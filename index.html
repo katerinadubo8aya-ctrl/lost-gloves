@@ -150,6 +150,14 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .view .row{margin-top:16px}   /* the buttons close the card */
 .view .btn[hidden]{display:none}
 .view .cap{margin:6px 0 0;font-size:var(--fs-body)}
+/* the card, read top to bottom: name (and its number), the finder's words, what it is, then where and when */
+.vhead{display:flex;align-items:baseline;gap:8px}.vhead h2{flex:1;min-width:0;margin:0}
+.vnum{flex:none;font-size:var(--fs-small);color:var(--muted);font-variant-numeric:tabular-nums}.vnum[hidden]{display:none}
+.view .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.view .tags[hidden]{display:none}
+.view .tags span{font-size:var(--fs-small);padding:4px 10px;border-radius:999px;background:var(--soft)}
+.where{display:grid;grid-template-columns:16px 1fr;gap:6px 8px;align-items:start;margin-top:14px;font-size:var(--fs-small);color:var(--muted)}
+.where .wi svg{display:block;width:16px;height:16px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.where [hidden]{display:none}
 .keyRow{margin:20px 0 0;padding:12px 12px 2px;border-radius:12px;background:rgba(0,0,0,.05);text-align:center;font-size:var(--fs-small);color:var(--muted);line-height:1.4}   /* same grey box as the nearby link: icon + hint, then the action */
 html[data-mode=night] .keyRow{background:rgba(255,255,255,.07)}
 .keyRow .q{display:block;padding:0 8px}   /* centred lines; the icon sits at the start of the first one */
@@ -387,10 +395,10 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
 <div class="card view" id="view" hidden role="dialog" aria-labelledby="viewTitle">
   <div id="viewPhoto"></div>
   <span class="badge" id="viewBadge" hidden></span>
-  <h2 id="viewTitle"></h2>
-  <div class="ll" id="viewLL"></div>
+  <div class="vhead"><h2 id="viewTitle"></h2><span class="vnum" id="viewNum" hidden></span></div>
   <p class="cap" id="viewCap" hidden></p>
-  <p class="det" id="viewDet" hidden></p>
+  <div class="tags" id="viewDet" hidden></div>
+  <div class="where"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg></span><span id="viewLL"></span><span class="wi" id="viewDateIco"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span id="viewDate"></span></div>
   <a class="yours" id="viewYours" hidden><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg></span><span class="txt"><span data-t="yours"></span><b data-t="seeNearby"></b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
   <p class="keyRow" id="viewKey" hidden><span class="q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span data-t="keyHint"></span></span><span class="keyBox"><button type="button" class="keyIco" id="keyShare" data-t-aria="shareLink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16"/></svg></button><input id="keyUrl" readonly data-t-aria="saveKey"><button type="button" class="keyIco" id="keyCopy" data-t-aria="copyLink" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg></button></span></p>
   <div class="row"><button class="btn primary" id="viewEdit" hidden data-t="edit"></button><button class="btn" id="viewClose" data-t="close"></button></div>
@@ -1278,9 +1286,11 @@ function openView(p){
   $('viewBadge').textContent = t(p.pending ? 'waiting' : 'changesWaiting');
   $('viewBadge').hidden = !(p.pending || k?.proposal);
   fillKey(k); $('viewEdit').hidden = !k; $('viewKey').hidden = !k;
-  const det = detailsText(p); $('viewDet').hidden = !det; $('viewDet').textContent = det;
+  const tags = detailTags(p); $('viewDet').hidden = !tags.length; $('viewDet').innerHTML = tags.map(x => `<span>${esc(x)}</span>`).join('');
   $('viewTitle').textContent = nameOf(p);
-  const ll = place => [p.num && p.title ? t('num') + p.num : '', place, dateText(p.date)].filter(Boolean).join(' · ') || `${fmt(p.lat)}, ${fmt(p.lng)}`;
+  $('viewNum').hidden = !(p.num && p.title); $('viewNum').textContent = p.num && p.title ? t('num') + p.num : '';   // the number beside a name (a glove without one is already called by its number)
+  const when = dateText(p.date); $('viewDate').textContent = when || ''; $('viewDate').hidden = $('viewDateIco').hidden = !when;
+  const ll = place => place || `${fmt(p.lat)}, ${fmt(p.lng)}`;
   $('viewLL').textContent = ll(lgPlace.show(p.label, p.lat, p.lng, L));   // the place in the page's language: at once as saved, then as OpenStreetMap names it
   lgPlace.fetchIn(p.label, p.lat, p.lng, L).then(s => { if (s && selected === p.id && !$('view').hidden) $('viewLL').textContent = ll(s); });
   $('viewYours').hidden = !!(p.pending || k); $('viewYours').href = nearHref(p.lat, p.lng);
@@ -1321,10 +1331,10 @@ const KINDS = ['knitted','leather','mitten','ski','work','kids','other'];
 const COLOURS = {black:'#1b1b1b', grey:'#8d8d8d', white:'#f4f4f0', beige:'#d8c3a0', brown:'#7a4e2d', red:'#c8312b', pink:'#e88aa8',
   orange:'#e8822a', yellow:'#f2c230', green:'#3f8a4f', blue:'#2f5fb3', purple:'#7a4fa0', multi:'conic-gradient(#c8312b,#f2c230,#3f8a4f,#2f5fb3,#7a4fa0,#c8312b)'};
 // "Red knitted mitten · left · on a fence"
-function detailsText(p){
-  const look = [p.colour && COLOURS[p.colour] ? t('c_' + p.colour) : '', p.glove_type ? t('k_' + p.glove_type) : ''].filter(Boolean);
-  const what = look.length ? look.join(' ').toLowerCase().replace(/^./, c => c.toUpperCase()) : '';
-  return [what, p.hand && t('d_' + p.hand), p.found_on && t('d_' + p.found_on)].filter(Boolean).join(' · ');
+function detailTags(p){   // what the glove is, as short tags: colour, kind, hand, where it was lying
+  const up = s => s ? s.replace(/^./, c => c.toUpperCase()) : '';
+  return [p.colour && COLOURS[p.colour] ? t('c_' + p.colour) : '', p.glove_type && p.glove_type !== 'other' ? t('k_' + p.glove_type) : '',
+    p.hand && t('d_' + p.hand), p.found_on && t('d_' + p.found_on)].filter(Boolean).map(up);
 }
 let moreFor = null, moreFresh = false, picked = {};
 function chips(box, key, values, label){
