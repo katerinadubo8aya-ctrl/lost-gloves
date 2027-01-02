@@ -155,9 +155,9 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .vnum{flex:none;font-size:var(--fs-small);color:var(--muted);font-variant-numeric:tabular-nums}.vnum[hidden]{display:none}
 .view .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.view .tags[hidden]{display:none}
 .view .tags span{font-size:var(--fs-small);padding:4px 10px;border-radius:999px;background:var(--soft)}
-.where{display:grid;grid-template-columns:16px 1fr;gap:6px 8px;align-items:start;margin-top:14px;font-size:var(--fs-small);color:var(--muted)}
-.where .wi svg{display:block;width:16px;height:16px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.where [hidden]{display:none}
+.whenwhere{display:grid;grid-template-columns:16px 1fr;gap:6px 8px;align-items:start;margin-top:14px;font-size:var(--fs-small);color:var(--muted)}
+.whenwhere .wi svg{display:block;width:16px;height:16px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.whenwhere [hidden]{display:none}
 .keyRow{margin:20px 0 0;padding:12px 12px 2px;border-radius:12px;background:rgba(0,0,0,.05);text-align:center;font-size:var(--fs-small);color:var(--muted);line-height:1.4}   /* same grey box as the nearby link: icon + hint, then the action */
 html[data-mode=night] .keyRow{background:rgba(255,255,255,.07)}
 .keyRow .q{display:block;padding:0 8px}   /* centred lines; the icon sits at the start of the first one */
@@ -398,7 +398,7 @@ body:has(.card:not([hidden])) .snack,body:has(.card:not([hidden])) .hint{display
   <div class="vhead"><h2 id="viewTitle"></h2><span class="vnum" id="viewNum" hidden></span></div>
   <p class="cap" id="viewCap" hidden></p>
   <div class="tags" id="viewDet" hidden></div>
-  <div class="where"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg></span><span id="viewLL"></span><span class="wi" id="viewDateIco"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span id="viewDate"></span></div>
+  <div class="whenwhere"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg></span><span id="viewLL"></span><span class="wi" id="viewDateIco"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span id="viewDate"></span></div>
   <a class="yours" id="viewYours" hidden><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg></span><span class="txt"><span data-t="yours"></span><b data-t="seeNearby"></b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
   <p class="keyRow" id="viewKey" hidden><span class="q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span data-t="keyHint"></span></span><span class="keyBox"><button type="button" class="keyIco" id="keyShare" data-t-aria="shareLink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16"/></svg></button><input id="keyUrl" readonly data-t-aria="saveKey"><button type="button" class="keyIco" id="keyCopy" data-t-aria="copyLink" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg></button></span></p>
   <div class="row"><button class="btn primary" id="viewEdit" hidden data-t="edit"></button><button class="btn" id="viewClose" data-t="close"></button></div>
