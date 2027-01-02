@@ -88,7 +88,7 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .pin i{width:8px;height:8px;border-radius:50%;background:var(--pin);transition:transform .2s}
 .pin:hover i{transform:scale(1.4)}
 .pin.on i{width:16px;height:16px;background:var(--yellow);box-shadow:0 0 0 2px var(--ink)}   /* the open glove: a bold dot in a yellow ring */
-.pin.on::before{content:"";position:absolute;width:40px;height:40px;border-radius:50%;border:2px solid var(--yellow);box-sizing:border-box}
+.pin.on::before{content:"";position:absolute;width:40px;height:40px;border-radius:50%;border:2px solid var(--yellow);box-sizing:border-box;animation:pulse 2s ease-out infinite}   /* the ring keeps pulsing outward, as before */
 .pin.on:hover i{transform:none}
 /* hover preview */
 .peek{pointer-events:none;z-index:4}
@@ -113,7 +113,7 @@ body:has(.results:not(:empty)) .tally,body:has(.card:not([hidden])) .tally{visib
 .peek span{display:block;text-align:center;padding:0 4px 3px;font-size:var(--fs-micro);color:var(--muted)}
 .pin.draft i{width:12px;height:12px;background:var(--yellow);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--ink)}
 @keyframes pulse{from{transform:scale(.6);opacity:1}to{transform:scale(1.6);opacity:0}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.pin.on::before{animation:none}*{transition:none!important}}
 
 /* card */
 .card{position:fixed;z-index:6;left:50%;bottom:44px;transform:translateX(-50%);width:min(340px,calc(100% - 32px));padding:16px;border:0;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.12);background:var(--panel);backdrop-filter:blur(14px)}
