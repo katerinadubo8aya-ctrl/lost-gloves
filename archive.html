@@ -143,9 +143,15 @@ body:has(#sheet:not([hidden])) .on{display:none}
   .info{width:320px}
 }
 .info h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
-.info .meta{margin-top:2px;color:var(--muted);font-size:13px}
-.info .det{margin:10px 0 0;font-size:15px}
-.info .cap{margin:10px 0 0}
+/* the same order as the map's card: name (and its number), the finder's words, what it is, then where and when */
+.vhead{display:flex;align-items:baseline;gap:8px}.vhead h2{flex:1;min-width:0}
+.vnum{flex:none;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.vnum[hidden]{display:none}
+.info .cap{margin:6px 0 0;font-size:15px}
+.info .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.info .tags[hidden]{display:none}
+.info .tags span{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--soft)}
+.where{display:grid;grid-template-columns:16px 1fr;gap:6px 8px;align-items:start;margin-top:14px;font-size:13px;color:var(--muted)}
+.where .wi svg{display:block;width:16px;height:16px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.where [hidden]{display:none}
 .info .seen{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:13px;color:var(--muted)}
 .info .acts{display:flex;gap:8px;margin-top:16px}
 .info .acts .btn{flex:1}
@@ -199,10 +205,10 @@ body:has(#sheet:not([hidden])) .on{display:none}
   <div class="stage">
     <img class="big" id="oneImg" alt="">
     <div class="info">
-      <h2 id="oneTitle"></h2>
-      <div class="meta" id="oneMeta"></div>
-      <p class="det" id="oneDet" hidden></p>
+      <div class="vhead"><h2 id="oneTitle"></h2><span class="vnum" id="oneNum" hidden></span></div>
       <p class="cap" id="oneCap" hidden></p>
+      <div class="tags" id="oneDet" hidden></div>
+      <div class="where"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg></span><span id="oneMeta"></span><span class="wi" id="oneDateIco"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span id="oneDate"></span></div>
       <p class="seen" id="oneSeen"></p>
       <div class="acts">
         <a class="btn primary" id="oneDir" target="_blank" rel="noopener" data-t="directions">Directions</a>
@@ -241,7 +247,7 @@ en:{
   searching:'Searching…', nothing:'Nothing found. Try a street or a landmark.', searchNA:'Search is unavailable right now.',
   locNA:'Location isn’t available here. Type a place instead.', locOff:'Location is turned off for this site. Type a place instead.',
   finding:'Finding you…', mapArea:'Map area',
-  seen:'Seen here on {d}. Gloves often get moved or picked up, so look around nearby too.',
+  seen:'Gloves often get moved or picked up, so look around nearby too.',
   filters:'Filters', reset:'Reset', done:'Done', prev:'Previous glove', next:'Next glove', of:'{i} of {n}', all:'All gloves', backAll:'Back to all gloves', toMap:'Map', backMap:'Back to the map',
   directions:'Directions', showMap:'Show on map', close:'Close', m:'m', km:'km', away:'{d} away'
 },
@@ -263,7 +269,7 @@ ru:{
   searching:'Ищем…', nothing:'Ничего не нашлось. Попробуйте улицу или ориентир.', searchNA:'Поиск сейчас недоступен.',
   locNA:'Местоположение здесь недоступно. Введите место.', locOff:'Для этого сайта отключено местоположение. Введите место.',
   finding:'Ищем вас…', mapArea:'Область карты',
-  seen:'Её видели здесь {d}. Перчатки часто перевешивают или забирают, так что поищите и рядом.',
+  seen:'Перчатки часто перевешивают или забирают, так что поищите и рядом.',
   filters:'Фильтры', reset:'Сбросить', done:'Готово', prev:'Предыдущая перчатка', next:'Следующая перчатка', of:'{i} из {n}', all:'Все перчатки', backAll:'Ко всем перчаткам', toMap:'Карта', backMap:'Назад к карте',
   directions:'Маршрут', showMap:'На карте', close:'Закрыть', m:'м', km:'км', away:'{d} от вас'
 }};
@@ -322,10 +328,10 @@ const dist = m => m < 1000 ? `${Math.max(10, Math.round(m/10)*10)} ${t('m')}` : 
 const KINDS = ['knitted','leather','mitten','ski','work','kids','other'];
 const COLOURS = {black:'#1b1b1b', grey:'#8d8d8d', white:'#f4f4f0', beige:'#d8c3a0', brown:'#7a4e2d', red:'#c8312b', pink:'#e88aa8',
   orange:'#e8822a', yellow:'#f2c230', green:'#3f8a4f', blue:'#2f5fb3', purple:'#7a4fa0', multi:'conic-gradient(#c8312b,#f2c230,#3f8a4f,#2f5fb3,#7a4fa0,#c8312b)'};
-function detailsText(g){   // "Red knitted · left · on a fence", same wording as the map
-  const look = [g.colour && COLOURS[g.colour] ? t('c_' + g.colour) : '', g.glove_type ? t('k_' + g.glove_type) : ''].filter(Boolean);
-  const what = look.length ? look.join(' ').toLowerCase().replace(/^./, c => c.toUpperCase()) : '';
-  return [what, g.hand && t('d_' + g.hand), g.found_on && t('d_' + g.found_on)].filter(Boolean).join(' · ');
+function detailTags(g){   // what the glove is, as short tags (colour, kind, hand, where it was lying), same wording as the map
+  const up = x => x ? x.replace(/^./, c => c.toUpperCase()) : '';
+  return [g.colour && COLOURS[g.colour] ? t('c_' + g.colour) : '', g.glove_type && g.glove_type !== 'other' ? t('k_' + g.glove_type) : '',
+    g.hand && t('d_' + g.hand), g.found_on && t('d_' + g.found_on)].filter(Boolean).map(up);
 }
 const nameOf = g => g.title || t('gloveN', {n:g.id});
 function dateText(d, long){
@@ -718,12 +724,14 @@ let cur = -1;
 function fill(g){
   $('oneTitle').textContent = nameOf(g);
   const d = origin ? t('away', {d:dist(metres(origin, g))}) : '';
-  const meta = pl => [g.title ? t('num') + g.id : '', pl, d].filter(Boolean).join(' · ');
+  $('oneNum').hidden = !g.title; $('oneNum').textContent = g.title ? t('num') + g.id : '';   // the number beside a name (a glove without one is already called by its number)
+  const when = dateText(g.discovery_date, true); $('oneDate').textContent = when || ''; $('oneDate').hidden = $('oneDateIco').hidden = !when;
+  const meta = pl => [pl, d].filter(Boolean).join(' · ');   // the place, and how far it is from where you're looking
   $('oneMeta').textContent = meta(lgPlace.show(g.location_label, g.lat, g.lng, L));
   lgPlace.fetchIn(g.location_label, g.lat, g.lng, L).then(s => { if (s && $('oneTitle').textContent === nameOf(g)) $('oneMeta').textContent = meta(s); });
-  const det = detailsText(g); $('oneDet').hidden = !det; $('oneDet').textContent = det;
+  const tags = detailTags(g); $('oneDet').hidden = !tags.length; $('oneDet').innerHTML = tags.map(x => `<span>${esc(x)}</span>`).join('');
   $('oneCap').hidden = !g.caption; $('oneCap').textContent = g.caption ? (L === 'ru' ? `«${g.caption}»` : `“${g.caption}”`) : '';
-  $('oneSeen').textContent = t('seen', {d:dateText(g.discovery_date, true)});
+  $('oneSeen').textContent = t('seen');
   // Apple devices open Apple Maps; everything else gets Google Maps, which hands off to the installed app
   const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
   $('oneDir').href = apple ? `https://maps.apple.com/?daddr=${g.lat},${g.lng}` : `https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lng}`;
