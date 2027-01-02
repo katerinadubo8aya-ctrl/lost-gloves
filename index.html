@@ -442,7 +442,7 @@ en:{
   gFound:'Where was it?', gHand:'Which hand?', gType:'What kind?', gColour:'Colour', capPh:'A line about it (optional)',
   skip:'Skip', saveDetails:'Save', detailsSaved:'Thanks! Details saved.', addDetails:'Add details', changeDetails:'Change details', detHead:'Add details about the find', detailsProposed:'Thanks! The details appear after a quick review.',
   f_fence:'Fence', f_branch:'Branch', f_railing:'Railing', f_bench:'Bench', f_ground:'Ground', f_wall:'Wall', f_transport:'Transport', f_other:'Elsewhere',
-  h_left:'Left', h_right:'Right', h_unknown:'Can’t tell',
+  h_left:'Left', h_right:'Right', h_both:'Pair', h_unknown:'Can’t tell',
   k_knitted:'Knitted', k_leather:'Leather', k_mitten:'Mitten', k_ski:'Ski', k_work:'Work', k_kids:'Kids’', k_other:'Other',
   c_black:'Black', c_grey:'Grey', c_white:'White', c_beige:'Beige', c_brown:'Brown', c_red:'Red', c_pink:'Pink', c_orange:'Orange', c_yellow:'Yellow', c_green:'Green', c_blue:'Blue', c_purple:'Purple', c_multi:'Multicoloured',
   d_fence:'on a fence', d_branch:'on a branch', d_railing:'on a railing', d_bench:'on a bench', d_ground:'on the ground', d_wall:'on a wall', d_transport:'in transport', d_other:'',
@@ -501,7 +501,7 @@ ru:{
   gFound:'Где она была?', gHand:'Какая рука?', gType:'Какая перчатка?', gColour:'Цвет', capPh:'Пара слов о ней (необязательно)',
   skip:'Пропустить', saveDetails:'Сохранить', detailsSaved:'Спасибо! Подробности сохранены.', addDetails:'Добавить подробности', changeDetails:'Изменить подробности', detHead:'Добавить детали находки', detailsProposed:'Спасибо! Подробности появятся после быстрой проверки.',
   f_fence:'Забор', f_branch:'Ветка', f_railing:'Перила', f_bench:'Скамейка', f_ground:'Земля', f_wall:'Стена', f_transport:'Транспорт', f_other:'Другое',
-  h_left:'Левая', h_right:'Правая', h_unknown:'Не понять',
+  h_left:'Левая', h_right:'Правая', h_both:'Пара', h_unknown:'Не понять',
   k_knitted:'Вязаная', k_leather:'Кожаная', k_mitten:'Варежка', k_ski:'Лыжная', k_work:'Рабочая', k_kids:'Детская', k_other:'Другая',
   c_black:'Чёрная', c_grey:'Серая', c_white:'Белая', c_beige:'Бежевая', c_brown:'Коричневая', c_red:'Красная', c_pink:'Розовая', c_orange:'Оранжевая', c_yellow:'Жёлтая', c_green:'Зелёная', c_blue:'Синяя', c_purple:'Фиолетовая', c_multi:'Разноцветная',
   d_fence:'на заборе', d_branch:'на ветке', d_railing:'на перилах', d_bench:'на скамейке', d_ground:'на земле', d_wall:'на стене', d_transport:'в транспорте', d_other:'',
@@ -1326,7 +1326,7 @@ $('cardName').addEventListener('keydown', e => { if (e.key === 'Enter') $('save'
 
 /* ---------- Tell us more: optional details after sending ---------- */
 const FOUND = ['fence','branch','railing','bench','ground','wall','transport','other'];
-const HANDS = ['left','right','unknown'];
+const HANDS = ['left','right','both','unknown'];
 const KINDS = ['knitted','leather','mitten','ski','work','kids','other'];
 const COLOURS = {black:'#1b1b1b', grey:'#8d8d8d', white:'#f4f4f0', beige:'#d8c3a0', brown:'#7a4e2d', red:'#c8312b', pink:'#e88aa8',
   orange:'#e8822a', yellow:'#f2c230', green:'#3f8a4f', blue:'#2f5fb3', purple:'#7a4fa0', multi:'conic-gradient(#c8312b,#f2c230,#3f8a4f,#2f5fb3,#7a4fa0,#c8312b)'};
